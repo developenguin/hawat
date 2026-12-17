@@ -1,0 +1,13 @@
+{
+  "baseBranch": "master",
+  "checks": {
+    "fast": ["pnpm check:fast"],
+    "full": ["pnpm check"]
+  },
+  "sourcePaths": ["src", "test", "plugin"],
+  "pr": { "maxAddedLines": 500, "excludePaths": ["pnpm-lock.yaml", "test/golden/**"] },
+  "tracker": null,
+  "app": { "start": null, "url": null, "seed": null },
+  "honey": "installed",
+  "models": { "readiness": "opus", "reviewer": "opus", "validator": null }
+}
