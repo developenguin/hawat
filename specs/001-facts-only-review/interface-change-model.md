@@ -48,7 +48,7 @@ type FileContent = { text: string; highlights: number[] };
 // captureIndex points into ChangeModel.captures
 
 type Hunk = { baseStart: number; baseLines: number; headStart: number; headLines: number;
-              lines: string[] };     // each line prefixed " ", "+" or "-"; no "\ No newline" lines
+              lines: string[] };     // each line prefixed " ", "+" or "-"; no "\ No newline" lines; a side without lines has start 1 and 0 lines (jsdiff's convention)
 
 type EntityKind = "function" | "class" | "component" | "variable" | "type" | "interface"
                 | "enum" | "default-export" | "element" | "rule" | "keyframes";

@@ -82,7 +82,7 @@ test/
 - Pair paths across snapshots: same path → changed when the object id or the mode differs; one side only → new or removed. A removed and a new file with identical id and mode → renamed (ADR 0009); several candidates pair by sorted path.
 - `notes` (sorted): `mode <old> → <new>` whenever the mode differs; `line endings or byte order mark only` when the bytes differ but the normalised text doesn't (then no hunks).
 - Binary on either side → kind `binary`; binary wins over lockfile (`bun.lockb`). Lockfile: basename in the spec's list, anywhere in the tree (R22).
-- Line diffs: jsdiff `structuredPatch` with 3 context lines; its `\ No newline at end of file` lines are dropped.
+- Line diffs: jsdiff `structuredPatch` with 3 context lines; its `\ No newline at end of file` lines are dropped. A file needing more than 10,000 edits (a regenerated lockfile or bundle) isn't diffed: it shows as removed in full and added in full, (R25).
 - No changed file at all: "nothing to review" (R24).
 
 ### Extract
@@ -221,7 +221,7 @@ No persistent data besides review files, `refs/hawat/*` and Hawat's two-line ent
 
 Scenarios in `features/*.feature` are not run by a Gherkin runner. Each has a Vitest or Playwright test whose name is the scenario title, placed by the level above; its `@wip` tag is removed when that test passes. Scenarios tagged `@acceptance` can't be proven in `pnpm check`: they become acceptance steps in the PR, and `@wip` is removed after the user confirms them. "100-file change" is `@acceptance` too, proven by `pnpm test:perf` in the build loop.
 
-Determinism from the start: the integration helper runs every case twice and compares bytes from chunk 04 on (CODE-STANDARDS); chunk 19 adds the environment variation.
+Determinism from the start: the integration helper runs every case twice and compares bytes from chunk 04b on (CODE-STANDARDS); chunk 19 adds the environment variation.
 
 Test layout: Vitest runs `src/**/*.test.ts` and `test/**/*.test.ts`; Playwright runs `test/viewer/**/*.spec.ts`. The viewer has its own `src/viewer/tsconfig.json` (DOM lib, `jsx: react-jsx`); the root `tsconfig.json` excludes `src/viewer`, and `pnpm typecheck` checks both. `pnpm test:setup` installs Playwright's browsers (`playwright install chromium firefox webkit`, plus `--with-deps` on Linux); README documents it for contributors, and `pnpm check` reports a missing browser with that command.
 
