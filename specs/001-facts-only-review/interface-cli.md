@@ -67,7 +67,7 @@ Each on stderr, then exit 1.
 | git older than 2.30 | `Hawat needs git 2.30 or newer; this is git <version>.` |
 | No commits yet | `This repository has no commits yet, so there's nothing to compare.` |
 | Merge or rebase conflict in progress (no-target run) | `Resolve the conflict in <path> first, or review commits instead: hawat <base>..<head>` |
-| PR not open | `PR #<n> is <merged or closed>. Hawat reviews open PRs; for this one use a range, for example hawat <merge commit>^1..<merge commit>.` |
+| PR not open | `PR #<n> is <merged or closed>. Hawat reviews open PRs; for this one use a range, for example hawat <range>.` where `<range>` is `<merge commit>^1..<merge commit>` when merged, `<base>...<head>` when closed |
 | Not in a git repository | `This folder isn't in a git repository. Run hawat inside the repository you want to review.` |
 | Revision not found after fetch | `Couldn't find <rev>. Check the name, or fetch it with git fetch.` |
 | PR not found | `PR #<n> wasn't found in <owner>/<repo>.` |
@@ -75,7 +75,7 @@ Each on stderr, then exit 1.
 | Remote refuses fetching by SHA | `<remote> doesn't allow fetching commit <short sha> directly. Fetch a branch that contains it, then try again.` |
 | PR URL for a repository no remote points to | `PR <url> belongs to <owner>/<repo>, which none of this clone's remotes point to. Add it as a remote or review it in its own clone.` |
 | `gh` not installed | `PR targets need the GitHub CLI (gh). Install it from https://cli.github.com, or review a range instead: hawat <base>..<head>` |
-| `gh` not signed in (`gh pr view` fails and `gh auth status` exits non-zero) | `The GitHub CLI isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>` |
+| `gh` not signed in (`gh pr view` fails and `gh auth status` exits non-zero without a connection error) | `The GitHub CLI isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>` |
 | `gh` can't reach GitHub (`gh pr view` fails with a connection error) | `Couldn't reach GitHub to look up PR #<n>. Check your connection, or review commits you already have: hawat <base>..<head>` |
 | Fetch: remote unreachable (git stderr has `Could not resolve host`, `Connection refused`, `Connection timed out`, `Network is unreachable` or `unable to access`) | `Couldn't reach <remote> to fetch <what>. Check your connection, or review commits you already have: hawat <base>..<head>` |
 | Fetch: access denied (`Permission denied`, `Authentication failed`, `error: 403`, `Repository not found`); checked before unreachable | `<remote> refused access while fetching <what>. Check your git credentials for it.` |
