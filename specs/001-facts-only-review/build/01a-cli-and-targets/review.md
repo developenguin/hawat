@@ -21,3 +21,8 @@ Round 2 (7 findings):
 - R5 fixed: message tests named after their interface-cli situation.
 - R6 accepted: running inside `.git` or a bare repository exits 3; outside R24.
 - R7 accepted: environment rule is bounded by Constitution 1 and recorded as a logged decision.
+
+Round 3 (4 findings, none blocking):
+- R1 accepted: `run` and `resolveCommit` are first called in 01b, which is stacked on this PR; moving them adds churn without changing what merges.
+- R2, R3 handled in 01b: git-missing message, design and interface-cli at 2.30.
+- R4 noted for chunk 02: cap PR numbers before `Number()`.
