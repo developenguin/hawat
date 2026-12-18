@@ -1,4 +1,5 @@
 import type { GitRepository } from "../git/git-repository.ts";
+import type { Snapshot } from "./snapshot.ts";
 import { compareUtf8 } from "../sorting.ts";
 
 export const symlinkMode = "120000";
@@ -65,4 +66,17 @@ export async function readEntryBytes(
     }
   }
   return contents;
+}
+
+export async function commitSnapshot(repository: GitRepository, commit: string): Promise<Snapshot> {
+  return {
+    entries: await listCommitFiles(repository, commit),
+    where: `at ${commit.slice(0, 7)}`,
+    readBytes: async (entries) => {
+      const contents = await readEntryBytes(repository, entries);
+      return new Map(
+        entries.map((entry) => [entry, contents.get(entry.objectId) ?? Buffer.alloc(0)]),
+      );
+    },
+  };
 }

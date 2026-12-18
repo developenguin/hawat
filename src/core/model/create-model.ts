@@ -1,6 +1,10 @@
 import { collectFileChanges } from "../changes/collect-changes.ts";
+import type { FileSystem } from "../file-system.ts";
 import type { GitRepository } from "../git/git-repository.ts";
 import { problems } from "../problems.ts";
+import { commitSnapshot } from "../snapshot/commit-snapshot.ts";
+import { workingTreeSnapshot } from "../snapshot/working-tree-snapshot.ts";
+import type { ResolvedCurrentWork } from "../target/resolve-current-work.ts";
 import type { ReportProgress, ResolvedTarget } from "../target/resolve-range.ts";
 import { buildChangeModel } from "./build-model.ts";
 import type { ChangeModel, Target } from "./change-model.ts";
@@ -13,14 +17,31 @@ export async function createChangeModel(
   build: Build,
   reportProgress: ReportProgress,
 ): Promise<ChangeModel> {
-  const files = await collectFileChanges(
-    repository,
-    resolved.base.commit,
-    resolved.head.commit,
-    reportProgress,
-  );
+  const base = await commitSnapshot(repository, resolved.base.commit);
+  const head = await commitSnapshot(repository, resolved.head.commit);
+  const files = await collectFileChanges(base, head, reportProgress);
   if (files.length === 0) throw problems.nothingToReview(resolved.base.label, resolved.head.label);
   return buildChangeModel({ ...build, target: modelTarget(resolved), files });
+}
+
+export async function createLocalChangeModel(
+  repository: GitRepository,
+  fileSystem: FileSystem,
+  resolved: ResolvedCurrentWork,
+  build: Build,
+  reportProgress: ReportProgress,
+): Promise<ChangeModel> {
+  const base = await commitSnapshot(repository, resolved.base.commit);
+  const head = await workingTreeSnapshot(repository, fileSystem, base.entries);
+  const files = await collectFileChanges(base, head, reportProgress);
+  if (files.length === 0) throw problems.nothingToReview(resolved.base.label, resolved.head.label);
+  const target: Target = {
+    kind: "local",
+    base: { sha: resolved.base.commit, label: resolved.base.label },
+    head: resolved.head,
+    local: true,
+  };
+  return buildChangeModel({ ...build, target, files });
 }
 
 export function modelTarget({ base, head, pullRequest }: ResolvedTarget): Target {

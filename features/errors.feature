@@ -23,7 +23,6 @@ Feature: Errors
     Then Hawat stops with a message that it could not reach the remote
 
   # Source: 001-facts-only-review — Scenario: Nothing to review
-  @wip
   Scenario: Nothing to review
     Given the current branch has no commits since its base and no uncommitted changes
     When the user runs "hawat"
