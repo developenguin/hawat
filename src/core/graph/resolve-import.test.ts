@@ -62,6 +62,14 @@ describe("paths and baseUrl", () => {
     expect(resolve("@", paths({ "*": ["shared/*"], "@": ["src/cart"] }))).toBe("src/cart.ts");
   });
 
+  test("an exact alias beats a wildcard whose prefix is as long", () => {
+    expect(resolve("a", paths({ "a*": ["lib/*"], a: ["src/cart"] }))).toBe("src/cart.ts");
+  });
+
+  test("an alias named like an Object property is no match", () => {
+    expect(resolve("constructor", paths({ "@/*": ["src/*"] }))).toBeUndefined();
+  });
+
   test("substitutions are tried in order; the first existing file wins", () => {
     expect(resolve("@/a", paths({ "@/*": ["nowhere/*", "lib/*", "src/*"] }))).toBe("lib/a.ts");
   });

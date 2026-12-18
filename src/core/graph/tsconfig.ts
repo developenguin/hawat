@@ -112,26 +112,51 @@ function covers(config: ProjectConfig, file: string): boolean {
   if (config.files === undefined && config.include === undefined) return true;
   return (
     config.files?.includes(file) === true ||
-    (config.include ?? []).some((pattern) => globToRegExp(pattern).test(file))
+    (config.include ?? []).some((pattern) => matchesGlob(pattern, file))
   );
 }
 
-// `*` matches within a folder, `**` across folders, and a pattern also covers everything below
-// the folder it names.
-function globToRegExp(pattern: string): RegExp {
-  const body = pattern
-    .split(/(\*\*\/|\*\*|\*|\?)/)
-    .map((part) =>
-      part === "**/"
-        ? "(?:.*/)?"
-        : part === "**"
-          ? ".*"
-          : part === "*"
-            ? "[^/]*"
-            : part === "?"
-              ? "[^/]"
-              : part.replace(/[.+^${}()|[\]\\]/g, "\\$&"),
-    )
-    .join("");
-  return new RegExp(`^${body}(?:/.*)?$`);
+// `*` matches within a folder, `**` across folders, `?` one character, and a pattern also covers
+// everything below the folder it names. Matched segment by segment (the pattern comes from the
+// repository under review, so no backtracking regex).
+export function matchesGlob(pattern: string, file: string): boolean {
+  const [patternSegments, fileSegments] = [pattern.split("/"), file.split("/")];
+  const memo = new Map<number, boolean>();
+  const match = (patternAt: number, fileAt: number): boolean => {
+    if (patternAt === patternSegments.length) return true;
+    const key = patternAt * (fileSegments.length + 1) + fileAt;
+    const known = memo.get(key);
+    if (known !== undefined) return known;
+    const segment = patternSegments[patternAt] ?? "";
+    const result =
+      segment === "**"
+        ? match(patternAt + 1, fileAt) ||
+          (fileAt < fileSegments.length && match(patternAt, fileAt + 1))
+        : fileAt < fileSegments.length &&
+          matchesSegment(segment, fileSegments[fileAt] ?? "") &&
+          match(patternAt + 1, fileAt + 1);
+    memo.set(key, result);
+    return result;
+  };
+  return match(0, 0);
+}
+
+// `*` and `?` inside one path segment; linear backtracking to the last star.
+function matchesSegment(pattern: string, text: string): boolean {
+  let [patternAt, textAt, starAt, resumeAt] = [0, 0, -1, 0];
+  while (textAt < text.length) {
+    if (pattern[patternAt] === "*") {
+      [starAt, resumeAt] = [patternAt, textAt];
+      patternAt += 1;
+    } else if (pattern[patternAt] === "?" || pattern[patternAt] === text[textAt]) {
+      patternAt += 1;
+      textAt += 1;
+    } else if (starAt !== -1) {
+      resumeAt += 1;
+      [patternAt, textAt] = [starAt + 1, resumeAt];
+    } else {
+      return false;
+    }
+  }
+  return pattern.slice(patternAt).replaceAll("*", "") === "";
 }

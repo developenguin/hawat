@@ -1,8 +1,8 @@
-import { isLockfile, isSpecialMode, languageOf } from "../changes/classify.ts";
+import { classifySides } from "../changes/classify-sides.ts";
 import type { NeighbourFile } from "../model/change-model.ts";
 import type { Parsers } from "../parsing/parsers.ts";
-import { decodeText } from "../snapshot/decode.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
+import { decodeText } from "../snapshot/decode.ts";
 
 // An unchanged file next to a changed one, with its content at head (R21). Classified like a
 // changed file; lockfiles and binary files carry no content.
@@ -12,22 +12,16 @@ export function describeNeighbour(
   parsers: Parsers,
 ): NeighbourFile {
   const text = decodeText(bytes);
-  if (text === undefined) return { path: entry.path, kind: "binary" };
-  if (isLockfile(entry.path) && !isSpecialMode(entry.mode))
-    return { path: entry.path, kind: "lockfile" };
-  const language = languageOf(entry.path);
-  const analysis =
-    language === undefined || isSpecialMode(entry.mode) || !parsers.hasGrammar(language)
-      ? undefined
-      : parsers.analyse(language, text);
-  const plain = { path: entry.path, head: { text, highlights: [] } };
-  if (language === undefined || isSpecialMode(entry.mode)) return { ...plain, kind: "other" };
-  if (!parsers.hasGrammar(language)) return { ...plain, kind: "supported", language };
-  if (analysis === undefined) return { ...plain, kind: "other" };
+  const { kind, language, analyses } = classifySides(
+    entry.path,
+    [{ mode: entry.mode, text }],
+    parsers,
+  );
+  if (text === undefined || kind === "lockfile") return { path: entry.path, kind };
   return {
     path: entry.path,
-    kind: "supported",
-    language,
-    head: { text, highlights: analysis.highlights },
+    kind,
+    ...(kind === "supported" && language !== undefined && { language }),
+    head: { text, highlights: kind === "supported" ? (analyses[0]?.highlights ?? []) : [] },
   };
 }

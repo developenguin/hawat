@@ -12,3 +12,4 @@
 - `import x = require("y")` counts; template-literal and computed specifiers don't.
 - A file that imports itself gets no edge.
 - Reading every TS/JS file of a working tree means an unreadable one stops the run with "can't read" (design: unreadable files stop the run).
+- The nearest config walk and the include matcher read repository content: patterns are matched without regular expressions so a hostile `include` cannot hang the run (review R1).

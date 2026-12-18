@@ -53,18 +53,15 @@ function viaPaths(
   root: string,
   files: ReadonlySet<string>,
 ): string | undefined {
+  // An exact pattern beats any wildcard; among wildcards the longest prefix wins.
   let best: { prefix: number; targets: string[]; captured: string } | undefined;
+  const exact = Object.hasOwn(patterns, specifier) ? patterns[specifier] : undefined;
+  if (exact !== undefined) best = { prefix: Infinity, targets: exact, captured: "" };
   for (const [pattern, targets] of Object.entries(patterns)) {
     const star = pattern.indexOf("*");
-    const captured =
-      star === -1
-        ? pattern === specifier
-          ? ""
-          : undefined
-        : captureWildcard(pattern, star, specifier);
-    const prefix = star === -1 ? pattern.length : star;
-    if (captured !== undefined && (best === undefined || prefix > best.prefix)) {
-      best = { prefix, targets, captured };
+    const captured = star === -1 ? undefined : captureWildcard(pattern, star, specifier);
+    if (captured !== undefined && (best === undefined || star > best.prefix)) {
+      best = { prefix: star, targets, captured };
     }
   }
   for (const target of best?.targets ?? []) {

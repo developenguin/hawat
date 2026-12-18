@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { configFor, parseConfig, type ProjectConfig, resolutionOptions } from "./tsconfig.ts";
+import {
+  configFor,
+  matchesGlob,
+  parseConfig,
+  type ProjectConfig,
+  resolutionOptions,
+} from "./tsconfig.ts";
 
 function required(config: ProjectConfig | undefined): ProjectConfig {
   if (config === undefined) throw new Error("config missing");
@@ -75,4 +81,35 @@ test("a config without files and include covers everything and ignores its refer
 test("a config that doesn't parse contributes no aliases", () => {
   expect(parseConfig("tsconfig.json", "{ nope")).toBeUndefined();
   expect(parseConfig("tsconfig.json", "[]")).toBeUndefined();
+});
+
+test.each([
+  ["src", "src/a/b.ts", true],
+  ["src", "srcs/b.ts", false],
+  ["src/*", "src/a.ts", true],
+  ["src/*", "src/a/b.ts", true],
+  ["src/*.ts", "src/a.ts", true],
+  ["src/*.ts", "src/a.js", false],
+  ["**/*.test.ts", "a/b/c.test.ts", true],
+  ["**/*.test.ts", "c.test.ts", true],
+  ["src/**/gen", "src/a/b/gen/x.ts", true],
+  ["src/?.ts", "src/a.ts", true],
+  ["src/?.ts", "src/ab.ts", false],
+])("include %s against %s is %s", (pattern, file, expected) => {
+  expect(matchesGlob(pattern, file)).toBe(expected);
+});
+
+test("a hostile pattern doesn't backtrack", () => {
+  const started = Date.now();
+  expect(matchesGlob(`${"a*".repeat(40)}z`, "a".repeat(200))).toBe(false);
+  expect(matchesGlob(`${"**/".repeat(40)}z`, "a/".repeat(100))).toBe(false);
+  expect(Date.now() - started).toBeLessThan(1000);
+});
+
+test("a nearest config that doesn't parse stops the walk", () => {
+  const files = new Set(["tsconfig.json", "app/tsconfig.json"]);
+  const configs = new Map<string, ProjectConfig>([
+    ["tsconfig.json", required(parseConfig("tsconfig.json", "{}"))],
+  ]);
+  expect(configFor("app/a.ts", files, configs)).toBeUndefined();
 });

@@ -129,6 +129,41 @@ describe("change model", () => {
   });
 
   describe("import graph", () => {
+    test("a graph with several edges, matching the golden model", async () => {
+      const directory = buildFixtureRepository([
+        {
+          files: {
+            "src/a.ts": "export const a = 1;\n",
+            "src/b.ts": 'import { a } from "./a";\nexport const b = a;\n',
+            "src/c.tsx":
+              'import { a } from "./a";\nimport { b } from "./b";\nexport const C = () => <i>{a + b}</i>;\n',
+            "src/zeta.ts": 'import { a } from "./a.js";\nexport const z = a;\n',
+            "src/user.ts": 'import { g } from "./gone";\nexport const u = g;\n',
+            "src/gone.ts": "export const g = 1;\n",
+          },
+        },
+        { branch: "feature", files: { "src/a.ts": "export const a = 2;\n", "src/gone.ts": null } },
+      ]);
+      const model = await modelOf(directory, "master..feature");
+      expect(edges(model)).toEqual({
+        base: [
+          "src/b.ts > src/a.ts",
+          "src/c.tsx > src/a.ts",
+          "src/c.tsx > src/b.ts",
+          "src/user.ts > src/gone.ts",
+          "src/zeta.ts > src/a.ts",
+        ],
+        head: [
+          "src/b.ts > src/a.ts",
+          "src/c.tsx > src/a.ts",
+          "src/c.tsx > src/b.ts",
+          "src/zeta.ts > src/a.ts",
+        ],
+        neighbours: ["src/b.ts", "src/c.tsx", "src/user.ts", "src/zeta.ts"],
+      });
+      expect(goldenFor("import-graph", model)).toEqual(model);
+    });
+
     test("Changed files and neighbours", async () => {
       const directory = buildFixtureRepository([
         {
@@ -151,7 +186,7 @@ describe("change model", () => {
       expect(model.neighbours[0]?.head?.text).toContain("import { a }");
     });
 
-    test("Before and after", async () => {
+    test("Before and after: a renamed file keeps its edges under each snapshot's own path", async () => {
       const directory = buildFixtureRepository([
         {
           files: {
@@ -172,31 +207,6 @@ describe("change model", () => {
       expect(edges(model)).toEqual({
         base: ["src/use.ts > src/legacy.ts"],
         head: ["src/use.ts > src/modern.ts"],
-        neighbours: [],
-      });
-    });
-
-    test("Renamed file keeps its edges under each snapshot's own path", async () => {
-      const directory = buildFixtureRepository([
-        {
-          files: {
-            "src/a.ts": "export const a = 1;\n",
-            "src/use.ts": 'import { a } from "./a";\n',
-          },
-        },
-        {
-          branch: "feature",
-          files: {
-            "src/a.ts": null,
-            "src/b.ts": "export const a = 1;\n",
-            "src/use.ts": 'import { a } from "./b";\n',
-          },
-        },
-      ]);
-      const model = await modelOf(directory, "master..feature");
-      expect(edges(model)).toEqual({
-        base: ["src/use.ts > src/a.ts"],
-        head: ["src/use.ts > src/b.ts"],
         neighbours: [],
       });
     });
