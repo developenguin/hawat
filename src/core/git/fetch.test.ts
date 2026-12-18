@@ -81,9 +81,9 @@ describe("fetching", () => {
     await expect(fetchCommits(repository, request)).rejects.toThrow(message);
   });
 
-  test("a commit the remote doesn't have is reported as such", async () => {
+  test("a commit the remote doesn't have is reported as such, even when its SHA contains 403", async () => {
     const { repository } = await repositoryWithFetchResults([
-      "fatal: remote error: upload-pack: not our ref abc",
+      "fatal: remote error: upload-pack: not our ref 4031ddd0000000000000000000000000000000",
     ]);
     await expect(fetchCommits(repository, request)).rejects.toBeInstanceOf(CommitNotOnRemoteError);
   });

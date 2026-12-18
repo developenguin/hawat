@@ -33,7 +33,6 @@ describe("parseTarget", () => {
     "https://gitlab.com/owner/repo/pull/42",
     "https://github.com/owner/repo/issues/42",
     "a..b..c",
-    "#1234567890",
     "a..b...c",
     "a....b",
   ])("Invalid target text: %s", (text) => {

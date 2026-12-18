@@ -78,7 +78,7 @@ Each on stderr, then exit 1.
 | `gh` not signed in (`gh pr view` fails and `gh auth status` exits non-zero) | `The GitHub CLI isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>` |
 | `gh` can't reach GitHub (`gh pr view` fails with a connection error) | `Couldn't reach GitHub to look up PR #<n>. Check your connection, or review commits you already have: hawat <base>..<head>` |
 | Fetch: remote unreachable (git stderr has `Could not resolve host`, `Connection refused`, `Connection timed out`, `Network is unreachable` or `unable to access`) | `Couldn't reach <remote> to fetch <what>. Check your connection, or review commits you already have: hawat <base>..<head>` |
-| Fetch: access denied (`Permission denied`, `Authentication failed`, `403`, `Repository not found`); checked before unreachable | `<remote> refused access while fetching <what>. Check your git credentials for it.` |
+| Fetch: access denied (`Permission denied`, `Authentication failed`, `error: 403`, `Repository not found`); checked before unreachable | `<remote> refused access while fetching <what>. Check your git credentials for it.` |
 | Fetch: any other failure | `Couldn't fetch <what> from <remote>: <first line of git's error>` |
 | No common history | `<base label> and <head label> share no history, so there's nothing to compare them against.` |
 | Shallow clone without the common commit | `This clone is shallow, so the commit both sides share isn't here. Run git fetch --unshallow and try again.` |

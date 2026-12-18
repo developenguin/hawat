@@ -23,7 +23,7 @@ const fetchOptions = [
 const deniedPatterns = [
   "Permission denied",
   "Authentication failed",
-  "403",
+  "error: 403",
   "Repository not found",
 ];
 const refusedShaPatterns = [/does not allow request for unadvertised object/, /want .* not valid/];
@@ -48,10 +48,11 @@ export async function fetchCommits(repository: GitRepository, request: FetchRequ
 
   const { stderr } = result;
   const { remote, what } = request;
+  // Checked first: git echoes the requested SHA here, which can contain other patterns' text.
+  if (stderr.includes("not our ref")) throw new CommitNotOnRemoteError(stderr);
   if (deniedPatterns.some((pattern) => stderr.includes(pattern))) {
     throw problems.fetchDenied(remote, what);
   }
-  if (stderr.includes("not our ref")) throw new CommitNotOnRemoteError(stderr);
   if (refusedShaPatterns.some((pattern) => pattern.test(stderr))) {
     throw problems.fetchRefusedBySha(remote, request.shortSha);
   }

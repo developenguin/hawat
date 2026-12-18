@@ -6,3 +6,5 @@
 - Clean deletes `refs/hawat/*` in one `update-ref --stdin`; message built from counts so chunk 11 adds review files and the exclude entry (interface-cli Output).
 - Fixture origins allow `uploadpack.allowReachableSHA1InWant` (risk.md).
 - Deeper-shallow control dropped; risk accepted (user).
+- design.md and interface-cli.md updated for the `not our ref` and `error: 403` classification (review R1, R2).
+- Uppercase full SHAs are fetched in lowercase (review R5).

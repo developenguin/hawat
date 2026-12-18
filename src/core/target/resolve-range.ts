@@ -6,15 +6,13 @@ import type { Target } from "./parse-target.ts";
 
 export type Revision = { commit: string; label: string };
 
-export type PullRequestDetails = { number: number; title: string; url: string };
-
-export type ResolvedTarget = { base: Revision; head: Revision; pullRequest?: PullRequestDetails };
+export type ResolvedTarget = { base: Revision; head: Revision };
 
 export type ReportProgress = (line: string) => void;
 
 type RangeTarget = Extract<Target, { kind: "range" }>;
 
-const fullShaPattern = /^[0-9a-f]{40}$/;
+const fullShaPattern = /^[0-9a-f]{40}$/i;
 
 export async function resolveRange(
   repository: GitRepository,
@@ -32,7 +30,7 @@ export async function resolveRange(
   };
 }
 
-export async function findCommonCommit(
+async function findCommonCommit(
   repository: GitRepository,
   first: Revision,
   second: Revision,
@@ -51,7 +49,7 @@ async function resolveRevision(
   const commit =
     (await repository.resolveCommit(revision)) ??
     (fullShaPattern.test(revision)
-      ? await fetchMissingCommit(repository, revision, reportProgress)
+      ? await fetchMissingCommit(repository, revision.toLowerCase(), reportProgress)
       : undefined);
   if (commit === undefined) throw problems.revisionNotFound(revision);
   return { commit, label: revision };
