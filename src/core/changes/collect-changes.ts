@@ -1,6 +1,7 @@
 import type { FileChange } from "../model/change-model.ts";
 import type { Snapshot } from "../snapshot/snapshot.ts";
 import type { ReportProgress } from "../target/resolve-range.ts";
+import type { Parsers } from "../parsing/parsers.ts";
 import { describeChange } from "./describe-change.ts";
 import { pairFiles } from "./pair-files.ts";
 
@@ -9,6 +10,7 @@ import { pairFiles } from "./pair-files.ts";
 export async function collectFileChanges(
   base: Snapshot,
   head: Snapshot,
+  parsers: Parsers,
   reportProgress: ReportProgress,
 ): Promise<FileChange[]> {
   reportProgress(
@@ -23,10 +25,14 @@ export async function collectFileChanges(
     pairs.flatMap((pair) => ("head" in pair ? [pair.head] : [])),
   );
   return pairs.map((pair) =>
-    describeChange(pair, (entry) => {
-      const bytes = ("head" in pair && entry === pair.head ? headBytes : baseBytes).get(entry);
-      if (bytes === undefined) throw new Error(`No content read for ${entry.path}`);
-      return bytes;
-    }),
+    describeChange(
+      pair,
+      (entry) => {
+        const bytes = ("head" in pair && entry === pair.head ? headBytes : baseBytes).get(entry);
+        if (bytes === undefined) throw new Error(`No content read for ${entry.path}`);
+        return bytes;
+      },
+      parsers,
+    ),
   );
 }

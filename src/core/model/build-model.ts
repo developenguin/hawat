@@ -6,6 +6,7 @@ export type ModelInput = {
   buildHash: string;
   target: Target;
   files: FileChange[];
+  captures: string[];
 };
 
 export function buildChangeModel(input: ModelInput): ChangeModel {
@@ -15,7 +16,6 @@ export function buildChangeModel(input: ModelInput): ChangeModel {
     neighbours: [],
     graph: { base: [], head: [] },
     contracts: [],
-    captures: [],
   };
   return { ...withoutFingerprint, fingerprint: shortHash(canonicalJson(withoutFingerprint)) };
 }

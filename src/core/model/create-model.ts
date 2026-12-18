@@ -1,6 +1,7 @@
 import { collectFileChanges } from "../changes/collect-changes.ts";
 import type { FileSystem } from "../file-system.ts";
 import type { GitRepository } from "../git/git-repository.ts";
+import { loadParsers } from "../parsing/parsers.ts";
 import { problems } from "../problems.ts";
 import { commitSnapshot } from "../snapshot/commit-snapshot.ts";
 import { workingTreeSnapshot } from "../snapshot/working-tree-snapshot.ts";
@@ -19,9 +20,15 @@ export async function createChangeModel(
 ): Promise<ChangeModel> {
   const base = await commitSnapshot(repository, resolved.base.commit);
   const head = await commitSnapshot(repository, resolved.head.commit);
-  const files = await collectFileChanges(base, head, reportProgress);
+  const parsers = await loadParsers();
+  const files = await collectFileChanges(base, head, parsers, reportProgress);
   if (files.length === 0) throw problems.nothingToReview(resolved.base.label, resolved.head.label);
-  return buildChangeModel({ ...build, target: modelTarget(resolved), files });
+  return buildChangeModel({
+    ...build,
+    target: modelTarget(resolved),
+    files,
+    captures: parsers.captures,
+  });
 }
 
 export async function createLocalChangeModel(
@@ -33,7 +40,8 @@ export async function createLocalChangeModel(
 ): Promise<ChangeModel> {
   const base = await commitSnapshot(repository, resolved.base.commit);
   const head = await workingTreeSnapshot(repository, fileSystem, base.entries);
-  const files = await collectFileChanges(base, head, reportProgress);
+  const parsers = await loadParsers();
+  const files = await collectFileChanges(base, head, parsers, reportProgress);
   if (files.length === 0) throw problems.nothingToReview(resolved.base.label, resolved.head.label);
   const target: Target = {
     kind: "local",
@@ -41,7 +49,7 @@ export async function createLocalChangeModel(
     head: resolved.head,
     local: true,
   };
-  return buildChangeModel({ ...build, target, files });
+  return buildChangeModel({ ...build, target, files, captures: parsers.captures });
 }
 
 export function modelTarget({ base, head, pullRequest }: ResolvedTarget): Target {

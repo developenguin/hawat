@@ -106,10 +106,10 @@ Entity rules:
 - Destructured declarators (`const {a, b} = obj`) give one `variable` entity per bound name.
 - HTML element entities are named `#id`. A CSS selector list (`.a, .b`) is one rule named by its full text.
 - Identity is kind + name. Duplicates (function overloads, merged declarations, repeated selectors in the same at-rule context) become one entity spanning from the first start line to the last end line.
-- An entity is changed when its source text, with line endings normalised, differs. Comment edits count.
+- An entity is changed when its source text, with line endings normalised, differs. Comment edits inside its statement count; a comment before it belongs to no entity.
 - CSS rule names collapse whitespace runs in selectors and at-rule preludes to one space.
 
-Highlighting: queries are composed per grammar from the pinned packages: `javascript` = javascript `highlights.scm` + `highlights-jsx.scm`; `typescript` = javascript `highlights.scm` + typescript `highlights.scm`; `tsx` = those plus `highlights-jsx.scm`; `html` and `css` = their own `highlights.scm`. Captures are taken in query-match order; a capture overlapping an already kept range is dropped. Output: `[start, end, capture]` sorted by start, UTF-16 offsets into the normalised text.
+Highlighting: queries are composed per grammar from the pinned packages: `javascript` = javascript `highlights.scm` + `highlights-jsx.scm`; `typescript` = javascript `highlights.scm` + typescript `highlights.scm`; `tsx` = those plus `highlights-jsx.scm`; `html` and `css` = their own `highlights.scm`. The queries list generic patterns before specific ones, so for the same range the last matching pattern wins; then, in document order, a capture overlapping an already kept range is dropped. Output: `[start, end, capture]` sorted by start, UTF-16 offsets into the normalised text.
 
 ### Graph
 
@@ -195,7 +195,7 @@ New dependencies (all asked and approved), pinned exactly:
 | @types/react-dom | 19.3.0 | MIT | dev |
 | @playwright/test | 1.66.1 | Apache-2.0 | dev |
 
-The grammar packages' native install scripts never run: pnpm 11 blocks dependency build scripts unless allowed, and Hawat allows none.
+The grammar packages' native install scripts never run: pnpm 11 blocks dependency build scripts unless allowed, and `pnpm-workspace.yaml` lists the grammar packages as `allowBuilds: false` so that `pnpm install` doesn't fail on them.
 
 ## Interfaces
 

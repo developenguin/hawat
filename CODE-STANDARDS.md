@@ -54,7 +54,7 @@ Even where governance bounds a choice, these are always asked:
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
 - Meaningful commits; each one builds and passes `pnpm check`.
 - PRs merge with a merge commit. No squash, no rebase-merge.
-- PRs stay at or under 500 added lines, lockfile and golden files excluded.
+- PRs stay at or under 1000 added lines, lockfile and golden files excluded. The limit is temporarily raised from 500 for the startup phase; it returns to 500 when the user says so.
 
 ## Release
 
