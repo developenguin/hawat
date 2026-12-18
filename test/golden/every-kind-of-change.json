@@ -305,6 +305,21 @@
   },
   "contracts": [
     {
+      "id": "src/old-name.ts#contract:variable:x",
+      "path": "src/old-name.ts",
+      "kind": "variable",
+      "name": "x",
+      "status": "removed",
+      "breaking": true,
+      "breakingReasons": ["removed"],
+      "before": "unspecified",
+      "entityId": "src/old-name.ts#variable:x",
+      "base": {
+        "startLine": 1,
+        "endLine": 1
+      }
+    },
+    {
       "id": "src/app.ts#contract:variable:b",
       "path": "src/app.ts",
       "kind": "variable",
@@ -333,22 +348,7 @@
         "startLine": 1,
         "endLine": 1
       }
-    },
-    {
-      "id": "src/old-name.ts#contract:variable:x",
-      "path": "src/old-name.ts",
-      "kind": "variable",
-      "name": "x",
-      "status": "removed",
-      "breaking": true,
-      "breakingReasons": ["removed"],
-      "before": "unspecified",
-      "entityId": "src/old-name.ts#variable:x",
-      "base": {
-        "startLine": 1,
-        "endLine": 1
-      }
     }
   ],
-  "fingerprint": "6966cb339500"
+  "fingerprint": "fd1cd0c32c03"
 }

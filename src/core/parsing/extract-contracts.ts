@@ -52,9 +52,19 @@ export function extractContracts(
   const imports = new Map<string, string>();
   const results: ExtractedContract[] = [];
   const reExports = new Map<string, ExtractedContract>();
+  const defaults: Node[] = [];
 
   const remember = (name: string, draft: Draft) => {
     const earlier = locals.get(name);
+    if (earlier?.kind === "namespace" && draft.kind === "namespace") {
+      locals.set(name, {
+        ...earlier,
+        exported: earlier.exported || draft.exported,
+        endLine: Math.max(earlier.endLine, draft.endLine),
+        members: [...new Set([...earlier.members, ...draft.members])].toSorted(compareUtf8),
+      });
+      return;
+    }
     if (earlier === undefined || earlier.kind !== "function" || draft.kind !== "function") {
       locals.set(name, draft);
       return;
@@ -82,13 +92,16 @@ export function extractContracts(
     }
     if (declaration === null) continue;
     if (isDefault) {
-      const draft = defaultDraft(declaration);
-      if (draft !== undefined) results.push(emit("default", draft));
+      defaults.push(declaration);
       continue;
     }
     for (const [name, draft] of draftsOf(declaration, isExport)) remember(name, draft);
   }
 
+  for (const declaration of defaults) {
+    const draft = defaultDraft(declaration);
+    if (draft !== undefined) results.push(emit("default", draft));
+  }
   for (const [name, draft] of locals) {
     if (draft.exported && !componentNames.has(name)) results.push(emit(name, draft));
   }
@@ -100,6 +113,7 @@ export function extractContracts(
       const exportedName = specifier.childForFieldName("alias")?.text ?? local;
       const draft = locals.get(local);
       const from = imports.get(local);
+      if (draft !== undefined && componentNames.has(local)) continue;
       if (draft !== undefined) results.push(emit(exportedName, draft));
       else if (from !== undefined)
         results.push(reExport(exportedName, `from "${from}"`, specifier));
@@ -159,8 +173,9 @@ export function extractContracts(
   function defaultDraft(node: Node): Draft | undefined {
     if (node.type === "identifier") {
       const local = locals.get(node.text);
-      return local === undefined || componentNames.has(node.text)
-        ? undefined
+      if (componentNames.has(node.text)) return undefined;
+      return local === undefined
+        ? { ...base("variable", node), exported: true }
         : { ...local, exported: true };
     }
     if (functionNodes.has(node.type)) {
@@ -257,7 +272,7 @@ export function extractContracts(
           ? [parameters]
           : parameters.namedChildren
     )
-      .filter((child) => child.type !== "comment")
+      .filter((child) => child.type !== "comment" && !isThis(child))
       .map(paramOf);
     const typeParameters = node.childForFieldName("type_parameters");
     const returnType = node.childForFieldName("return_type");
@@ -338,9 +353,12 @@ function base(kind: ContractKind, node: Node) {
   };
 }
 
+const isThis = (param: Node) =>
+  param.childForFieldName("pattern")?.type === "this" || param.text === "this";
+
 function paramForm(param: Param): string {
   const destructured = param.name.startsWith("{") || param.name.startsWith("[");
-  return `${param.name.replace(/^\.\.\./, "...")}${param.optional && !destructured ? "?" : ""}: ${param.type ?? "unspecified"}${param.defaulted ? " = …" : ""}`;
+  return `${param.name}${param.optional && !destructured ? "?" : ""}: ${param.type ?? "unspecified"}${param.defaulted ? " = …" : ""}`;
 }
 
 function exportClause(statement: Node): Node | undefined {

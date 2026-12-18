@@ -6,7 +6,7 @@ import { compareUtf8 } from "../sorting.ts";
 
 type Side = { path: string; analysis: Analysis | undefined };
 
-// Contract changes of all changed files (R18, R19), sorted by path, kind and name. A renamed file's
+// Contract changes of all changed files (R18, R19), sorted breaking first, then by path, kind and name. A renamed file's
 // contracts are removed under the old path and added under the new one.
 export function contractChanges(files: readonly FileChange[], parsers: Parsers): ContractChange[] {
   const analyse = (file: FileChange, side: "base" | "head"): Analysis | undefined => {
@@ -23,7 +23,10 @@ export function contractChanges(files: readonly FileChange[], parsers: Parsers):
     })
     .toSorted(
       (a, b) =>
-        compareUtf8(a.path, b.path) || compareUtf8(a.kind, b.kind) || compareUtf8(a.name, b.name),
+        Number(b.breaking) - Number(a.breaking) ||
+        compareUtf8(a.path, b.path) ||
+        compareUtf8(a.kind, b.kind) ||
+        compareUtf8(a.name, b.name),
     );
 }
 
@@ -58,8 +61,7 @@ function change(
       : was && now
         ? breakingReasons(was, now)
         : [];
-  const entities = (now === undefined ? side.analysis?.entities : side.analysis?.entities) ?? [];
-  const entityId = entityOf(entities, contract);
+  const entityId = entityOf(side.analysis?.entities ?? [], contract);
   return {
     id: `${side.path}#contract:${contract.kind}:${contract.name}`,
     path: side.path,
@@ -130,18 +132,22 @@ function signatureReasons(was: Signature, now: Signature): string[] {
   const reasons: string[] = [];
   for (const [position, before] of was.params.entries()) {
     const after = now.params[position];
-    if (after === undefined) reasons.push(`parameter ${before.name} removed`);
+    if (after === undefined) reasons.push(`parameter ${label(before)} removed`);
     else {
-      if (before.optional && !after.optional) reasons.push(`parameter ${after.name} now required`);
+      if (before.optional && !after.optional)
+        reasons.push(`parameter ${label(after)} now required`);
       if (typeChanged(before.type, after.type))
-        reasons.push(`parameter ${after.name} type changed`);
+        reasons.push(`parameter ${label(after)} type changed`);
     }
   }
   for (const added of now.params.slice(was.params.length)) {
-    if (isRequired(added)) reasons.push(`required parameter ${added.name} added`);
+    if (isRequired(added)) reasons.push(`required parameter ${label(added)} added`);
   }
   if (typeChanged(was.returns, now.returns)) reasons.push("return type changed");
   return reasons;
 }
 
 const isRequired = (param: Param) => !param.optional && !param.rest;
+
+// Destructured parameters have no name of their own.
+const label = (param: Param) => (/^\.{0,3}[{[]/.test(param.name) ? "{…}" : param.name);

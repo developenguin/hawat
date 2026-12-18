@@ -65,9 +65,7 @@ test("function forms and breaking reasons", () => {
     before: "f(a: number): unspecified",
     after: "f(a: number, {x, y}: P, ...r: string[]): unspecified",
     breaking: true,
-    breakingReasons: ["required parameter {…} added"].map((reason) =>
-      reason.replace("{…}", "{x, y}"),
-    ),
+    breakingReasons: ["required parameter {…} added"],
   });
 });
 
@@ -112,8 +110,8 @@ test("not exported means not a contract; added and removed", () => {
   expect(
     summary("function hidden() {}\nexport const gone = 1;", "export function added() {}"),
   ).toEqual([
-    ["function", "added", "added"],
     ["variable", "gone", "removed", "removed"],
+    ["function", "added", "added"],
   ]);
 });
 
@@ -124,8 +122,8 @@ test("re-exports, default exports and export lists", () => {
     'export * from "./x";\nexport * from "./w";\nexport { a } from "./y";\nexport { z } from "./z2";\nfunction local(a: number) {}\nexport { local as renamed };\nexport default function Main(a: string) {}';
   expect(summary(base, head)).toEqual([
     ["function", "default", "changed", "parameter a type changed"],
-    ["re-export", "*", "changed"],
     ["re-export", "c", "removed", "removed"],
+    ["re-export", "*", "changed"],
     ["re-export", "z", "changed"],
   ]);
 });
@@ -141,8 +139,8 @@ test("a moved export is removed and added; a renamed file moves all contracts", 
     parsers,
   );
   expect(changes.map(({ id, status }) => [id, status])).toEqual([
-    ["src/a.ts#contract:variable:a", "added"],
     ["src/old.ts#contract:variable:a", "removed"],
+    ["src/a.ts#contract:variable:a", "added"],
   ]);
 });
 
@@ -160,4 +158,76 @@ test("components are left to their own rules; entity ids link to entities", () =
   expect(changes.map(({ name, entityId }) => [name, entityId])).toEqual([
     ["f", "src/a.tsx#function:f"],
   ]);
+});
+
+test("breaking changes come first", () => {
+  const changes = contractChanges(
+    [
+      fileOf("export const a = 1;", "export const a = 2; export const b = 1;"),
+      fileOf("export const z = 1;", "", { path: "src/z.ts", status: "removed" }),
+    ],
+    parsers,
+  );
+  expect(changes.map(({ path, breaking }) => [path, breaking])).toEqual([
+    ["src/z.ts", true],
+    ["src/a.ts", false],
+  ]);
+});
+
+test("namespace blocks of one name merge", () => {
+  expect(
+    compare(
+      "export namespace N { export const a = 1; }\nexport namespace N { export const b = 1; }",
+      "export namespace N { export const a = 1; }",
+    ).map(({ before, after, breakingReasons }) => [before, after, breakingReasons]),
+  ).toEqual([["a\nb", "a", ["member b removed"]]]);
+});
+
+test("rest, array and destructured parameters, anonymous defaults and namespaces re-exported", () => {
+  expect(
+    compare(
+      "export default { a: 1 };\nexport const { p, q } = obj;\nexport * as ns from './n';",
+      "export default { a: 1, b: 2 };\nexport const { p } = obj;\nexport * as ns from './n';",
+    ).map(({ kind, name, status }) => [kind, name, status]),
+  ).toEqual([
+    ["variable", "q", "removed"],
+    ["object", "default", "changed"],
+  ]);
+});
+
+test("a default export of an imported or later-declared name is a contract", () => {
+  expect(
+    summary(
+      'import X from "./x";\nexport default X;',
+      "export default Y;\nfunction Y(a: number) {}",
+    ),
+  ).toEqual([
+    ["variable", "default", "removed", "removed"],
+    ["function", "default", "added"],
+  ]);
+  expect(summary('import X from "./x";\nexport default X;', "export const k = 1;")).toEqual([
+    ["variable", "default", "removed", "removed"],
+    ["variable", "k", "added"],
+  ]);
+});
+
+test("a component exported through a clause is not a function contract", () => {
+  expect(
+    contractChanges(
+      [
+        fileOf(
+          "function Card() { return <i />; }\nexport { Card };",
+          "function Card(p: P) { return <i />; }\nexport { Card };",
+          { path: "src/a.tsx", language: "tsx" },
+        ),
+      ],
+      parsers,
+    ),
+  ).toEqual([]);
+});
+
+test("a this parameter is not positional", () => {
+  expect(
+    compare("export function f(this: A, a: number) {}", "export function f(a: number) {}"),
+  ).toEqual([]);
 });
