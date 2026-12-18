@@ -221,7 +221,7 @@ No persistent data besides review files, `refs/hawat/*` and Hawat's two-line ent
 
 Scenarios in `features/*.feature` are not run by a Gherkin runner. Each has a Vitest or Playwright test whose name is the scenario title, placed by the level above; its `@wip` tag is removed when that test passes. Scenarios tagged `@acceptance` can't be proven in `pnpm check`: they become acceptance steps in the PR, and `@wip` is removed after the user confirms them. "100-file change" is `@acceptance` too, proven by `pnpm test:perf` in the build loop.
 
-Determinism from the start: the integration helper runs every case twice and compares bytes from chunk 04 on (CODE-STANDARDS); chunk 19 adds the environment variation.
+Determinism from the start: the integration helper runs every case twice and compares bytes from chunk 04b on (CODE-STANDARDS); chunk 19 adds the environment variation.
 
 Test layout: Vitest runs `src/**/*.test.ts` and `test/**/*.test.ts`; Playwright runs `test/viewer/**/*.spec.ts`. The viewer has its own `src/viewer/tsconfig.json` (DOM lib, `jsx: react-jsx`); the root `tsconfig.json` excludes `src/viewer`, and `pnpm typecheck` checks both. `pnpm test:setup` installs Playwright's browsers (`playwright install chromium firefox webkit`, plus `--with-deps` on Linux); README documents it for contributors, and `pnpm check` reports a missing browser with that command.
 
