@@ -55,7 +55,7 @@ Large maps: when changed files plus neighbours exceed 150, every folder box star
 
 ## Markers (Constitution 14)
 
-Every status has a symbol, a line style and a text label. Colour is a fourth, redundant signal, and it is chosen so it still works with no colour vision at all: the three coloured statuses differ in lightness.
+There is one design for everyone, with no accessibility modes (Constitution 14). Every status has a symbol, a line style and a text label. Colour is a fourth, redundant signal, and it is chosen so it still works with no colour vision at all: the three coloured statuses differ in lightness.
 
 | Status | Symbol | Map node | Label | Colour light / dark (L*) |
 |---|---|---|---|---|
