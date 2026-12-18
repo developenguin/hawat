@@ -59,6 +59,7 @@ export async function fetchCommits(repository: GitRepository, request: FetchRequ
   if (unreachablePatterns.some((pattern) => stderr.includes(pattern))) {
     throw problems.fetchUnreachable(remote, what);
   }
-  const firstLine = stderr.split("\n").find((line) => line.trim() !== "") ?? "";
+  const lines = stderr.split("\n").filter((line) => line.trim() !== "");
+  const firstLine = lines.find((line) => !line.startsWith("warning:")) ?? lines[0] ?? "";
   throw problems.fetchFailed(what, remote, firstLine.replace(/^(fatal|error): /, ""));
 }

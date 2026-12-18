@@ -14,7 +14,7 @@ export async function clean(repository: GitRepository): Promise<string> {
   return describeRemoved([[refs.length, "fetched ref", "fetched refs"]]);
 }
 
-type RemovedCount = [count: number, singular: string, plural: string];
+type RemovedCount = readonly [count: number, singular: string, plural: string];
 
 export function describeRemoved(counts: readonly RemovedCount[]): string {
   const parts = counts

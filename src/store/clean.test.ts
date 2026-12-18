@@ -12,8 +12,14 @@ test.each([
     ],
     "Removed 3 review files and 4 fetched refs.",
   ],
+  [
+    [
+      [2, "review file", "review files"],
+      [1, "exclude entry", "exclude entries"],
+      [1, "fetched ref", "fetched refs"],
+    ],
+    "Removed 2 review files, 1 exclude entry and 1 fetched ref.",
+  ],
 ] as const)("%j", (counts, expected) => {
-  expect(
-    describeRemoved(counts.map(([count, singular, plural]) => [count, singular, plural])),
-  ).toBe(expected);
+  expect(describeRemoved(counts)).toBe(expected);
 });

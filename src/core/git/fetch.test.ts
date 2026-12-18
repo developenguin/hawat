@@ -73,7 +73,7 @@ describe("fetching", () => {
     ],
     [
       "Fetch: any other failure",
-      "\nfatal: the remote end hung up unexpectedly\n",
+      "\nwarning: redirecting to https://example.com/\nfatal: the remote end hung up unexpectedly\n",
       "Couldn't fetch PR #42 from origin: the remote end hung up unexpectedly",
     ],
   ])("%s", async (_situation, stderr, message) => {

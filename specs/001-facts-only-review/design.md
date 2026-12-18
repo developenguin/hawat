@@ -144,7 +144,7 @@ Highlighting: queries are composed per grammar from the pinned packages: `javasc
   - Clean removes each entry and undoes what its comment lists.
   - Concurrent runs may both append; clean removes every Hawat entry, and duplicates are harmless before that.
 - `hawat clean`:
-  - deletes `refs/hawat/*` (`git for-each-ref` + `git update-ref -d`);
+  - deletes `refs/hawat/*` (`git for-each-ref` + one `git update-ref --stdin` transaction of deletes);
   - deletes `.hawat/` in every worktree from `git worktree list --porcelain`;
   - removes every Hawat entry (both lines) from the exclude file, and deletes the file (and `info/`, if Hawat created it and it is empty) when Hawat created it and nothing else remains. The user's own lines, `/.hawat/` included, are never touched.
 - Opening (R1): `open` (macOS), `xdg-open` (Linux), `cmd /c start ""` (Windows). Skipped when `--no-open` is given, `SSH_CONNECTION` or `SSH_TTY` is set, `CLAUDE_CODE_REMOTE` is set, `/.dockerenv` exists, or on Linux neither `DISPLAY` nor `WAYLAND_DISPLAY` is set. An opener that is missing or exits non-zero: exit 0 with "Couldn't open a browser" on stderr.
