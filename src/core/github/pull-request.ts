@@ -13,18 +13,8 @@ import {
 
 type PullRequestTarget = Extract<Target, { kind: "pull-request" }>;
 
-type PullRequestView = {
-  number: number;
-  title: string;
-  url: string;
-  state: string;
-  baseRefName: string;
-  headRefName: string;
-  baseRefOid: string;
-  headRefOid: string;
-};
-
-const viewFields = "number,title,url,state,baseRefName,headRefName,baseRefOid,headRefOid";
+const viewFields =
+  "number,title,url,state,baseRefName,headRefName,baseRefOid,headRefOid,mergeCommit";
 const notFoundPatterns = ["Could not resolve to a PullRequest", "no pull requests found"];
 const unreachablePatterns = [
   "dial tcp",
@@ -73,11 +63,15 @@ export async function resolvePullRequest(
   const pullRequest = parsePullRequestView(result.stdout.toString("utf8"));
 
   if (pullRequest.state !== "OPEN") {
+    // A merged PR's base branch contains its head, so only the merge commit shows its changes.
     // Full SHAs: Hawat fetches a missing range side only when it is one.
+    const merge = pullRequest.mergeCommitOid;
     throw problems.pullRequestNotOpen(
       pullRequest.number,
       pullRequest.state.toLowerCase(),
-      `${pullRequest.baseRefOid}...${pullRequest.headRefOid}`,
+      merge === undefined
+        ? `${pullRequest.baseRefOid}...${pullRequest.headRefOid}`
+        : `${merge}^1..${merge}`,
     );
   }
 
@@ -150,10 +144,11 @@ async function repositoryName(
   return result.exitCode === 0 ? result.stdout.toString("utf8").trim() : undefined;
 }
 
-function parsePullRequestView(json: string): PullRequestView {
+// Validates gh's JSON field by field: it is input from another program.
+function parsePullRequestView(json: string) {
   const value: unknown = JSON.parse(json);
-  const text = (key: string): string => {
-    const fieldValue = field(value, key);
+  const text = (key: string, container: unknown = value): string => {
+    const fieldValue = field(container, key);
     if (typeof fieldValue !== "string") throw new Error(`gh pr view returned no ${key}`);
     return fieldValue;
   };
@@ -161,11 +156,12 @@ function parsePullRequestView(json: string): PullRequestView {
   if (typeof number !== "number" || !Number.isInteger(number) || number < 1) {
     throw new Error("gh pr view returned no PR number");
   }
-  const commit = (key: string): string => {
-    const sha = text(key);
+  const commit = (key: string, container: unknown = value): string => {
+    const sha = text(key, container);
     if (!fullShaPattern.test(sha)) throw new Error(`gh pr view returned no commit for ${key}`);
     return sha.toLowerCase();
   };
+  const mergeCommit = field(value, "mergeCommit");
   return {
     number,
     title: text("title"),
@@ -175,5 +171,6 @@ function parsePullRequestView(json: string): PullRequestView {
     headRefName: text("headRefName"),
     baseRefOid: commit("baseRefOid"),
     headRefOid: commit("headRefOid"),
+    mergeCommitOid: mergeCommit === null ? undefined : commit("oid", mergeCommit),
   };
 }

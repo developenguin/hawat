@@ -47,6 +47,7 @@ function ghShowing(fields: Record<string, unknown>): CommandRunner {
     state: "OPEN",
     baseRefName: "master",
     headRefName: "feature",
+    mergeCommit: null,
     ...fields,
   });
   return withFakeGh({ "pr view": { exitCode: 0, stdout: pullRequest } });
@@ -67,8 +68,11 @@ describe("PR targets", () => {
     const { clone, base, head } = cloneWithoutPullRequestCommits();
     // A second matching remote: origin still wins.
     git(clone, "remote", "add", "aaa", "git@github.com:ACME/shop");
+    // The base branch moved on after the PR branched: the review compares against the fork point.
+    git(clone, "commit", "--quiet", "--allow-empty", "--message", "later");
+    const movedBase = git(clone, "rev-parse", "HEAD").trim();
     const remoteRefsBefore = git(clone, "for-each-ref", "refs/remotes", "refs/heads");
-    const gh = ghShowing({ baseRefOid: base, headRefOid: head });
+    const gh = ghShowing({ baseRefOid: movedBase, headRefOid: head });
 
     const result = await runCliWith(gh, clone, "42");
 
@@ -180,11 +184,26 @@ describe("PR targets", () => {
     });
   });
 
-  test.each(["merged", "closed"])("PR not open: %s", async (state) => {
+  test("Merged PR", async () => {
     const { clone, base, head } = cloneWithoutPullRequestCommits();
-    const gh = ghShowing({ state: state.toUpperCase(), baseRefOid: base, headRefOid: head });
+    const merge = "c".repeat(40);
+    const gh = ghShowing({
+      state: "MERGED",
+      mergeCommit: { oid: merge },
+      baseRefOid: base,
+      headRefOid: head,
+    });
     expect((await runCliWith(gh, clone, "42")).error).toContain(
-      `PR #42 is ${state}. Hawat reviews open PRs; for this one use a range, for example hawat ${base}...${head}.
+      `PR #42 is merged. Hawat reviews open PRs; for this one use a range, for example hawat ${merge}^1..${merge}.
+`,
+    );
+  });
+
+  test("Closed PR", async () => {
+    const { clone, base, head } = cloneWithoutPullRequestCommits();
+    const gh = ghShowing({ state: "CLOSED", baseRefOid: base, headRefOid: head });
+    expect((await runCliWith(gh, clone, "42")).error).toContain(
+      `PR #42 is closed. Hawat reviews open PRs; for this one use a range, for example hawat ${base}...${head}.
 `,
     );
   });

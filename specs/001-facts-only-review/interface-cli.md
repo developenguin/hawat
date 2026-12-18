@@ -67,7 +67,7 @@ Each on stderr, then exit 1.
 | git older than 2.30 | `Hawat needs git 2.30 or newer; this is git <version>.` |
 | No commits yet | `This repository has no commits yet, so there's nothing to compare.` |
 | Merge or rebase conflict in progress (no-target run) | `Resolve the conflict in <path> first, or review commits instead: hawat <base>..<head>` |
-| PR not open | `PR #<n> is <merged or closed>. Hawat reviews open PRs; for this one use a range, for example hawat <base>...<head>.` with the PR's full base and head SHAs, which Hawat can fetch |
+| PR not open | `PR #<n> is <merged or closed>. Hawat reviews open PRs; for this one use a range, for example hawat <range>.` with full SHAs: `<merge commit>^1..<merge commit>` when merged (its base branch contains its head), `<base>...<head>` when closed |
 | Not in a git repository | `This folder isn't in a git repository. Run hawat inside the repository you want to review.` |
 | Revision not found after fetch | `Couldn't find <rev>. Check the name, or fetch it with git fetch.` |
 | PR not found | `PR #<n> wasn't found in <owner>/<repo>.` |
@@ -80,7 +80,7 @@ Each on stderr, then exit 1.
 | Fetch: remote unreachable (git stderr has `Could not resolve host`, `Connection refused`, `Connection timed out`, `Network is unreachable` or `unable to access`) | `Couldn't reach <remote> to fetch <what>. Check your connection, or review commits you already have: hawat <base>..<head>` |
 | Fetch: access denied (`Permission denied`, `Authentication failed`, `error: 403`, `Repository not found`); checked before unreachable | `<remote> refused access while fetching <what>. Check your git credentials for it.` |
 | Fetch: any other failure | `Couldn't fetch <what> from <remote>: <first line of git's error>` |
-| Fetch: the remote lacks a PR commit | `Couldn't fetch PR #<n> from <remote>: <remote> doesn't have commit <short sha>` |
+| Fetch: the remote lacks a PR commit | `Couldn't fetch PR #<n> from <remote>: <remote> doesn't have commit <short sha>` (both missing: `<short sha> or <short sha>`) |
 | No common history | `<base label> and <head label> share no history, so there's nothing to compare them against.` |
 | Shallow clone without the common commit | `This clone is shallow, so the commit both sides share isn't here. Run git fetch --unshallow and try again.` |
 | File can't be read | `Can't read <path>. Check its permissions and try again.` |

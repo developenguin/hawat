@@ -15,3 +15,13 @@ Round 2 (6 findings):
 - R4 partly fixed: missing-base test added. Upstream-preference test not added: same code path as origin preference, covered by `preferredRemote`.
 - R5 fixed by R1 (field removed).
 - R6 accepted (round 1).
+
+Round 3 (7 findings, none blocking):
+- R1 fixed: the main PR test moves the base branch past the fork point; the review compares against the merge-base.
+- R2 open for the user: interface-cli and design edits during the build (PR not open, gh offline, remote lacks a PR commit) listed in the PR.
+- R3 fixed: log rationale for the nine-digit cap corrected.
+- R4 fixed: interface-cli documents both short SHAs when both are missing.
+- R5 accepted: `www.github.com` remotes and an unanchored host pattern; the URL comes from gh.
+- R6 accepted: fake gh keyed on the first two arguments; field names checked by hand against gh 2.108.
+- R7 accepted: `pullRequest` is read by chunk 11's header.
+Also: merged PRs suggest `<merge>^1..<merge>` again (full SHAs): `<base>...<head>` is empty once the base contains the head.
