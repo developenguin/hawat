@@ -6,13 +6,15 @@ import type { Target } from "./parse-target.ts";
 
 export type Revision = { commit: string; label: string };
 
-export type ResolvedTarget = { base: Revision; head: Revision };
+export type PullRequestDetails = { number: number; title: string; url: string };
+
+export type ResolvedTarget = { base: Revision; head: Revision; pullRequest?: PullRequestDetails };
 
 export type ReportProgress = (line: string) => void;
 
 type RangeTarget = Extract<Target, { kind: "range" }>;
 
-const fullShaPattern = /^[0-9a-f]{40}$/i;
+export const fullShaPattern = /^[0-9a-f]{40}$/i;
 
 export async function resolveRange(
   repository: GitRepository,
@@ -30,7 +32,7 @@ export async function resolveRange(
   };
 }
 
-async function findCommonCommit(
+export async function findCommonCommit(
   repository: GitRepository,
   first: Revision,
   second: Revision,

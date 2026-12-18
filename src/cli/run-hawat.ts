@@ -6,6 +6,7 @@ import {
   problems,
   UserFixableProblem,
 } from "../core/problems.ts";
+import { resolvePullRequest } from "../core/github/pull-request.ts";
 import { listCommitFiles } from "../core/snapshot/commit-snapshot.ts";
 import { parseTarget } from "../core/target/parse-target.ts";
 import { resolveRange } from "../core/target/resolve-range.ts";
@@ -48,10 +49,12 @@ async function runCommandLine(environment: CliEnvironment): Promise<void> {
   const repository = await GitRepository.open(environment.runCommand, environment.workingDirectory);
   if (target === undefined) return environment.writeOutput(`${await clean(repository)}\n`);
   if (target.kind === "current-work") throw problems.notBuiltYet("Reviewing current work");
-  if (target.kind === "pull-request") throw problems.notBuiltYet("Reviewing PRs");
 
   const reportProgress = (line: string) => environment.writeError(`${line}\n`);
-  const { base, head } = await resolveRange(repository, target, reportProgress);
+  const { base, head } =
+    target.kind === "pull-request"
+      ? await resolvePullRequest(repository, environment.runCommand, target, reportProgress)
+      : await resolveRange(repository, target, reportProgress);
   const baseFiles = await listCommitFiles(repository, base.commit);
   const headFiles = await listCommitFiles(repository, head.commit);
   environment.writeError(

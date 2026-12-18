@@ -6,20 +6,17 @@ Feature: Errors
     Then Hawat stops with a message that the folder is not a git repository
 
   # Source: 001-facts-only-review — Scenario: Unknown PR
-  @wip
   Scenario: Unknown PR
     When the user runs "hawat 99999" and PR 99999 does not exist
     Then Hawat stops with a message that PR 99999 was not found
 
   # Source: 001-facts-only-review — Scenario: gh missing
-  @wip
   Scenario: gh missing
     Given "gh" is not installed
     When the user runs "hawat 42"
     Then Hawat stops with a message that PR targets need the GitHub CLI, and that a SHA range works without it
 
   # Source: 001-facts-only-review — Scenario: Offline fetch
-  @wip
   Scenario: Offline fetch
     Given PR 42's commits are not local and the remote is unreachable
     When the user runs "hawat 42"
@@ -33,7 +30,6 @@ Feature: Errors
     Then Hawat stops with a message that there are no changes to review
 
   # Source: 001-facts-only-review — interface-cli: Messages — Scenario: PR from another repository
-  @wip
   Scenario: PR from another repository
     Given no remote points to "other/repo"
     When the user runs "hawat https://github.com/other/repo/pull/7"
@@ -52,7 +48,6 @@ Feature: Errors
     Then Hawat stops with exit code 2 and a message listing the valid target forms
 
   # Source: 001-facts-only-review — interface-cli: Messages — Scenario: gh not signed in
-  @wip
   Scenario: gh not signed in
     Given "gh" is installed but not signed in
     When the user runs "hawat 42"
@@ -90,7 +85,6 @@ Feature: Errors
     Then Hawat stops with a message that "e4f5a6b" couldn't be found
 
   # Source: 001-facts-only-review — interface-cli: Messages — Scenario: Merged PR
-  @wip
   Scenario: Merged PR
     Given PR 41 is merged
     When the user runs "hawat 41"
