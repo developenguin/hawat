@@ -1,12 +1,11 @@
 import type { ReportProgress } from "../target/resolve-range.ts";
 import type { GitRepository } from "../git/git-repository.ts";
 import type { FileChange } from "../model/change-model.ts";
-import { compareUtf8 } from "../sorting.ts";
 import { listCommitFiles, readEntryBytes } from "../snapshot/commit-snapshot.ts";
 import { describeChange } from "./describe-change.ts";
 import { pairFiles } from "./pair-files.ts";
 
-// Changed files between two commits, sorted by path. Only changed files' bytes are read.
+// Changed files between two commits, sorted by path (head path, else base path). Only changed files' bytes are read.
 export async function collectFileChanges(
   repository: GitRepository,
   baseCommit: string,
@@ -25,13 +24,11 @@ export async function collectFileChanges(
     ...("head" in pair ? [pair.head] : []),
   ]);
   const contents = await readEntryBytes(repository, entries);
-  return pairs
-    .map((pair) =>
-      describeChange(pair, (entry) => {
-        const bytes = contents.get(entry.objectId);
-        if (bytes === undefined) throw new Error(`No content read for ${entry.path}`);
-        return bytes;
-      }),
-    )
-    .toSorted((first, second) => compareUtf8(first.path, second.path));
+  return pairs.map((pair) =>
+    describeChange(pair, (entry) => {
+      const bytes = contents.get(entry.objectId);
+      if (bytes === undefined) throw new Error(`No content read for ${entry.path}`);
+      return bytes;
+    }),
+  );
 }

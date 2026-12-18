@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect } from "vitest";
@@ -31,7 +31,7 @@ export async function modelOf(directory: string, range: string): Promise<ChangeM
 // HAWAT_UPDATE_GOLDEN=1 rewrites them.
 export function goldenFor(name: string, model: ChangeModel): unknown {
   const file = join(goldenFolder, `${name}.json`);
-  if (process.env["HAWAT_UPDATE_GOLDEN"] === "1" || !existsSync(file)) {
+  if (process.env["HAWAT_UPDATE_GOLDEN"] === "1") {
     writeFileSync(file, `${JSON.stringify(model, null, 2)}\n`);
   }
   return JSON.parse(readFileSync(file, "utf8"));

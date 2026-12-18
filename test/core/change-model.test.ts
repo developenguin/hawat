@@ -37,6 +37,7 @@ const repository = buildFixtureRepository([
       "src/new.tsx": "export const View = () => <div />;\n",
     },
     executable: ["run.sh"],
+    symlinks: { "src/link.ts": "new.tsx" },
   },
 ]);
 git(repository, "update-index", "--add", "--cacheinfo", `160000,${"a".repeat(40)},vendor/lib`);

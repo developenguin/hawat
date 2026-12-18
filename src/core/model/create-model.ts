@@ -23,7 +23,7 @@ export async function createChangeModel(
   return buildChangeModel({ ...build, target: modelTarget(resolved), files });
 }
 
-function modelTarget({ base, head, pullRequest }: ResolvedTarget): Target {
+export function modelTarget({ base, head, pullRequest }: ResolvedTarget): Target {
   const revisions = {
     base: { sha: base.commit, label: base.label },
     head: { sha: head.commit, label: head.label },

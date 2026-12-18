@@ -9,7 +9,7 @@
       "label": "master"
     },
     "head": {
-      "sha": "e35b49d869cef6fe9a8ef4229fa7f696a1d7852d",
+      "sha": "80578bcf788dab12fc5f5afdbd499ce17a209dc9",
       "label": "feature"
     },
     "local": false
@@ -105,6 +105,30 @@
           "headStart": 1,
           "headLines": 2,
           "lines": ["-export const a = 1;", "+export const a = 2;", "+export const b = 3;"]
+        }
+      ],
+      "entities": []
+    },
+    {
+      "path": "src/link.ts",
+      "status": "new",
+      "kind": "other",
+      "notes": [],
+      "lines": {
+        "added": 1,
+        "removed": 0
+      },
+      "head": {
+        "text": "new.tsx",
+        "highlights": []
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 0,
+          "headStart": 1,
+          "headLines": 1,
+          "lines": ["+new.tsx"]
         }
       ],
       "entities": []
@@ -213,5 +237,5 @@
   },
   "contracts": [],
   "captures": [],
-  "fingerprint": "2a812bd1bbe2"
+  "fingerprint": "0a344d973be3"
 }

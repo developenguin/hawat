@@ -1,3 +1,18 @@
+export type Revision = { sha: string; label: string };
+
+export type Target =
+  | {
+      kind: "pull-request";
+      number: number;
+      title: string;
+      url: string;
+      base: Revision;
+      head: Revision;
+      local: false;
+    }
+  | { kind: "range"; base: Revision; head: Revision; local: false }
+  | { kind: "local"; base: Revision; head: { label: "working tree" }; local: true };
+
 export type FileStatus = "new" | "changed" | "removed" | "renamed";
 export type FileKind = "supported" | "other" | "lockfile" | "binary";
 export type Language = "typescript" | "tsx" | "javascript" | "html" | "css";
@@ -24,4 +39,19 @@ export type FileChange = {
   head?: FileContent;
   hunks: Hunk[];
   entities: never[];
+};
+
+// The JSON shape is the one in interface-change-model.md; the parts of it that nothing produces
+// yet are typed as empty.
+export type ChangeModel = {
+  schemaVersion: 1;
+  hawatVersion: string;
+  buildHash: string;
+  fingerprint: string;
+  target: Target;
+  files: FileChange[];
+  neighbours: never[];
+  graph: { base: never[]; head: never[] };
+  contracts: never[];
+  captures: string[];
 };
