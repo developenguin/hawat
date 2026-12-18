@@ -13,10 +13,14 @@ describe("parseArguments", () => {
   });
 
   test.each([
-    [["--force"], "Unknown option --force. Run hawat --help for usage."],
-    [["42", "43"], "Too many arguments. Run hawat --help for usage."],
-    [["clean", "42"], "hawat clean takes no target. Run hawat --help for usage."],
-  ])("rejects %j", (argumentList, message) => {
+    ["Unknown option", ["--force"], "Unknown option --force. Run hawat --help for usage."],
+    ["Too many arguments", ["42", "43"], "Too many arguments. Run hawat --help for usage."],
+    [
+      "clean with a target",
+      ["clean", "42"],
+      "hawat clean takes no target. Run hawat --help for usage.",
+    ],
+  ])("%s", (_situation, argumentList, message) => {
     expect(() => parseArguments(argumentList)).toThrow(message);
   });
 });

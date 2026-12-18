@@ -1,7 +1,5 @@
 import { problems } from "../problems.ts";
-import { type CommandResult, CommandNotFoundError, type CommandRunner } from "./command-runner.ts";
-
-const minimumGitVersion = [2, 30] as const;
+import type { CommandResult, CommandRunner } from "./command-runner.ts";
 
 export class GitRepository {
   private readonly runCommand: CommandRunner;
@@ -13,7 +11,6 @@ export class GitRepository {
   }
 
   static async open(runCommand: CommandRunner, workingDirectory: string): Promise<GitRepository> {
-    await checkGitVersion(runCommand, workingDirectory);
     const result = await runCommand({
       command: "git",
       args: ["rev-parse", "--show-toplevel"],
@@ -22,9 +19,7 @@ export class GitRepository {
     if (result.stderr.includes("not a git repository")) throw problems.notInRepository();
     if (result.exitCode !== 0)
       throw new Error(`git rev-parse --show-toplevel failed: ${result.stderr}`);
-    const repository = new GitRepository(runCommand, result.stdout.toString("utf8").trimEnd());
-    if ((await repository.resolveCommit("HEAD")) === undefined) throw problems.noCommitsYet();
-    return repository;
+    return new GitRepository(runCommand, result.stdout.toString("utf8").replace(/\n$/, ""));
   }
 
   async run(args: readonly string[], standardInput?: string): Promise<CommandResult> {
@@ -45,22 +40,5 @@ export class GitRepository {
       `${revision}^{commit}`,
     ]);
     return result.exitCode === 0 ? result.stdout.toString("utf8").trim() : undefined;
-  }
-}
-
-async function checkGitVersion(runCommand: CommandRunner, workingDirectory: string) {
-  let result: CommandResult;
-  try {
-    result = await runCommand({ command: "git", args: ["--version"], workingDirectory });
-  } catch (error) {
-    if (error instanceof CommandNotFoundError) throw problems.gitNotInstalled();
-    throw error;
-  }
-  const version = /(\d+)\.(\d+)[.\w]*/.exec(result.stdout.toString("utf8"));
-  if (!version) throw new Error(`Unrecognised git version: ${result.stdout.toString("utf8")}`);
-  const [major, minor] = [Number(version[1]), Number(version[2])];
-  const [minimumMajor, minimumMinor] = minimumGitVersion;
-  if (major < minimumMajor || (major === minimumMajor && minor < minimumMinor)) {
-    throw problems.gitTooOld(version[0]);
   }
 }

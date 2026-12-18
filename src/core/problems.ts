@@ -3,12 +3,6 @@ export class UserFixableProblem extends Error {}
 export class InvalidArgumentsProblem extends Error {}
 
 export const problems = {
-  gitNotInstalled: () =>
-    new UserFixableProblem("Hawat needs git. Install it from https://git-scm.com and try again."),
-  gitTooOld: (version: string) =>
-    new UserFixableProblem(`Hawat needs git 2.30 or newer; this is git ${version}.`),
-  noCommitsYet: () =>
-    new UserFixableProblem("This repository has no commits yet, so there's nothing to compare."),
   notInRepository: () =>
     new UserFixableProblem(
       "This folder isn't in a git repository. Run hawat inside the repository you want to review.",

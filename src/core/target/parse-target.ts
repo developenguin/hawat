@@ -24,7 +24,8 @@ export function parseTarget(text: string | undefined): Target {
 
   const left = text.slice(0, separatorIndex);
   const right = text.slice(separatorIndex + separator.length);
-  if (left.includes("..") || right.includes("..")) throw problems.invalidTarget(text);
+  const malformed = left.includes("..") || right.includes("..") || right.startsWith(".");
+  if (malformed) throw problems.invalidTarget(text);
   return {
     kind: "range",
     left: left === "" ? "HEAD" : left,

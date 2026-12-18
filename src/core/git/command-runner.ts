@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 
 export type CommandResult = {
   exitCode: number;
@@ -40,7 +41,8 @@ export const runCommand: CommandRunner = (request) =>
     child.stdout?.on("data", (chunk: Buffer) => stdoutChunks.push(chunk));
     child.stderr?.on("data", (chunk: Buffer) => stderrChunks.push(chunk));
     child.on("error", (error: NodeJS.ErrnoException) => {
-      reject(error.code === "ENOENT" ? new CommandNotFoundError(request.command) : error);
+      const commandMissing = error.code === "ENOENT" && existsSync(request.workingDirectory);
+      reject(commandMissing ? new CommandNotFoundError(request.command) : error);
     });
     child.on("close", (exitCode) => {
       resolve({

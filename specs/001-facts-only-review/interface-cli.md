@@ -64,7 +64,7 @@ Each on stderr, then exit 1.
 | Situation | Message |
 |---|---|
 | git not installed | `Hawat needs git. Install it from https://git-scm.com and try again.` |
-| git older than 2.30 | `Hawat needs git 2.30 or newer; this is git <version>.` |
+| git older than 2.29 | `Hawat needs git 2.29 or newer; this is git <version>.` |
 | No commits yet | `This repository has no commits yet, so there's nothing to compare.` |
 | Merge or rebase conflict in progress (no-target run) | `Resolve the conflict in <path> first, or review commits instead: hawat <base>..<head>` |
 | PR not open | `PR #<n> is <merged or closed>. Hawat reviews open PRs; for this one use a range, for example hawat <merge commit>^1..<merge commit>.` |

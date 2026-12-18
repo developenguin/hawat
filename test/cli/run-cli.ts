@@ -1,14 +1,22 @@
-import { runCommand } from "../../src/core/git/command-runner.ts";
+import { type CommandRunner, runCommand } from "../../src/core/git/command-runner.ts";
 import { runHawat } from "../../src/cli/run-hawat.ts";
 
-export async function runCli(workingDirectory: string, ...argumentList: string[]) {
+export function runCli(workingDirectory: string, ...argumentList: string[]) {
+  return runCliWith(runCommand, workingDirectory, ...argumentList);
+}
+
+export async function runCliWith(
+  runner: CommandRunner,
+  workingDirectory: string,
+  ...argumentList: string[]
+) {
   let output = "";
   let error = "";
   const exitCode = await runHawat({
     argumentList,
     workingDirectory,
     hawatVersion: "0.0.0-test",
-    runCommand,
+    runCommand: runner,
     writeOutput: (text) => {
       output += text;
     },
