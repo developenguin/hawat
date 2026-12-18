@@ -43,6 +43,12 @@ const repository = buildFixtureRepository([
 git(repository, "update-index", "--add", "--cacheinfo", `160000,${"a".repeat(40)},vendor/lib`);
 git(repository, "commit", "--quiet", "--amend", "--no-edit");
 
+const edges = (model: Awaited<ReturnType<typeof modelOf>>) => ({
+  base: model.graph.base.map(({ from, to }) => `${from} > ${to}`),
+  head: model.graph.head.map(({ from, to }) => `${from} > ${to}`),
+  neighbours: model.neighbours.map((neighbour) => neighbour.path),
+});
+
 describe("change model", () => {
   test("lists every kind of change, matching the golden model", async () => {
     const model = await modelOf(repository, "master..feature");
@@ -120,5 +126,151 @@ describe("change model", () => {
       ["component", "CartRow", "changed", { startLine: 4, endLine: 6 }],
       ["function", "applyDiscount", "new", { startLine: 1, endLine: 3 }],
     ]);
+  });
+
+  describe("import graph", () => {
+    test("a graph with several edges, matching the golden model", async () => {
+      const directory = buildFixtureRepository([
+        {
+          files: {
+            "src/a.ts": "export const a = 1;\n",
+            "src/b.ts": 'import { a } from "./a";\nexport const b = a;\n',
+            "src/c.tsx":
+              'import { a } from "./a";\nimport { b } from "./b";\nexport const C = () => <i>{a + b}</i>;\n',
+            "src/zeta.ts": 'import { a } from "./a.js";\nexport const z = a;\n',
+            "src/user.ts": 'import { g } from "./gone";\nexport const u = g;\n',
+            "src/gone.ts": "export const g = 1;\n",
+          },
+        },
+        { branch: "feature", files: { "src/a.ts": "export const a = 2;\n", "src/gone.ts": null } },
+      ]);
+      const model = await modelOf(directory, "master..feature");
+      expect(edges(model)).toEqual({
+        base: [
+          "src/b.ts > src/a.ts",
+          "src/c.tsx > src/a.ts",
+          "src/c.tsx > src/b.ts",
+          "src/user.ts > src/gone.ts",
+          "src/zeta.ts > src/a.ts",
+        ],
+        head: [
+          "src/b.ts > src/a.ts",
+          "src/c.tsx > src/a.ts",
+          "src/c.tsx > src/b.ts",
+          "src/zeta.ts > src/a.ts",
+        ],
+        neighbours: ["src/b.ts", "src/c.tsx", "src/user.ts", "src/zeta.ts"],
+      });
+      expect(goldenFor("import-graph", model)).toEqual(model);
+    });
+
+    test("Changed files and neighbours", async () => {
+      const directory = buildFixtureRepository([
+        {
+          files: {
+            "src/cart.ts": "export const a = 1;\n",
+            "src/checkout.ts": 'import { a } from "./cart";\nexport const b = a;\n',
+            "src/other.ts": "export const c = 1;\n",
+            "src/far.ts": 'import { b } from "./checkout";\nexport const d = b;\n',
+          },
+        },
+        { branch: "feature", files: { "src/cart.ts": "export const a = 2;\n" } },
+      ]);
+      const model = await modelOf(directory, "master..feature");
+      expect(edges(model)).toEqual({
+        base: ["src/checkout.ts > src/cart.ts"],
+        head: ["src/checkout.ts > src/cart.ts"],
+        neighbours: ["src/checkout.ts"],
+      });
+      expect(model.neighbours[0]).toMatchObject({ kind: "supported", language: "typescript" });
+      expect(model.neighbours[0]?.head?.text).toContain("import { a }");
+    });
+
+    test("Before and after: a renamed file keeps its edges under each snapshot's own path", async () => {
+      const directory = buildFixtureRepository([
+        {
+          files: {
+            "src/legacy.ts": "export const a = 1;\n",
+            "src/use.ts": 'import { a } from "./legacy";\n',
+          },
+        },
+        {
+          branch: "feature",
+          files: {
+            "src/legacy.ts": null,
+            "src/modern.ts": "export const a = 1;\n",
+            "src/use.ts": 'import { a } from "./modern";\n',
+          },
+        },
+      ]);
+      const model = await modelOf(directory, "master..feature");
+      expect(edges(model)).toEqual({
+        base: ["src/use.ts > src/legacy.ts"],
+        head: ["src/use.ts > src/modern.ts"],
+        neighbours: [],
+      });
+    });
+
+    test("Alias imports connect files", async () => {
+      const directory = buildFixtureRepository([
+        {
+          files: {
+            "tsconfig.json":
+              '{ // comment\n "compilerOptions": { "paths": { "@/*": ["src/*"], }, }, }',
+            "src/app.tsx":
+              'import { cart } from "@/cart";\nexport const App = () => <i>{cart}</i>;\n',
+            "src/cart.ts": "export const cart = 1;\n",
+          },
+        },
+        { branch: "feature", files: { "src/cart.ts": "export const cart = 2;\n" } },
+      ]);
+      expect(edges(await modelOf(directory, "master..feature")).head).toEqual([
+        "src/app.tsx > src/cart.ts",
+      ]);
+    });
+
+    test("an unparseable file has no outgoing edges but keeps incoming ones", async () => {
+      const directory = buildFixtureRepository([
+        {
+          files: {
+            "src/broken.ts": 'import { a } from "./a";\nexport const b = ;\n',
+            "src/a.ts": "export const a = 1;\n",
+            "src/user.ts": 'import { b } from "./broken";\n',
+          },
+        },
+        {
+          branch: "feature",
+          files: { "src/broken.ts": 'import { a } from "./a";\nexport const b = 2;\nconst = ;\n' },
+        },
+      ]);
+      expect(edges(await modelOf(directory, "master..feature")).head).toEqual([
+        "src/user.ts > src/broken.ts",
+      ]);
+    });
+
+    test("neighbours of any kind carry the content they have", async () => {
+      const directory = buildFixtureRepository([
+        {
+          files: {
+            "src/main.ts":
+              'import data from "./data.json";\nimport "./logo.png";\nexport { data };\n',
+            "src/data.json": '{"a": 1}\n',
+            "src/logo.png": Buffer.from([0x89, 0x50, 0x00, 0x01]),
+          },
+        },
+        {
+          branch: "feature",
+          files: {
+            "src/main.ts":
+              'import data from "./data.json";\nimport "./logo.png";\nexport { data as d };\n',
+          },
+        },
+      ]);
+      const model = await modelOf(directory, "master..feature");
+      expect(model.neighbours.map((n) => [n.path, n.kind, n.head?.text ?? null])).toEqual([
+        ["src/data.json", "other", '{"a": 1}\n'],
+        ["src/logo.png", "binary", null],
+      ]);
+    });
   });
 });

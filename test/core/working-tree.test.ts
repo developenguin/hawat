@@ -151,4 +151,26 @@ describe("working-tree snapshot", () => {
     nestedRepository(directory, "tool.ts");
     expect(summary(await localModelOf(directory))).toEqual(["new other tool.ts"]);
   });
+
+  test("uncommitted work gets a graph and neighbours", async () => {
+    const directory = buildFixtureRepository([
+      {
+        files: {
+          "src/cart.ts": "export const a = 1;\n",
+          "src/checkout.ts": 'import { a } from "./cart";\nexport const b = a;\n',
+        },
+      },
+    ]);
+    writeFileSync(join(directory, "src/cart.ts"), "export const a = 2;\n");
+    writeFileSync(
+      join(directory, "src/new.ts"),
+      'import { a } from "./cart";\nexport const n = a;\n',
+    );
+    const model = await localModelOf(directory);
+    expect(model.graph.head.map(({ from, to }) => `${from} > ${to}`)).toEqual([
+      "src/checkout.ts > src/cart.ts",
+      "src/new.ts > src/cart.ts",
+    ]);
+    expect(model.neighbours.map((neighbour) => neighbour.path)).toEqual(["src/checkout.ts"]);
+  });
 });

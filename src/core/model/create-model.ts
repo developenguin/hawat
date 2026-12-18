@@ -2,6 +2,7 @@ import { collectFileChanges } from "../changes/collect-changes.ts";
 import type { FileSystem } from "../file-system.ts";
 import type { GitRepository } from "../git/git-repository.ts";
 import { loadParsers } from "../parsing/parsers.ts";
+import { buildGraph } from "../graph/build-graph.ts";
 import { problems } from "../problems.ts";
 import { commitSnapshot } from "../snapshot/commit-snapshot.ts";
 import { workingTreeSnapshot } from "../snapshot/working-tree-snapshot.ts";
@@ -23,11 +24,13 @@ export async function createChangeModel(
   const parsers = await loadParsers();
   const files = await collectFileChanges(base, head, parsers, reportProgress);
   if (files.length === 0) throw problems.nothingToReview(resolved.base.label, resolved.head.label);
+  const graph = await buildGraph(base, head, files, parsers);
   return buildChangeModel({
     ...build,
     target: modelTarget(resolved),
     files,
     captures: parsers.captures,
+    ...graph,
   });
 }
 
@@ -49,7 +52,8 @@ export async function createLocalChangeModel(
     head: resolved.head,
     local: true,
   };
-  return buildChangeModel({ ...build, target, files, captures: parsers.captures });
+  const graph = await buildGraph(base, head, files, parsers);
+  return buildChangeModel({ ...build, target, files, captures: parsers.captures, ...graph });
 }
 
 export function modelTarget({ base, head, pullRequest }: ResolvedTarget): Target {

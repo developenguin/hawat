@@ -1,0 +1,95 @@
+import { describe, expect, test } from "vitest";
+import { resolveFile, resolveImport } from "./resolve-import.ts";
+
+const files = new Set([
+  "src/app.tsx",
+  "src/cart.ts",
+  "src/util/index.ts",
+  "src/legacy.js",
+  "src/new.ts",
+  "src/data.json",
+  "lib/a.ts",
+  "lib/b.ts",
+  "shared/x.ts",
+]);
+const resolve = (specifier: string, options = {}) =>
+  resolveImport(specifier, "src/app.tsx", files, options);
+
+describe("relative specifiers", () => {
+  test.each([
+    ["./cart", "src/cart.ts"],
+    ["./cart.ts", "src/cart.ts"],
+    ["./util", "src/util/index.ts"],
+    ["./legacy", "src/legacy.js"],
+    ["./new.js", "src/new.ts"],
+    ["./data.json", "src/data.json"],
+    ["../lib/a", "lib/a.ts"],
+    [".", undefined],
+    ["./missing", undefined],
+  ])("%s", (specifier, expected) => {
+    expect(resolve(specifier)).toBe(expected);
+  });
+
+  test("an exact path beats an extension and an index file", () => {
+    expect(resolveFile("a", new Set(["a", "a.ts", "a/index.ts"]))).toBe("a");
+    expect(resolveFile("a", new Set(["a.ts", "a/index.ts"]))).toBe("a.ts");
+  });
+});
+
+describe("packages, URLs and rooted paths have no edge", () => {
+  test.each(["react", "@scope/pkg", "node:fs", "https://x/y.ts", "/abs/cart"])(
+    "%s",
+    (specifier) => {
+      expect(resolve(specifier)).toBeUndefined();
+    },
+  );
+});
+
+const paths = (patterns: Record<string, string[]>, root = ".") => ({ paths: { patterns, root } });
+
+describe("paths and baseUrl", () => {
+  test("a wildcard alias", () => {
+    expect(resolve("@/cart", paths({ "@/*": ["src/*"] }))).toBe("src/cart.ts");
+  });
+
+  test("the longest matching prefix wins", () => {
+    const patterns = { "@/*": ["shared/*"], "@/lib/*": ["lib/*"] };
+    expect(resolve("@/lib/a", paths(patterns))).toBe("lib/a.ts");
+    expect(resolve("@/x", paths(patterns))).toBe("shared/x.ts");
+  });
+
+  test("an exact alias beats a wildcard", () => {
+    expect(resolve("@", paths({ "*": ["shared/*"], "@": ["src/cart"] }))).toBe("src/cart.ts");
+  });
+
+  test("an exact alias beats a wildcard whose prefix is as long", () => {
+    expect(resolve("a", paths({ "a*": ["lib/*"], a: ["src/cart"] }))).toBe("src/cart.ts");
+  });
+
+  test("an alias named like an Object property is no match", () => {
+    expect(resolve("constructor", paths({ "@/*": ["src/*"] }))).toBeUndefined();
+  });
+
+  test("substitutions are tried in order; the first existing file wins", () => {
+    expect(resolve("@/a", paths({ "@/*": ["nowhere/*", "lib/*", "src/*"] }))).toBe("lib/a.ts");
+  });
+
+  test("paths resolve from baseUrl, else from the declaring config's folder", () => {
+    const patterns = { "~/*": ["*"] };
+    expect(resolve("~/cart", { baseUrl: "src", paths: { patterns, root: "." } })).toBe(
+      "src/cart.ts",
+    );
+    expect(resolve("~/cart", paths(patterns, "src"))).toBe("src/cart.ts");
+  });
+
+  test("baseUrl alone resolves bare specifiers; a failed alias falls back to it", () => {
+    expect(resolve("cart", { baseUrl: "src" })).toBe("src/cart.ts");
+    expect(
+      resolve("cart", { baseUrl: "src", paths: { patterns: { "@/*": ["nowhere/*"] }, root: "." } }),
+    ).toBe("src/cart.ts");
+  });
+
+  test("without configuration a bare specifier has no edge", () => {
+    expect(resolve("cart")).toBeUndefined();
+  });
+});

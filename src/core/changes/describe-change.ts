@@ -5,7 +5,7 @@ import { compareUtf8 } from "../sorting.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
 import { decodeText, splitLines } from "../snapshot/decode.ts";
 import { entityChanges } from "./entity-changes.ts";
-import { isLockfile, isSpecialMode, languageOf } from "./classify.ts";
+import { classifySides } from "./classify-sides.ts";
 import type { FilePair } from "./pair-files.ts";
 
 type Side = { entry: SnapshotEntry; bytes: Buffer; text: string | undefined };
@@ -25,28 +25,13 @@ export function describeChange(
   const sides = [base, head].filter((side) => side !== undefined);
   const path = pair.status === "removed" ? pair.base.path : pair.head.path;
 
-  const binary = sides.some((side) => side.text === undefined);
-  const special = sides.some((side) => isSpecialMode(side.entry.mode));
-  const language = languageOf(path);
-  const candidate = !binary && !special && !isLockfile(path) && language !== undefined;
-  const parsed = new Map(
-    sides.map((side) => [
-      side,
-      candidate && parsers.hasGrammar(language)
-        ? parsers.analyse(language, side.text ?? "")
-        : { highlights: [], entities: [] },
-    ]),
+  const { kind, language, parseError, analyses } = classifySides(
+    path,
+    sides.map((side) => ({ mode: side.entry.mode, text: side.text })),
+    parsers,
   );
-  const parseError = [...parsed.values()].includes(undefined);
-  const kind = binary
-    ? "binary"
-    : special
-      ? "other"
-      : isLockfile(path)
-        ? "lockfile"
-        : language === undefined || parseError
-          ? "other"
-          : "supported";
+  const binary = kind === "binary";
+  const parsed = new Map(sides.map((side, position) => [side, analyses[position]]));
 
   const notes: string[] = [];
   if (base && head && base.entry.mode !== head.entry.mode) {
