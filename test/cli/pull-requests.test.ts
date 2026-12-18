@@ -47,7 +47,6 @@ function ghShowing(fields: Record<string, unknown>): CommandRunner {
     state: "OPEN",
     baseRefName: "master",
     headRefName: "feature",
-    mergeCommit: null,
     ...fields,
   });
   return withFakeGh({ "pr view": { exitCode: 0, stdout: pullRequest } });
@@ -171,36 +170,22 @@ describe("PR targets", () => {
     expect((await runCliWith(gh, clone, "42")).exitCode).toBe(3);
   });
 
-  test("a PR commit the remote doesn't have", async () => {
+  test("a PR base commit the remote doesn't have", async () => {
     const { clone, base } = cloneWithoutPullRequestCommits();
     const missing = "d".repeat(40);
-    const gh = ghShowing({ baseRefOid: base, headRefOid: missing });
+    const gh = ghShowing({ baseRefOid: missing, headRefOid: base });
     expect(await runCliWith(gh, clone, "42")).toMatchObject({
       exitCode: 1,
       error: expect.stringContaining("origin doesn't have commit ddddddd"),
     });
   });
 
-  test("Closed PR", async () => {
+  test.each(["merged", "closed"])("PR not open: %s", async (state) => {
     const { clone, base, head } = cloneWithoutPullRequestCommits();
-    const gh = ghShowing({ state: "CLOSED", baseRefOid: base, headRefOid: head });
+    const gh = ghShowing({ state: state.toUpperCase(), baseRefOid: base, headRefOid: head });
     expect((await runCliWith(gh, clone, "42")).error).toContain(
-      `PR #42 is closed. Hawat reviews open PRs; for this one use a range, for example hawat ${base.slice(0, 7)}...${head.slice(0, 7)}.\n`,
-    );
-  });
-
-  test("Merged PR", async () => {
-    const { clone, base, head } = cloneWithoutPullRequestCommits();
-    const mergeSha = "c".repeat(40);
-    const gh = ghShowing({
-      number: 41,
-      state: "MERGED",
-      mergeCommit: { oid: mergeSha },
-      baseRefOid: base,
-      headRefOid: head,
-    });
-    expect((await runCliWith(gh, clone, "41")).error).toContain(
-      "PR #41 is merged. Hawat reviews open PRs; for this one use a range, for example hawat ccccccc^1..ccccccc.\n",
+      `PR #42 is ${state}. Hawat reviews open PRs; for this one use a range, for example hawat ${base}...${head}.
+`,
     );
   });
 });

@@ -22,11 +22,9 @@ type PullRequestView = {
   headRefName: string;
   baseRefOid: string;
   headRefOid: string;
-  mergeCommit: { oid: string } | null;
 };
 
-const viewFields =
-  "number,title,url,state,baseRefName,headRefName,baseRefOid,headRefOid,mergeCommit";
+const viewFields = "number,title,url,state,baseRefName,headRefName,baseRefOid,headRefOid";
 const notFoundPatterns = ["Could not resolve to a PullRequest", "no pull requests found"];
 const unreachablePatterns = [
   "dial tcp",
@@ -75,19 +73,18 @@ export async function resolvePullRequest(
   const pullRequest = parsePullRequestView(result.stdout.toString("utf8"));
 
   if (pullRequest.state !== "OPEN") {
-    const merged = pullRequest.mergeCommit?.oid;
-    const rangeExample =
-      merged === undefined
-        ? `${short(pullRequest.baseRefOid)}...${short(pullRequest.headRefOid)}`
-        : `${short(merged)}^1..${short(merged)}`;
+    // Full SHAs: Hawat fetches a missing range side only when it is one.
     throw problems.pullRequestNotOpen(
       pullRequest.number,
       pullRequest.state.toLowerCase(),
-      rangeExample,
+      `${pullRequest.baseRefOid}...${pullRequest.headRefOid}`,
     );
   }
 
-  const ownerAndRepository = githubRepositoryPattern.exec(pullRequest.url)?.[1] ?? "";
+  const ownerAndRepository = githubRepositoryPattern.exec(pullRequest.url)?.[1];
+  if (ownerAndRepository === undefined) {
+    throw new Error(`gh returned a PR outside github.com: ${pullRequest.url}`);
+  }
   const remote = await remoteFor(repository, `github.com/${ownerAndRepository}`);
   if (remote === undefined) {
     throw problems.pullRequestFromOtherRepository(pullRequest.url, ownerAndRepository);
@@ -98,13 +95,14 @@ export async function resolvePullRequest(
     ["base", pullRequest.baseRefOid],
   ] as const;
   const localCommits = await Promise.all(sides.map(([, sha]) => repository.resolveCommit(sha)));
-  const refspecs = sides
-    .filter((_side, index) => localCommits[index] === undefined)
-    .map(([side, sha]) => `+${sha}:refs/hawat/pull/${pullRequest.number}/${side}`);
-  if (refspecs.length > 0) {
+  const missing = sides.filter((_side, index) => localCommits[index] === undefined);
+  const refspecs = missing.map(
+    ([side, sha]) => `+${sha}:refs/hawat/pull/${pullRequest.number}/${side}`,
+  );
+  if (missing[0] !== undefined) {
     const what = `PR #${pullRequest.number}`;
     reportProgress(`Fetching ${what} from ${remote} …`);
-    const shortSha = short(pullRequest.headRefOid);
+    const shortSha = missing.map(([, sha]) => short(sha)).join(" or ");
     try {
       await fetchCommits(repository, { remote, refspecs, what, shortSha });
     } catch (error) {
@@ -168,7 +166,6 @@ function parsePullRequestView(json: string): PullRequestView {
     if (!fullShaPattern.test(sha)) throw new Error(`gh pr view returned no commit for ${key}`);
     return sha.toLowerCase();
   };
-  const mergeOid = field(field(value, "mergeCommit"), "oid");
   return {
     number,
     title: text("title"),
@@ -178,6 +175,5 @@ function parsePullRequestView(json: string): PullRequestView {
     headRefName: text("headRefName"),
     baseRefOid: commit("baseRefOid"),
     headRefOid: commit("headRefOid"),
-    mergeCommit: typeof mergeOid === "string" ? { oid: mergeOid } : null,
   };
 }
