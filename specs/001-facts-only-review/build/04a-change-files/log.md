@@ -7,3 +7,7 @@
 - Binary wins over lockfile (design Changes); lockfiles keep line counts from the same jsdiff hunks, then drop them.
 - Renamed files carry both sides' text, identical: `base` is absent only for new, lockfile and binary files (interface-change-model).
 - An unnamed extension rule: a basename starting with a dot and having no other dot (`.ts`) has no extension, like `path.extname`.
+- Symlinks and submodules are checked before the lockfile name, so a symlink called `yarn.lock` is an other file with its link target as text (design Snapshots; review R1).
+- jsdiff is bounded at 10,000 edits per file, because its cost grows with the square of the edits (20,000 rewritten lines took 42 s, R25 allows 30 s per review). Past the limit, a file shows as removed in full and added in full; for a lockfile the counts are its full line counts. Written into design.md.
+- `pairFiles` sorts its result by head path, else base path, so no caller can forget (review R6). A side without lines has start 1 and 0 lines, jsdiff's convention, now in interface-change-model.
+- `ChangeModel`, `Target` and `Revision` types moved to 04b, which builds them (validator).
