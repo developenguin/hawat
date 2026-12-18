@@ -2,7 +2,7 @@ import { structuredPatch } from "diff";
 import type { FileChange, FileContent, Hunk } from "../model/change-model.ts";
 import { compareUtf8 } from "../sorting.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
-import { decodeText } from "../snapshot/decode.ts";
+import { decodeText, splitLines } from "../snapshot/decode.ts";
 import { isLockfile, isSpecialMode, languageOf } from "./classify.ts";
 import type { FilePair } from "./pair-files.ts";
 
@@ -20,18 +20,20 @@ export function describeChange(
   const base = read("base" in pair ? pair.base : undefined);
   const head = read("head" in pair ? pair.head : undefined);
   const sides = [base, head].filter((side) => side !== undefined);
-  const path = (head ?? base)?.entry.path ?? "";
+  const path = pair.status === "removed" ? pair.base.path : pair.head.path;
 
   const binary = sides.some((side) => side.text === undefined);
   const special = sides.some((side) => isSpecialMode(side.entry.mode));
   const language = languageOf(path);
   const kind = binary
     ? "binary"
-    : isLockfile(path)
-      ? "lockfile"
-      : language !== undefined && !special
-        ? "supported"
-        : "other";
+    : special
+      ? "other"
+      : isLockfile(path)
+        ? "lockfile"
+        : language === undefined
+          ? "other"
+          : "supported";
 
   const notes: string[] = [];
   if (base && head && base.entry.mode !== head.entry.mode) {
@@ -65,17 +67,36 @@ function contentOf(side: Side | undefined): FileContent | undefined {
   return side?.text === undefined ? undefined : { text: side.text, highlights: [] };
 }
 
+// jsdiff's cost grows with the square of the edit count; a file past this limit (a regenerated
+// lockfile, a generated bundle) is shown as removed and added in full rather than diffed.
+const maxEditLength = 10_000;
+
 function lineHunks(baseText: string, headText: string): Hunk[] {
   if (baseText === headText) return [];
-  return structuredPatch("", "", baseText, headText, undefined, undefined, {
+  const patch = structuredPatch("", "", baseText, headText, undefined, undefined, {
     context: 3,
-  }).hunks.map((hunk) => ({
+    maxEditLength,
+  });
+  if (patch === undefined) return [replacementHunk(baseText, headText)];
+  return patch.hunks.map((hunk) => ({
     baseStart: hunk.oldStart,
     baseLines: hunk.oldLines,
     headStart: hunk.newStart,
     headLines: hunk.newLines,
     lines: hunk.lines.filter((line) => !line.startsWith("\\")),
   }));
+}
+
+function replacementHunk(baseText: string, headText: string): Hunk {
+  const baseLines = splitLines(baseText);
+  const headLines = splitLines(headText);
+  return {
+    baseStart: baseLines.length === 0 ? 0 : 1,
+    baseLines: baseLines.length,
+    headStart: headLines.length === 0 ? 0 : 1,
+    headLines: headLines.length,
+    lines: [...baseLines.map((line) => `-${line}`), ...headLines.map((line) => `+${line}`)],
+  };
 }
 
 function countChangedLines(hunks: readonly Hunk[]): { added: number; removed: number } {

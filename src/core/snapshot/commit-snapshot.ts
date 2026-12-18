@@ -1,6 +1,9 @@
 import type { GitRepository } from "../git/git-repository.ts";
 import { compareUtf8 } from "../sorting.ts";
 
+export const symlinkMode = "120000";
+export const gitlinkMode = "160000";
+
 export type SnapshotEntry = { path: string; mode: string; objectId: string };
 
 export async function listCommitFiles(

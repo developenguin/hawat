@@ -1,4 +1,5 @@
 import type { Language } from "../model/change-model.ts";
+import { gitlinkMode, symlinkMode } from "../snapshot/commit-snapshot.ts";
 
 const lockfiles = new Set([
   "pnpm-lock.yaml",
@@ -19,9 +20,6 @@ const languageByExtension: Record<string, Language> = {
   ".html": "html",
   ".css": "css",
 };
-
-const symlinkMode = "120000";
-const gitlinkMode = "160000";
 
 export const isLockfile = (path: string) => lockfiles.has(path.slice(path.lastIndexOf("/") + 1));
 

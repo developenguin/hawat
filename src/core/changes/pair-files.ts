@@ -1,3 +1,4 @@
+import { compareUtf8 } from "../sorting.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
 
 export type FilePair =
@@ -7,7 +8,7 @@ export type FilePair =
 
 const contentKey = (entry: SnapshotEntry) => `${entry.mode} ${entry.objectId}`;
 
-// Both lists are sorted by path. A removed and a new file with the same id and mode are a
+// Both lists are sorted by path; the result is sorted by head path, else base path. A removed and a new file with the same id and mode are a
 // rename (ADR 0009); when several qualify they pair in path order.
 export function pairFiles(
   base: readonly SnapshotEntry[],
@@ -46,5 +47,7 @@ export function pairFiles(
       pairs.push({ status: "removed", base: entry });
     }
   }
-  return pairs;
+  return pairs.toSorted((first, second) => compareUtf8(pathOf(first), pathOf(second)));
 }
+
+const pathOf = (pair: FilePair) => (pair.status === "removed" ? pair.base.path : pair.head.path);

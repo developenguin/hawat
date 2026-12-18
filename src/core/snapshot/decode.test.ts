@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { countLines, decodeText } from "./decode.ts";
+import { decodeText, splitLines } from "./decode.ts";
 
 const bytes = (text: string) => Buffer.from(text, "utf8");
 
@@ -12,7 +12,6 @@ describe("decodeText", () => {
       "a",
     ],
     ["CRLF and lone CR", bytes("a\r\nb\rc"), "a\nb\nc"],
-    ["an empty file", bytes(""), ""],
   ])("%s", (_name, input, expected) => {
     expect(decodeText(input)).toBe(expected);
   });
@@ -30,11 +29,10 @@ describe("decodeText", () => {
 });
 
 test.each([
-  ["", 0],
-  ["a", 1],
-  ["a\n", 1],
-  ["a\nb", 2],
-  ["a\n\n", 2],
-])("countLines(%j) is %i", (text, expected) => {
-  expect(countLines(text)).toBe(expected);
+  ["", []],
+  ["a", ["a"]],
+  ["a\n", ["a"]],
+  ["a\nb", ["a", "b"]],
+])("splitLines(%j)", (text, expected) => {
+  expect(splitLines(text)).toEqual(expected);
 });

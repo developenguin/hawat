@@ -113,3 +113,17 @@ test("symlinks and submodules are other files whatever their name", () => {
   expect(link).toMatchObject({ kind: "other", head: { text: "target.ts" } });
   expect(link.language).toBeUndefined();
 });
+
+test.each(["120000", "160000"])("a mode %s file is other, even with a lockfile name", (mode) => {
+  const special = describe({ status: "new", head: entry("yarn.lock", "h", mode) }, { h: "target" });
+  expect(special).toMatchObject({ kind: "other", head: { text: "target" } });
+});
+
+test("a file with too many edits is shown as removed and added in full", () => {
+  const before = Array.from({ length: 6000 }, (_, index) => `a${index}`).join("\n");
+  const after = Array.from({ length: 6000 }, (_, index) => `b${index}`).join("\n");
+  const change = changed("big.txt", before, after);
+  expect(change.lines).toEqual({ added: 6000, removed: 6000 });
+  expect(change.hunks).toHaveLength(1);
+  expect(changed("pnpm-lock.yaml", before, after).lines).toEqual({ added: 6000, removed: 6000 });
+});
