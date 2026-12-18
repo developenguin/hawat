@@ -25,6 +25,20 @@ export const problems = {
     new UserFixableProblem(
       "This clone is shallow, so the commit both sides share isn't here. Run git fetch --unshallow and try again.",
     ),
+  fetchUnreachable: (remote: string, what: string) =>
+    new UserFixableProblem(
+      `Couldn't reach ${remote} to fetch ${what}. Check your connection, or review commits you already have: hawat <base>..<head>`,
+    ),
+  fetchDenied: (remote: string, what: string) =>
+    new UserFixableProblem(
+      `${remote} refused access while fetching ${what}. Check your git credentials for it.`,
+    ),
+  fetchRefusedBySha: (remote: string, shortSha: string) =>
+    new UserFixableProblem(
+      `${remote} doesn't allow fetching commit ${shortSha} directly. Fetch a branch that contains it, then try again.`,
+    ),
+  fetchFailed: (what: string, remote: string, firstErrorLine: string) =>
+    new UserFixableProblem(`Couldn't fetch ${what} from ${remote}: ${firstErrorLine}`),
   invalidTarget: (text: string) =>
     new InvalidArgumentsProblem(
       `"${text}" isn't a PR number, github.com PR URL or range. Use hawat 42, hawat <PR URL> or hawat <base>..<head>.`,

@@ -26,7 +26,7 @@ async function resolve(targetText: string) {
   const repository = await GitRepository.open(runCommand, directory);
   const target = parseTarget(targetText);
   if (target.kind !== "range") throw new Error("expected a range");
-  return resolveRange(repository, target);
+  return resolveRange(repository, target, () => {});
 }
 
 describe("range resolution", () => {

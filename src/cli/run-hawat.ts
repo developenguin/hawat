@@ -9,6 +9,7 @@ import {
 import { listCommitFiles } from "../core/snapshot/commit-snapshot.ts";
 import { parseTarget } from "../core/target/parse-target.ts";
 import { resolveRange } from "../core/target/resolve-range.ts";
+import { clean } from "../store/clean.ts";
 import { helpText, parseArguments } from "./parse-arguments.ts";
 
 export type CliEnvironment = {
@@ -43,14 +44,14 @@ async function runCommandLine(environment: CliEnvironment): Promise<void> {
   const command = parseArguments(environment.argumentList);
   if (command.kind === "help") return environment.writeOutput(helpText);
   if (command.kind === "version") return environment.writeOutput(`${environment.hawatVersion}\n`);
-  if (command.kind === "clean") throw problems.notBuiltYet("hawat clean");
-
-  const target = parseTarget(command.target);
+  const target = command.kind === "clean" ? undefined : parseTarget(command.target);
   const repository = await GitRepository.open(environment.runCommand, environment.workingDirectory);
-  if (target.kind === "pull-request") throw problems.notBuiltYet("Reviewing PRs");
+  if (target === undefined) return environment.writeOutput(`${await clean(repository)}\n`);
   if (target.kind === "current-work") throw problems.notBuiltYet("Reviewing current work");
+  if (target.kind === "pull-request") throw problems.notBuiltYet("Reviewing PRs");
 
-  const { base, head } = await resolveRange(repository, target);
+  const reportProgress = (line: string) => environment.writeError(`${line}\n`);
+  const { base, head } = await resolveRange(repository, target, reportProgress);
   const baseFiles = await listCommitFiles(repository, base.commit);
   const headFiles = await listCommitFiles(repository, head.commit);
   environment.writeError(
