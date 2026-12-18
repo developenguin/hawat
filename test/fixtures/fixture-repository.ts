@@ -85,7 +85,22 @@ export function buildFixtureRepository(commits: readonly FixtureCommit[]): strin
 export function addBareOrigin(directory: string): string {
   const origin = createTemporaryDirectory();
   git(origin, "clone", "--quiet", "--bare", directory, ".");
+  git(origin, "config", "uploadpack.allowReachableSHA1InWant", "true");
   git(directory, "remote", "add", "origin", origin);
   git(directory, "fetch", "--quiet", "origin");
   return origin;
+}
+
+// A clone of a repository with "master" and "feature", made over file:// so it holds only
+// master's commits; "feature" stays on the bare origin.
+export function cloneWithoutFeatureBranch() {
+  const work = buildFixtureRepository([
+    { files: { "a.ts": "a" } },
+    { branch: "feature", from: "master", files: { "b.ts": "b" } },
+  ]);
+  const origin = addBareOrigin(work);
+  const clone = createTemporaryDirectory();
+  git(clone, "clone", "--quiet", "--single-branch", "--branch", "master", `file://${origin}`, ".");
+  const sha = (branch: string) => git(work, "rev-parse", branch).trim();
+  return { clone, origin, base: sha("master"), head: sha("feature") };
 }
