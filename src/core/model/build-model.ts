@@ -1,5 +1,5 @@
 import { canonicalJson, shortHash } from "./canonical-json.ts";
-import type { ChangeModel, FileChange, Target } from "./change-model.ts";
+import type { ChangeModel, FileChange, ImportEdge, NeighbourFile, Target } from "./change-model.ts";
 
 export type ModelInput = {
   hawatVersion: string;
@@ -7,14 +7,14 @@ export type ModelInput = {
   target: Target;
   files: FileChange[];
   captures: string[];
+  neighbours: NeighbourFile[];
+  graph: { base: ImportEdge[]; head: ImportEdge[] };
 };
 
 export function buildChangeModel(input: ModelInput): ChangeModel {
   const withoutFingerprint: Omit<ChangeModel, "fingerprint"> = {
     schemaVersion: 1,
     ...input,
-    neighbours: [],
-    graph: { base: [], head: [] },
     contracts: [],
   };
   return { ...withoutFingerprint, fingerprint: shortHash(canonicalJson(withoutFingerprint)) };

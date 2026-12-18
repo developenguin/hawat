@@ -19,6 +19,8 @@ const input: ModelInput = {
   hawatVersion: "1.0.0",
   buildHash: "aaaaaaaaaaaa",
   captures: [],
+  neighbours: [],
+  graph: { base: [], head: [] },
   target: {
     kind: "range",
     base: { sha: "b".repeat(40), label: "a" },

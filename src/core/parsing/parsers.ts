@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Language as TreeSitterLanguage, Parser, Query } from "web-tree-sitter";
+import { Language as TreeSitterLanguage, type Node, Parser, Query } from "web-tree-sitter";
 import { type ExtractedEntity, extractEntities } from "./extract-entities.ts";
+import { extractImports } from "./extract-imports.ts";
 import type { Language } from "../model/change-model.ts";
 import { compareUtf8 } from "../sorting.ts";
 
@@ -12,6 +13,8 @@ export type Parsers = {
   // `highlights` are flat [start, end, captureIndex, …] triples, UTF-16 offsets into `text`,
   // sorted by start. Undefined when the text has a syntax error (an ERROR or MISSING node).
   analyse(language: Language, text: string): Analysis | undefined;
+  // Literal module specifiers (R14), or undefined for a syntax error.
+  imports(language: Language, text: string): string[] | undefined;
 };
 
 export type Analysis = { highlights: number[]; entities: ExtractedEntity[] };
@@ -68,32 +71,52 @@ async function load(): Promise<Parsers> {
     ...new Set([...ready.values()].flatMap(({ highlights }) => highlights.captureNames)),
   ].toSorted(compareUtf8);
   const captureIndex = new Map(captures.map((name, position) => [name, position]));
-  const analyseUncached = (language: string, text: string): Analysis | undefined => {
+  // Runs `use` on the syntax tree of error-free text, then frees the tree.
+  const withTree = <Result>(
+    language: string,
+    text: string,
+    use: (root: Node, grammar: { highlights: Query }) => Result,
+  ): Result | undefined => {
     const grammar = ready.get(language);
-    if (grammar === undefined) return undefined;
-    const tree = grammar.parser.parse(text);
-    if (tree === null) return undefined;
+    const tree = grammar?.parser.parse(text);
+    if (grammar === undefined || tree === null || tree === undefined) return undefined;
     try {
-      if (tree.rootNode.hasError) return undefined;
-      const highlights = highlightsOf(grammar.highlights, tree.rootNode, text.length).flatMap(
-        (found) => [found.start, found.end, captureIndex.get(found.capture) ?? 0],
-      );
-      return { highlights, entities: extractEntities(tree.rootNode, text) };
+      return tree.rootNode.hasError ? undefined : use(tree.rootNode, grammar);
     } finally {
       tree.delete();
     }
   };
-  // Equal text parses once per run: unchanged sides and renamed files hit this.
-  const cache = new Map<string, Analysis | undefined>();
+  // Equal text is analysed once per run: unchanged sides and renamed files hit these.
+  const analyses = new Map<string, Analysis | undefined>();
+  const imports = new Map<string, string[] | undefined>();
   return {
     captures,
     hasGrammar: (language) => ready.has(language),
-    analyse(language, text) {
-      const key = `${language}\0${text}`;
-      if (!cache.has(key)) cache.set(key, analyseUncached(language, text));
-      return cache.get(key);
-    },
+    analyse: (language, text) =>
+      cached(analyses, language, text, () =>
+        withTree(language, text, (root, grammar) => ({
+          highlights: highlightsOf(grammar.highlights, root, text.length).flatMap((found) => [
+            found.start,
+            found.end,
+            captureIndex.get(found.capture) ?? 0,
+          ]),
+          entities: extractEntities(root, text),
+        })),
+      ),
+    imports: (language, text) =>
+      cached(imports, language, text, () => withTree(language, text, extractImports)),
   };
+}
+
+function cached<Result>(
+  cache: Map<string, Result | undefined>,
+  language: string,
+  text: string,
+  compute: () => Result | undefined,
+): Result | undefined {
+  const key = `${language}\0${text}`;
+  if (!cache.has(key)) cache.set(key, compute());
+  return cache.get(key);
 }
 
 type Highlight = { start: number; end: number; capture: string };

@@ -41,6 +41,15 @@ export type EntityChange = {
   head?: Range;
 };
 
+export type NeighbourFile = {
+  path: string;
+  kind: FileKind;
+  head?: FileContent;
+  language?: Language;
+};
+
+export type ImportEdge = { from: string; to: string };
+
 export type FileContent = { text: string; highlights: number[] };
 
 export type Hunk = {
@@ -75,8 +84,8 @@ export type ChangeModel = {
   fingerprint: string;
   target: Target;
   files: FileChange[];
-  neighbours: never[];
-  graph: { base: never[]; head: never[] };
+  neighbours: NeighbourFile[];
+  graph: { base: ImportEdge[]; head: ImportEdge[] };
   contracts: never[];
   captures: string[];
 };
