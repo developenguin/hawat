@@ -128,4 +128,27 @@ describe("working-tree snapshot", () => {
       /^Reading 5 files at \w{7} and 5 files in the working tree …\nComparing 0 changed files …\nThere are no changes to review between HEAD and working tree\.\n$/,
     );
   });
+
+  test("equal git ids with different bytes keep their own content", async () => {
+    const directory = buildFixtureRepository([{ files: { "a.ts": "x\r\n" } }]);
+    writeFileSync(join(directory, ".gitattributes"), "* text\n");
+    writeFileSync(join(directory, "c.ts"), "x\n");
+    const model = await localModelOf(directory);
+    expect(model.files.find((file) => file.path === "a.ts")?.notes).toEqual([]);
+    expect(model.files.find((file) => file.path === "c.ts")?.head?.text).toBe("x\n");
+  });
+
+  test("a skip-worktree file missing on disk stays as the index has it", async () => {
+    const directory = committedRepository();
+    git(directory, "update-index", "--skip-worktree", "kept.ts");
+    rmSync(join(directory, "kept.ts"));
+    writeFileSync(join(directory, "edited.ts"), "two\n");
+    expect(summary(await localModelOf(directory))).toEqual(["changed supported edited.ts"]);
+  });
+
+  test("an untracked nested repository named like a source file is an other file", async () => {
+    const directory = committedRepository();
+    nestedRepository(directory, "tool.ts");
+    expect(summary(await localModelOf(directory))).toEqual(["new other tool.ts"]);
+  });
 });

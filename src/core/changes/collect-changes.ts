@@ -24,9 +24,7 @@ export async function collectFileChanges(
   );
   return pairs.map((pair) =>
     describeChange(pair, (entry) => {
-      const bytes = ("head" in pair && entry === pair.head ? headBytes : baseBytes).get(
-        entry.objectId,
-      );
+      const bytes = ("head" in pair && entry === pair.head ? headBytes : baseBytes).get(entry);
       if (bytes === undefined) throw new Error(`No content read for ${entry.path}`);
       return bytes;
     }),

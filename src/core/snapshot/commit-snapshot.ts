@@ -72,6 +72,11 @@ export async function commitSnapshot(repository: GitRepository, commit: string):
   return {
     entries: await listCommitFiles(repository, commit),
     where: `at ${commit.slice(0, 7)}`,
-    readBytes: (entries) => readEntryBytes(repository, entries),
+    readBytes: async (entries) => {
+      const contents = await readEntryBytes(repository, entries);
+      return new Map(
+        entries.map((entry) => [entry, contents.get(entry.objectId) ?? Buffer.alloc(0)]),
+      );
+    },
   };
 }

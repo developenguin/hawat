@@ -13,6 +13,7 @@ const hawatFolder = ".hawat/";
 // id git computes in one batch.
 type Located = {
   entry?: SnapshotEntry;
+  inStore?: true;
   bytes?: [string, Buffer][];
   regular?: { path: string; mode: string };
 };
@@ -50,8 +51,14 @@ export async function workingTreeSnapshot(
         return { entry: { path, mode: gitlinkMode, objectId: tracked.objectId } };
       }
       if (listedPath.endsWith("/"))
-        return syntheticFile(repository, path, "100644", nestedRepositoryText);
+        return syntheticFile(repository, path, gitlinkMode, nestedRepositoryText);
       const { kind, executable } = await fileSystem.kindOf(join(root, path));
+      if (kind === "missing") {
+        // Skip-worktree files (sparse checkouts) stay as the index has them.
+        return tracked === undefined
+          ? {}
+          : { entry: { path, mode: tracked.mode, objectId: tracked.objectId }, inStore: true };
+      }
       if (kind === "symlink") {
         const target = Buffer.from(await fileSystem.readLink(join(root, path)));
         return syntheticFile(repository, path, symlinkMode, target);
@@ -77,27 +84,33 @@ export async function workingTreeSnapshot(
   ];
   const syntheticBytes = new Map(located.flatMap((file) => file.bytes ?? []));
 
-  const comparisonIds = new Set(comparisonEntries.map((entry) => entry.objectId));
+  const storedIds = new Set([
+    ...comparisonEntries.map((entry) => entry.objectId),
+    ...located.flatMap((file) => (file.inStore && file.entry ? [file.entry.objectId] : [])),
+  ]);
   return {
     entries: entries.toSorted((first, second) => compareUtf8(first.path, second.path)),
     where: "in the working tree",
     readBytes: async (wanted) => {
-      const stored = wanted.filter(
-        (entry) => entry.mode === gitlinkMode || comparisonIds.has(entry.objectId),
+      const fromStore = await readEntryBytes(
+        repository,
+        wanted.filter(
+          (entry) =>
+            !syntheticBytes.has(entry.objectId) &&
+            (entry.mode === gitlinkMode || storedIds.has(entry.objectId)),
+        ),
       );
-      const contents = await readEntryBytes(repository, stored);
-      await Promise.all(
-        wanted
-          .filter((entry) => !contents.has(entry.objectId))
-          .map(async (entry) => {
-            contents.set(
-              entry.objectId,
-              syntheticBytes.get(entry.objectId) ??
-                (await readFromDisk(fileSystem, root, entry.path)),
-            );
-          }),
+      const contents = await Promise.all(
+        wanted.map(
+          async (entry) =>
+            syntheticBytes.get(entry.objectId) ??
+            fromStore.get(entry.objectId) ??
+            (await readFromDisk(fileSystem, root, entry.path)),
+        ),
       );
-      return contents;
+      return new Map(
+        wanted.map((entry, position) => [entry, contents[position] ?? Buffer.alloc(0)]),
+      );
     },
   };
 }
@@ -147,7 +160,9 @@ async function hashFiles(repository: GitRepository, paths: readonly string[]): P
     ["hash-object", "--stdin-paths"],
     `${paths.join("\n")}\n`,
   );
-  return output.toString("utf8").split("\n").filter(Boolean);
+  const ids = output.toString("utf8").split("\n").filter(Boolean);
+  if (ids.length !== paths.length) throw new Error("git hash-object returned an id per path");
+  return ids;
 }
 
 async function syntheticFile(
