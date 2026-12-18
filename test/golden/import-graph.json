@@ -217,6 +217,22 @@
       }
     ]
   },
-  "contracts": [],
-  "fingerprint": "110b70463a0e"
+  "contracts": [
+    {
+      "id": "src/gone.ts#contract:variable:g",
+      "path": "src/gone.ts",
+      "kind": "variable",
+      "name": "g",
+      "status": "removed",
+      "breaking": true,
+      "breakingReasons": ["removed"],
+      "before": "unspecified",
+      "entityId": "src/gone.ts#variable:g",
+      "base": {
+        "startLine": 1,
+        "endLine": 1
+      }
+    }
+  ],
+  "fingerprint": "1897c1af2a85"
 }

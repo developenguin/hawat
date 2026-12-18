@@ -58,7 +58,6 @@ Feature: Contracts
     Then route "/orders/:id" is listed as added
 
   # Source: 001-facts-only-review — interface-change-model: Breaking — Scenario: Unannotated return types are not compared
-  @wip
   Scenario: Unannotated return types are not compared
     Given exported function "total" has no return type annotation at base or head
     And its body changes so it returns a different type

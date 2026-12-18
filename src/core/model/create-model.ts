@@ -2,6 +2,7 @@ import { collectFileChanges } from "../changes/collect-changes.ts";
 import type { FileSystem } from "../file-system.ts";
 import type { GitRepository } from "../git/git-repository.ts";
 import { loadParsers } from "../parsing/parsers.ts";
+import { contractChanges } from "../contracts/compare-contracts.ts";
 import { buildGraph } from "../graph/build-graph.ts";
 import { problems } from "../problems.ts";
 import { commitSnapshot } from "../snapshot/commit-snapshot.ts";
@@ -31,6 +32,7 @@ export async function createChangeModel(
     files,
     captures: parsers.captures,
     ...graph,
+    contracts: contractChanges(files, parsers),
   });
 }
 
@@ -53,7 +55,14 @@ export async function createLocalChangeModel(
     local: true,
   };
   const graph = await buildGraph(base, head, files, parsers);
-  return buildChangeModel({ ...build, target, files, captures: parsers.captures, ...graph });
+  return buildChangeModel({
+    ...build,
+    target,
+    files,
+    captures: parsers.captures,
+    ...graph,
+    contracts: contractChanges(files, parsers),
+  });
 }
 
 export function modelTarget({ base, head, pullRequest }: ResolvedTarget): Target {
