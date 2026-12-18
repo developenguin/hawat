@@ -231,3 +231,25 @@ test("a this parameter is not positional", () => {
     compare("export function f(this: A, a: number) {}", "export function f(a: number) {}"),
   ).toEqual([]);
 });
+
+const file = (base: string, head: string) =>
+  contractChanges([fileOf(base, head, { language: "javascript", path: "src/a.js" })], parsers).map(
+    ({ kind, name, status, breakingReasons }) => [kind, name, status, ...breakingReasons],
+  );
+
+test("CommonJS exports are contracts", () => {
+  expect(
+    file(
+      "const f = (a) => a;\nmodule.exports = { f, k: 1, o: { x: 1 } };\nexports.z = 1;\nmodule.exports.w = () => {};",
+      "const f = (a, b) => a;\nmodule.exports = { f, o: { x: 1 } };\nexports.z = 1;",
+    ),
+  ).toEqual([
+    ["function", "f", "changed", "required parameter b added"],
+    ["function", "w", "removed", "removed"],
+    ["variable", "k", "removed", "removed"],
+  ]);
+  expect(file("module.exports = 1;", "module.exports = function () {};")).toEqual([
+    ["variable", "default", "removed", "removed"],
+    ["function", "default", "added"],
+  ]);
+});

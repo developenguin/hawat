@@ -53,6 +53,7 @@ export function extractContracts(
   const results: ExtractedContract[] = [];
   const reExports = new Map<string, ExtractedContract>();
   const defaults: Node[] = [];
+  const assignments: Node[] = [];
 
   const remember = (name: string, draft: Draft) => {
     const earlier = locals.get(name);
@@ -81,6 +82,7 @@ export function extractContracts(
 
   for (const statement of root.namedChildren) {
     if (statement.type === "import_statement") collectImports(statement, imports);
+    if (statement.type === "expression_statement") assignments.push(statement);
     const isExport = statement.type === "export_statement";
     const isDefault = isExport && statement.children.some((child) => child.type === "default");
     const declaration = isExport
@@ -98,6 +100,7 @@ export function extractContracts(
     for (const [name, draft] of draftsOf(declaration, isExport)) remember(name, draft);
   }
 
+  for (const statement of assignments) results.push(...commonJs(statement));
   for (const declaration of defaults) {
     const draft = defaultDraft(declaration);
     if (draft !== undefined) results.push(emit("default", draft));
@@ -168,6 +171,39 @@ export function extractContracts(
     const namespace = statement.namedChildren.find((c) => c.type === "namespace_export");
     if (namespace === undefined) add("*", `"${specifier}"`);
     else add(namespace.namedChildren[0]?.text ?? "*", `from "${specifier}"`);
+  }
+
+  // `module.exports = …`, `module.exports.a = …` and `exports.a = …`.
+  function commonJs(statement: Node): ExtractedContract[] {
+    const assignment = statement.namedChildren[0];
+    const left = assignment?.childForFieldName("left");
+    const right = assignment?.childForFieldName("right");
+    if (assignment?.type !== "assignment_expression" || !left || !right) return [];
+    if (left.text === "module.exports") {
+      if (right.type !== "object") {
+        const draft = defaultDraft(right);
+        return draft === undefined ? [] : [emit("default", draft)];
+      }
+      return right.namedChildren.flatMap((member): ExtractedContract[] => {
+        const key = member.childForFieldName("key") ?? member.childForFieldName("name");
+        const name = member.type === "shorthand_property_identifier" ? member.text : key?.text;
+        if (name === undefined) return [];
+        if (member.type === "shorthand_property_identifier") {
+          const local = locals.get(name);
+          return [emit(name, local ?? { ...base("variable", member), exported: true })];
+        }
+        if (member.type === "method_definition")
+          return [emit(name, functionDraft(member, name, true))];
+        const value = member.childForFieldName("value");
+        return member.type === "pair" && value !== null
+          ? [emit(name, initializerDraft(name, null, value, true, member))]
+          : [];
+      });
+    }
+    const target = /^(?:module\.)?exports\.([\w$]+)$/.exec(left.text)?.[1];
+    return target === undefined || componentNames.has(target)
+      ? []
+      : [emit(target, initializerDraft(target, null, right, true, statement))];
   }
 
   function defaultDraft(node: Node): Draft | undefined {

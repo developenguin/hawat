@@ -12,5 +12,5 @@
 - Contracts sort breaking first, then by path, kind and name (interface).
 - A defaulted parameter counts as optional; its form is `name?: Type = …`.
 - A function with overloads on either side skips the positional rules; only a removed signature is breaking.
-- Not built: CommonJS exports in `.js`/`.cjs` (`module.exports`, `exports.a`). Needs a decision on whether it belongs in this chunk or its own.
+- CommonJS (`module.exports = {…}` or an expression, `module.exports.a`, `exports.a`) is read in every JavaScript-language file (`.js`, `.cjs`, `.mjs`, `.jsx`), not by extension, because the extractor sees the language only. Decided with the user: built in this chunk.
 - A renamed file's contracts are removed under the old path and added under the new path (identity includes the path).
