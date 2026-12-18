@@ -73,6 +73,8 @@ export const problems = {
     ),
   invalidArguments: (problem: string) =>
     new InvalidArgumentsProblem(`${problem}. Run hawat --help for usage.`),
+  nothingToReview: (baseLabel: string, headLabel: string) =>
+    new UserFixableProblem(`There are no changes to review between ${baseLabel} and ${headLabel}.`),
   notBuiltYet: (feature: string) =>
     new UserFixableProblem(`${feature} isn't available in this version of Hawat yet.`),
 };

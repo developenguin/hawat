@@ -47,3 +47,22 @@ export async function readObjects(
   }
   return contents;
 }
+
+// Bytes by object id. A submodule's id names a commit in another repository, so it never goes
+// to cat-file: its text is a fixed line.
+export async function readEntryBytes(
+  repository: GitRepository,
+  entries: readonly SnapshotEntry[],
+): Promise<Map<string, Buffer>> {
+  const blobs = entries.filter((entry) => entry.mode !== gitlinkMode);
+  const contents = await readObjects(
+    repository,
+    blobs.map((entry) => entry.objectId),
+  );
+  for (const entry of entries) {
+    if (entry.mode === gitlinkMode) {
+      contents.set(entry.objectId, Buffer.from(`Subproject commit ${entry.objectId}`));
+    }
+  }
+  return contents;
+}

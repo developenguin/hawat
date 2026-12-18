@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "hawatVersion": "0.0.0",
+  "buildHash": "000000000000",
+  "target": {
+    "kind": "range",
+    "base": {
+      "sha": "1bc4b2dba343995b63be48af252df3dbd839affc",
+      "label": "master"
+    },
+    "head": {
+      "sha": "80578bcf788dab12fc5f5afdbd499ce17a209dc9",
+      "label": "feature"
+    },
+    "local": false
+  },
+  "files": [
+    {
+      "path": "assets/logo.png",
+      "status": "changed",
+      "kind": "binary",
+      "notes": [],
+      "lines": {
+        "added": 0,
+        "removed": 0
+      },
+      "hunks": [],
+      "entities": []
+    },
+    {
+      "path": "crlf.ts",
+      "status": "changed",
+      "kind": "supported",
+      "language": "typescript",
+      "notes": ["line endings or byte order mark only"],
+      "lines": {
+        "added": 0,
+        "removed": 0
+      },
+      "base": {
+        "text": "a\nb\n",
+        "highlights": []
+      },
+      "head": {
+        "text": "a\nb\n",
+        "highlights": []
+      },
+      "hunks": [],
+      "entities": []
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "changed",
+      "kind": "lockfile",
+      "notes": [],
+      "lines": {
+        "added": 2,
+        "removed": 1
+      },
+      "hunks": [],
+      "entities": []
+    },
+    {
+      "path": "run.sh",
+      "status": "changed",
+      "kind": "other",
+      "notes": ["mode 100644 → 100755"],
+      "lines": {
+        "added": 0,
+        "removed": 0
+      },
+      "base": {
+        "text": "echo hi\n",
+        "highlights": []
+      },
+      "head": {
+        "text": "echo hi\n",
+        "highlights": []
+      },
+      "hunks": [],
+      "entities": []
+    },
+    {
+      "path": "src/app.ts",
+      "status": "changed",
+      "kind": "supported",
+      "language": "typescript",
+      "notes": [],
+      "lines": {
+        "added": 2,
+        "removed": 1
+      },
+      "base": {
+        "text": "export const a = 1;\n",
+        "highlights": []
+      },
+      "head": {
+        "text": "export const a = 2;\nexport const b = 3;\n",
+        "highlights": []
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 1,
+          "headStart": 1,
+          "headLines": 2,
+          "lines": ["-export const a = 1;", "+export const a = 2;", "+export const b = 3;"]
+        }
+      ],
+      "entities": []
+    },
+    {
+      "path": "src/link.ts",
+      "status": "new",
+      "kind": "other",
+      "notes": [],
+      "lines": {
+        "added": 1,
+        "removed": 0
+      },
+      "head": {
+        "text": "new.tsx",
+        "highlights": []
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 0,
+          "headStart": 1,
+          "headLines": 1,
+          "lines": ["+new.tsx"]
+        }
+      ],
+      "entities": []
+    },
+    {
+      "path": "src/new-name.ts",
+      "previousPath": "src/old-name.ts",
+      "status": "renamed",
+      "kind": "supported",
+      "language": "typescript",
+      "notes": [],
+      "lines": {
+        "added": 0,
+        "removed": 0
+      },
+      "base": {
+        "text": "export const x = 1;\n",
+        "highlights": []
+      },
+      "head": {
+        "text": "export const x = 1;\n",
+        "highlights": []
+      },
+      "hunks": [],
+      "entities": []
+    },
+    {
+      "path": "src/new.tsx",
+      "status": "new",
+      "kind": "supported",
+      "language": "tsx",
+      "notes": [],
+      "lines": {
+        "added": 1,
+        "removed": 0
+      },
+      "head": {
+        "text": "export const View = () => <div />;\n",
+        "highlights": []
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 0,
+          "headStart": 1,
+          "headLines": 1,
+          "lines": ["+export const View = () => <div />;"]
+        }
+      ],
+      "entities": []
+    },
+    {
+      "path": "src/removed.css",
+      "status": "removed",
+      "kind": "supported",
+      "language": "css",
+      "notes": [],
+      "lines": {
+        "added": 0,
+        "removed": 1
+      },
+      "base": {
+        "text": ".a {}\n",
+        "highlights": []
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 1,
+          "headStart": 1,
+          "headLines": 0,
+          "lines": ["-.a {}"]
+        }
+      ],
+      "entities": []
+    },
+    {
+      "path": "vendor/lib",
+      "status": "new",
+      "kind": "other",
+      "notes": [],
+      "lines": {
+        "added": 1,
+        "removed": 0
+      },
+      "head": {
+        "text": "Subproject commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "highlights": []
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 0,
+          "headStart": 1,
+          "headLines": 1,
+          "lines": ["+Subproject commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+        }
+      ],
+      "entities": []
+    }
+  ],
+  "neighbours": [],
+  "graph": {
+    "base": [],
+    "head": []
+  },
+  "contracts": [],
+  "captures": [],
+  "fingerprint": "0a344d973be3"
+}

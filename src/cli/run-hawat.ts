@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import type { CommandRunner } from "../core/git/command-runner.ts";
 import { GitRepository } from "../core/git/git-repository.ts";
 import {
@@ -7,11 +8,14 @@ import {
   UserFixableProblem,
 } from "../core/problems.ts";
 import { resolvePullRequest } from "../core/github/pull-request.ts";
-import { listCommitFiles } from "../core/snapshot/commit-snapshot.ts";
+import { computeBuildHash } from "../core/model/build-hash.ts";
+import { createChangeModel } from "../core/model/create-model.ts";
 import { parseTarget } from "../core/target/parse-target.ts";
 import { resolveRange } from "../core/target/resolve-range.ts";
 import { clean } from "../store/clean.ts";
 import { helpText, parseArguments } from "./parse-arguments.ts";
+
+const hawatRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 export type CliEnvironment = {
   argumentList: readonly string[];
@@ -51,14 +55,15 @@ async function runCommandLine(environment: CliEnvironment): Promise<void> {
   if (target.kind === "current-work") throw problems.notBuiltYet("Reviewing current work");
 
   const reportProgress = (line: string) => environment.writeError(`${line}\n`);
-  const { base, head } =
+  const resolved =
     target.kind === "pull-request"
       ? await resolvePullRequest(repository, environment.runCommand, target, reportProgress)
       : await resolveRange(repository, target, reportProgress);
-  const baseFiles = await listCommitFiles(repository, base.commit);
-  const headFiles = await listCommitFiles(repository, head.commit);
-  environment.writeError(
-    `Reading ${baseFiles.length} files at ${base.commit.slice(0, 7)} and ${headFiles.length} files at ${head.commit.slice(0, 7)} …\n`,
+  await createChangeModel(
+    repository,
+    resolved,
+    { hawatVersion: environment.hawatVersion, buildHash: computeBuildHash(hawatRoot) },
+    reportProgress,
   );
   throw problems.notBuiltYet("Writing review files");
 }

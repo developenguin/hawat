@@ -22,7 +22,6 @@ Feature: Code drill-down
     And its content is not in the review file
 
   # Source: 001-facts-only-review — Scenario: Binary file
-  @wip
   Scenario: Binary file
     Given a change that replaces "logo.png"
     Then "logo.png" is listed as changed without content
