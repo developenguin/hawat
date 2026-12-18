@@ -5,7 +5,7 @@ const parsers = await loadParsers();
 
 // Decodes flat triples to "text:capture" strings.
 function highlighted(language: "typescript" | "tsx" | "javascript", text: string) {
-  const triples = parsers.highlight(language, text);
+  const triples = parsers.analyse(language, text)?.highlights;
   if (triples === undefined) return undefined;
   const found: string[] = [];
   for (let position = 0; position < triples.length; position += 3) {
@@ -22,7 +22,8 @@ test("captures are sorted and unique", () => {
 
 test("highlights are sorted by start and never overlap", () => {
   const triples =
-    parsers.highlight("typescript", "export function f(a: string) { return `x${a}`; }\n") ?? [];
+    parsers.analyse("typescript", "export function f(a: string) { return `x${a}`; }\n")
+      ?.highlights ?? [];
   const spans = Array.from({ length: triples.length / 3 }, (_, n) => [
     triples[n * 3] ?? 0,
     triples[n * 3 + 1] ?? 0,
@@ -53,8 +54,8 @@ test("JSX parses in tsx and javascript but not typescript", () => {
 });
 
 test("a syntax error, or a missing token, is unparseable", () => {
-  expect(parsers.highlight("typescript", "const = 1;")).toBeUndefined();
-  expect(parsers.highlight("javascript", "function f( {")).toBeUndefined();
+  expect(parsers.analyse("typescript", "const = 1;")).toBeUndefined();
+  expect(parsers.analyse("javascript", "function f( {")).toBeUndefined();
 });
 
 test("only the parsed languages have a grammar", () => {

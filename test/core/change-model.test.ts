@@ -96,4 +96,29 @@ describe("change model", () => {
     expect(files[0]?.head?.highlights).toEqual([]);
     expect(files[1]?.head?.highlights.length).toBeGreaterThan(0);
   });
+
+  test("Entities inside a file", async () => {
+    const directory = buildFixtureRepository([
+      {
+        files: {
+          "src/cart.tsx":
+            "export function CartRow() {\n  return <li>row</li>;\n}\nexport const total = 1;\n",
+        },
+      },
+      {
+        branch: "feature",
+        files: {
+          "src/cart.tsx":
+            "export function applyDiscount(a: number) {\n  return a;\n}\nexport function CartRow() {\n  return <li>discounted row</li>;\n}\nexport const total = 1;\n",
+        },
+      },
+    ]);
+    const { files } = await modelOf(directory, "master..feature");
+    expect(
+      files[0]?.entities.map((entity) => [entity.kind, entity.name, entity.status, entity.head]),
+    ).toEqual([
+      ["component", "CartRow", "changed", { startLine: 4, endLine: 6 }],
+      ["function", "applyDiscount", "new", { startLine: 1, endLine: 3 }],
+    ]);
+  });
 });

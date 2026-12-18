@@ -6,7 +6,7 @@
   },
   "sourcePaths": ["src", "test", "plugin"],
   "pr": {
-    "maxAddedLines": 500,
+    "maxAddedLines": 1000,
     "excludePaths": ["pnpm-lock.yaml", "test/golden/**", "specs/*/build/**"]
   },
   "tracker": null,

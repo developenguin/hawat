@@ -110,7 +110,32 @@
           "lines": ["-export const a = 1;", "+export const a = 2;", "+export const b = 3;"]
         }
       ],
-      "entities": []
+      "entities": [
+        {
+          "id": "src/app.ts#variable:a",
+          "kind": "variable",
+          "name": "a",
+          "status": "changed",
+          "base": {
+            "startLine": 1,
+            "endLine": 1
+          },
+          "head": {
+            "startLine": 1,
+            "endLine": 1
+          }
+        },
+        {
+          "id": "src/app.ts#variable:b",
+          "kind": "variable",
+          "name": "b",
+          "status": "new",
+          "head": {
+            "startLine": 2,
+            "endLine": 2
+          }
+        }
+      ]
     },
     {
       "path": "src/link.ts",
@@ -184,7 +209,18 @@
           "lines": ["+export const View = () => <div />;"]
         }
       ],
-      "entities": []
+      "entities": [
+        {
+          "id": "src/new.tsx#component:View",
+          "kind": "component",
+          "name": "View",
+          "status": "new",
+          "head": {
+            "startLine": 1,
+            "endLine": 1
+          }
+        }
+      ]
     },
     {
       "path": "src/removed.css",
@@ -268,5 +304,5 @@
     "head": []
   },
   "contracts": [],
-  "fingerprint": "1cef0e3a9f61"
+  "fingerprint": "5a4e431af8dc"
 }

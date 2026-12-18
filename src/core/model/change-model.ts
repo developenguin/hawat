@@ -17,6 +17,30 @@ export type FileStatus = "new" | "changed" | "removed" | "renamed";
 export type FileKind = "supported" | "other" | "lockfile" | "binary";
 export type Language = "typescript" | "tsx" | "javascript" | "html" | "css";
 
+export type EntityKind =
+  | "function"
+  | "class"
+  | "component"
+  | "variable"
+  | "type"
+  | "interface"
+  | "enum"
+  | "default-export"
+  | "element"
+  | "rule"
+  | "keyframes";
+
+export type Range = { startLine: number; endLine: number };
+
+export type EntityChange = {
+  id: string;
+  kind: EntityKind;
+  name: string;
+  status: "new" | "changed" | "removed";
+  base?: Range;
+  head?: Range;
+};
+
 export type FileContent = { text: string; highlights: number[] };
 
 export type Hunk = {
@@ -39,7 +63,7 @@ export type FileChange = {
   base?: FileContent;
   head?: FileContent;
   hunks: Hunk[];
-  entities: never[];
+  entities: EntityChange[];
 };
 
 // The JSON shape is the one in interface-change-model.md; the parts of it that nothing produces

@@ -4,6 +4,7 @@ import type { Parsers } from "../parsing/parsers.ts";
 import { compareUtf8 } from "../sorting.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
 import { decodeText, splitLines } from "../snapshot/decode.ts";
+import { entityChanges } from "./entity-changes.ts";
 import { isLockfile, isSpecialMode, languageOf } from "./classify.ts";
 import type { FilePair } from "./pair-files.ts";
 
@@ -31,7 +32,9 @@ export function describeChange(
   const parsed = new Map(
     sides.map((side) => [
       side,
-      candidate && parsers.hasGrammar(language) ? parsers.highlight(language, side.text ?? "") : [],
+      candidate && parsers.hasGrammar(language)
+        ? parsers.analyse(language, side.text ?? "")
+        : { highlights: [], entities: [] },
     ]),
   );
   const parseError = [...parsed.values()].includes(undefined);
@@ -56,12 +59,10 @@ export function describeChange(
   }
 
   const hasContent = kind === "supported" || kind === "other";
-  const baseContent = hasContent
-    ? contentOf(base, parseError ? [] : base && parsed.get(base))
-    : undefined;
-  const headContent = hasContent
-    ? contentOf(head, parseError ? [] : head && parsed.get(head))
-    : undefined;
+  const baseAnalysis = !parseError && base ? parsed.get(base) : undefined;
+  const headAnalysis = !parseError && head ? parsed.get(head) : undefined;
+  const baseContent = hasContent ? contentOf(base, baseAnalysis?.highlights) : undefined;
+  const headContent = hasContent ? contentOf(head, headAnalysis?.highlights) : undefined;
   return {
     path,
     ...(pair.status === "renamed" && { previousPath: pair.base.path }),
@@ -74,7 +75,10 @@ export function describeChange(
     ...(baseContent && { base: baseContent }),
     ...(headContent && { head: headContent }),
     hunks: hasContent ? hunks : [],
-    entities: [],
+    entities:
+      kind === "supported"
+        ? entityChanges(path, baseAnalysis?.entities, headAnalysis?.entities)
+        : [],
   };
 }
 

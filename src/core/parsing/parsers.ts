@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Language as TreeSitterLanguage, Parser, Query } from "web-tree-sitter";
+import { type ExtractedEntity, extractEntities } from "./extract-entities.ts";
 import type { Language } from "../model/change-model.ts";
 import { compareUtf8 } from "../sorting.ts";
 
@@ -8,10 +9,12 @@ export type Parsers = {
   // Highlight capture names, sorted: the model's `captures` table.
   captures: string[];
   hasGrammar(language: string): boolean;
-  // Flat [start, end, captureIndex, …] triples, UTF-16 offsets into `text`, sorted by start;
-  // undefined when the text has a syntax error (an ERROR or MISSING node).
-  highlight(language: Language, text: string): number[] | undefined;
+  // `highlights` are flat [start, end, captureIndex, …] triples, UTF-16 offsets into `text`,
+  // sorted by start. Undefined when the text has a syntax error (an ERROR or MISSING node).
+  analyse(language: Language, text: string): Analysis | undefined;
 };
+
+export type Analysis = { highlights: number[]; entities: ExtractedEntity[] };
 
 type Grammar = { wasm: string; highlightQueries: string[] };
 
@@ -68,18 +71,17 @@ async function load(): Promise<Parsers> {
   return {
     captures,
     hasGrammar: (language) => ready.has(language),
-    highlight(language, text) {
+    analyse(language, text) {
       const grammar = ready.get(language);
       if (grammar === undefined) return undefined;
       const tree = grammar.parser.parse(text);
       if (tree === null) return undefined;
       try {
         if (tree.rootNode.hasError) return undefined;
-        return highlightsOf(grammar.highlights, tree.rootNode, text.length).flatMap((found) => [
-          found.start,
-          found.end,
-          captureIndex.get(found.capture) ?? 0,
-        ]);
+        const highlights = highlightsOf(grammar.highlights, tree.rootNode, text.length).flatMap(
+          (found) => [found.start, found.end, captureIndex.get(found.capture) ?? 0],
+        );
+        return { highlights, entities: extractEntities(tree.rootNode, text) };
       } finally {
         tree.delete();
       }
