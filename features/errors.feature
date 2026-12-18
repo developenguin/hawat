@@ -36,7 +36,6 @@ Feature: Errors
     Then Hawat stops with a message that the PR belongs to "other/repo", which no remote points to
 
   # Source: 001-facts-only-review — interface-cli: Messages — Scenario: Default branch unknown
-  @wip
   Scenario: Default branch unknown
     Given "origin/HEAD" is not set
     When the user runs "hawat" on branch "feature"
