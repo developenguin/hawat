@@ -26,9 +26,10 @@ async function resolveComparisonPoint(repository: GitRepository): Promise<Revisi
 
   const remote = await defaultRemote(repository);
   if (remote === undefined) return atHead;
-  const baseBranch = await defaultBranchOf(repository, remote);
   const branch = await currentBranch(repository);
-  if (branch === undefined || branch === baseBranch) return atHead;
+  if (branch === undefined) return atHead;
+  const baseBranch = await defaultBranchOf(repository, remote);
+  if (branch === baseBranch) return atHead;
 
   const baseCommit = await repository.resolveCommit(`refs/remotes/${remote}/${baseBranch}`);
   if (baseCommit === undefined) throw problems.baseBranchUnknown(remote);

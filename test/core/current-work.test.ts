@@ -64,6 +64,38 @@ describe("current work comparison point", () => {
     expect((await resolve(directory)).base.label).toBe("HEAD");
   });
 
+  test("is HEAD when detached, even if the default branch is unknown", async () => {
+    const directory = repositoryWithOrigin({ setHead: false });
+    git(directory, "checkout", "--quiet", "--detach", "feature");
+    expect((await resolve(directory)).base.label).toBe("HEAD");
+  });
+
+  test("uses the upstream remote of the current branch", async () => {
+    const directory = repositoryWithOrigin({ setHead: false });
+    git(
+      directory,
+      "remote",
+      "add",
+      "upstream",
+      git(directory, "remote", "get-url", "origin").trim(),
+    );
+    git(directory, "fetch", "--quiet", "upstream");
+    git(directory, "remote", "set-head", "upstream", "master");
+    git(directory, "checkout", "--quiet", "feature");
+    git(directory, "config", "branch.feature.remote", "upstream");
+    expect((await resolve(directory)).base).toEqual({
+      commit: sha(directory, "master~1"),
+      label: "master",
+    });
+  });
+
+  test("Default branch unknown when origin/HEAD points at a missing branch", async () => {
+    const directory = repositoryWithOrigin({ setHead: true });
+    git(directory, "checkout", "--quiet", "feature");
+    git(directory, "update-ref", "-d", "refs/remotes/origin/master");
+    expect((await runCli(directory)).error).toContain("origin/HEAD isn't set");
+  });
+
   test("Default branch unknown", async () => {
     const directory = repositoryWithOrigin({ setHead: false });
     git(directory, "checkout", "--quiet", "feature");
