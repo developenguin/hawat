@@ -1,7 +1,6 @@
 Feature: Errors
 
   # Source: 001-facts-only-review — Scenario: Not a repository
-  @wip
   Scenario: Not a repository
     When the user runs "hawat" outside a git repository
     Then Hawat stops with a message that the folder is not a git repository
@@ -48,7 +47,6 @@ Feature: Errors
     Then Hawat stops with a message suggesting "git remote set-head origin --auto"
 
   # Source: 001-facts-only-review — interface-cli: Messages — Scenario: Invalid target
-  @wip
   Scenario: Invalid target
     When the user runs "hawat banana"
     Then Hawat stops with exit code 2 and a message listing the valid target forms

@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "bin": {
+    "hawat": "src/cli/hawat.ts"
+  },
   "license": "MIT",
   "engines": {
     "node": ">=26"
