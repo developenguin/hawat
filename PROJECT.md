@@ -2,28 +2,41 @@
 
 ## Architecture
 
-A pipeline. Each stage reads the previous stage's output; only the annotate stage is non-deterministic.
+A pipeline of pure stages between two I/O edges: git on one side, the review file on the other. Only a later AI-annotation stage will be non-deterministic (ADR 0003).
 
-| Stage    | Does                                                                                                              | Deterministic             |
-| -------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Resolve  | Turns PR numbers, URLs or refs into exact base/head SHAs                                                          | Yes                       |
-| Checkout | Full-repo worktrees at base and head, so extraction sees the whole codebase, not only the diff                    | Yes                       |
-| Extract  | Parses both sides (web-tree-sitter, WASM grammars) into facts: entities, contracts, dependencies, hunks, coverage | Yes                       |
-| Annotate | Asks the AI, through a harness adapter, for intent, group labels and risk rationale, citing fact IDs              | No (best-effort, guarded) |
-| Validate | Checks grounding, coverage and consistency of annotations against facts                                           | Yes                       |
-| Render   | Writes one self-contained HTML file from the change model                                                         | Yes                       |
+| Stage | Does |
+|---|---|
+| Resolve | Turns a PR, range or the current work into exact base and head ids; fetches into `refs/hawat/` when needed |
+| Snapshots | Reads both sides from git's object store, or the working tree for current work (ADR 0007) |
+| Changes | Pairs files, detects renames, computes line diffs (ADR 0009) |
+| Extract | Parses supported files with tree-sitter: entities, contracts, imports, highlighting |
+| Compare | Contract changes and breaking flags, import graphs, neighbours |
+| Model | Canonical JSON change model and fingerprint |
+| Render | One self-contained HTML file: template + viewer bundle + model (ADR 0002, 0008) |
 
-Why: see `docs/adr/`. Determinism split: ADR 0003. Harness split: ADR 0004.
+Spec 001 design: `specs/001-facts-only-review/design.md`.
 
 ## Structure
 
-Set by the first feature's design. Constraint: core code, harness adapters and intent-source plugins live in separate modules (Constitution 9, 10).
+```
+src/cli/        hawat entry point
+src/core/       pipeline stages (harness- and process-agnostic, Constitution 9, 10)
+src/store/      review files, git exclude entry, clean
+src/viewer/     React viewer, built by Vite into dist/viewer/
+plugin/         Claude Code plugin (adapter)
+test/fixtures/  scripts that build fixture repositories
+test/golden/    expected change models
+test/viewer/    Playwright tests (*.spec.ts)
+```
 
 ## Commands
 
-| Command           | Does                             |
-| ----------------- | -------------------------------- |
-| `pnpm install`    | Install dependencies             |
-| `pnpm check:fast` | Lint and format check            |
-| `pnpm check`      | Lint, format check, types, tests |
-| `pnpm format`     | Apply formatting                 |
+| Command | Does |
+|---|---|
+| `pnpm install` | Install dependencies and build the viewer bundle |
+| `pnpm link --global` | Put `hawat` on PATH |
+| `pnpm test:setup` | Install Playwright browsers (contributors) |
+| `pnpm check:fast` | Lint and format check |
+| `pnpm check` | Lint, format check, types, unit, integration and viewer tests |
+| `pnpm test:perf` | Performance test (R25), not part of `pnpm check` |
+| `pnpm format` | Apply formatting |

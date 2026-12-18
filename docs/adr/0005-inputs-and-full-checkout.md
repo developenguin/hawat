@@ -1,6 +1,6 @@
 # 0005: Git SHAs as input, full-repo checkout
 
-Status: accepted
+Status: accepted; checkout part superseded by 0007
 
 ## Context
 

@@ -5,7 +5,7 @@ Conventions the tools do not enforce. Lint, format and types are enforced by `pn
 ## Language and runtime
 
 - TypeScript in strict mode, ES modules, Node 26 LTS (`.nvmrc`).
-- pnpm. Exact versions only (`save-exact`); `pnpm-lock.yaml` is committed.
+- pnpm. Exact versions only (`saveExact` in `pnpm-workspace.yaml`); `pnpm-lock.yaml` is committed.
 - Oxlint (type-aware) for linting, Biome for formatting only, `tsc --noEmit` for types.
 
 ## Principles
