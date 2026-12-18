@@ -36,18 +36,18 @@ This spec delivers Hawat's deterministic core end to end: one change in, one sel
 
 ### Starting a review
 
-- R1: In Claude Code, the user starts a review with `/hawat` followed by an optional target, or by asking for a Hawat review of a target in their own words. Hawat generates the review, opens it in the default browser and reports its file path. When it runs where it cannot open a browser on the user's screen (for example over SSH, in a container or in a cloud session), it reports the path only.
+- R1: In Claude Code, the user starts a review with `/hawat:hawat` followed by an optional target, or by asking for a Hawat review of a target in their own words. Hawat generates the review, opens it in the default browser and reports its file path. When it runs where it cannot open a browser on the user's screen (for example over SSH, in a container or in a cloud session), it reports the path only.
 - R2: The same review can be started from a terminal with `hawat` followed by an optional target, with the same result as R1.
-- R3: A GitHub PR target reviews the PR's base commit against its head commit. A SHA range reviews `<base>` against `<head>`. No target reviews the current work against its comparison point (see Definitions).
+- R3: A GitHub PR target reviews the last common commit of the PR's base branch and head (as GitHub's "Files changed" does) against its head commit. A SHA range reviews `<base>` against `<head>`. No target reviews the current work against its comparison point (see Definitions).
 - R4: When the commits of a target are not in the local clone, Hawat fetches them from the remote and continues.
-- R5: Hawat never changes the user's branches, `HEAD`, index, working tree, stashes or remote-tracking branches. Everything it adds to the repository (fetched commits, internal checkouts, generated reviews) can be removed with `hawat clean` (or `/hawat clean`), after which the repository's refs, configuration, working tree and files are as they were before Hawat ran. Fetched objects that nothing references may remain until git's own garbage collection removes them.
+- R5: Hawat never changes the user's branches, `HEAD`, index, working tree, stashes or remote-tracking branches. Everything it adds to the repository (fetched commits, internal checkouts, generated reviews) can be removed with `hawat clean` (or `/hawat:hawat clean`), after which the repository's refs, configuration, working tree and files are as they were before Hawat ran. Fetched objects that nothing references may remain until git's own garbage collection removes them.
 - R6: Two Hawat runs in the same repository at the same time, on the same or different targets, both succeed and do not affect each other's output.
 
 ### Output
 
 - R7: The review is one HTML file in `.hawat/reviews/` in the repository. `.hawat/` is excluded from git without editing any tracked file.
 - R8: The review opens and works fully offline in a current Chrome, Firefox or Safari, without Hawat, git or the repository present.
-- R9: For a PR or SHA-range target, identical inputs (base and head commits, Hawat version, and Hawat configuration in the repository if any) produce a byte-identical review file on any machine. A repeated run overwrites the file with identical content.
+- R9: For a PR or SHA-range target, identical inputs (base and head commits, PR number, title and URL for a PR, the Hawat build, and Hawat configuration in the repository if any) produce a byte-identical review file on any machine. A repeated run overwrites the file with identical content.
 - R10: For the current work, identical commits and identical file contents produce an identical review. The review marks itself as **local**: it covers uncommitted work and cannot be reproduced from commit SHAs.
 - R11: The review shows its fingerprint, the base and head commits, and for a PR its number, title and link. Two reviews with the same fingerprint have identical content.
 - R12: The review explains its own markers (new, changed, removed, renamed, breaking, local) in a legend.
@@ -100,7 +100,7 @@ This spec delivers Hawat's deterministic core end to end: one change in, one sel
 ```gherkin
 Scenario: Review a PR from Claude Code
   Given a repository with GitHub PR 42
-  When the user runs "/hawat 42" in Claude Code
+  When the user runs "/hawat:hawat 42" in Claude Code
   Then a review of PR 42 is written to .hawat/reviews/
   And it opens in the default browser
   And Claude reports the file path
@@ -108,12 +108,12 @@ Scenario: Review a PR from Claude Code
 Scenario: Ask in own words
   Given a repository with GitHub PR 42
   When the user asks Claude "show me a Hawat review of PR 42"
-  Then the same review as for "/hawat 42" is produced
+  Then the same review as for "/hawat:hawat 42" is produced
 
 Scenario: Same result from the terminal
   Given a repository with GitHub PR 42
   When the user runs "hawat 42" in a terminal
-  Then the review file is byte-identical to the one "/hawat 42" produces
+  Then the review file is byte-identical to the one "/hawat:hawat 42" produces
 ```
 
 ### R3: targets
@@ -121,7 +121,7 @@ Scenario: Same result from the terminal
 ```gherkin
 Scenario: PR URL target
   When the user runs "hawat https://github.com/owner/repo/pull/42"
-  Then PR 42's base commit is reviewed against its head commit
+  Then the last common commit of PR 42's base branch and head is reviewed against its head commit
 
 Scenario: SHA range target
   When the user runs "hawat a1b2c3d..e4f5a6b"
@@ -157,7 +157,7 @@ Scenario: PR commits not yet local
 Scenario: Clean restores the repository
   Given Hawat has run on several targets
   When the user runs "hawat clean"
-  Then no commits, refs, checkouts or files added by Hawat remain
+  Then no refs, checkouts or files added by Hawat remain
   And the repository's refs and files are identical to before the first run
 ```
 
