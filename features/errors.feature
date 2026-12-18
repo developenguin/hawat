@@ -59,7 +59,6 @@ Feature: Errors
     Then Hawat stops with a message to run "gh auth login", and that a range works without it
 
   # Source: 001-facts-only-review — design: Resolve — Scenario: Unknown revision in a range
-  @wip
   Scenario: Unknown revision in a range
     When the user runs "hawat master..no-such-branch"
     Then Hawat stops with a message that "no-such-branch" couldn't be found
@@ -79,14 +78,12 @@ Feature: Errors
     Then Hawat stops with a message that there are no changes to review
 
   # Source: 001-facts-only-review — interface-cli: Messages — Scenario: No common history
-  @wip
   Scenario: No common history
     Given branch "orphan" shares no history with "master"
     When the user runs "hawat master...orphan"
     Then Hawat stops with a message that they share no history
 
   # Source: 001-facts-only-review — design: Resolve — Scenario: Short SHA not in the clone
-  @wip
   Scenario: Short SHA not in the clone
     Given no local commit starts with "e4f5a6b"
     When the user runs "hawat a1b2c3d..e4f5a6b"

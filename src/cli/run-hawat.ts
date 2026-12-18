@@ -6,7 +6,9 @@ import {
   problems,
   UserFixableProblem,
 } from "../core/problems.ts";
+import { listCommitFiles } from "../core/snapshot/commit-snapshot.ts";
 import { parseTarget } from "../core/target/parse-target.ts";
+import { resolveRange } from "../core/target/resolve-range.ts";
 import { helpText, parseArguments } from "./parse-arguments.ts";
 
 export type CliEnvironment = {
@@ -44,8 +46,15 @@ async function runCommandLine(environment: CliEnvironment): Promise<void> {
   if (command.kind === "clean") throw problems.notBuiltYet("hawat clean");
 
   const target = parseTarget(command.target);
-  await GitRepository.open(environment.runCommand, environment.workingDirectory);
+  const repository = await GitRepository.open(environment.runCommand, environment.workingDirectory);
   if (target.kind === "pull-request") throw problems.notBuiltYet("Reviewing PRs");
   if (target.kind === "current-work") throw problems.notBuiltYet("Reviewing current work");
-  throw problems.notBuiltYet("Reviewing ranges");
+
+  const { base, head } = await resolveRange(repository, target);
+  const baseFiles = await listCommitFiles(repository, base.commit);
+  const headFiles = await listCommitFiles(repository, head.commit);
+  environment.writeError(
+    `Reading ${baseFiles.length} files at ${base.commit.slice(0, 7)} and ${headFiles.length} files at ${head.commit.slice(0, 7)} …\n`,
+  );
+  throw problems.notBuiltYet("Writing review files");
 }

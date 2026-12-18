@@ -21,3 +21,4 @@
 | Server-endpoint rule matches HTTP-client calls (false breaking) | Medium | Handler-argument and receiver-name rules (interface-change-model.md) | Unit tests with `axios.get('/api', config)` and `client.post('/x', body)` |
 | Host refuses fetching by SHA | Low | Specific message; fixtures set `uploadpack.allowReachableSHA1InWant` | "Missing range commit is fetched"; unit test for the message |
 | Hawat code changes without a version bump give the same fingerprint for different output | Low | `buildHash` over `src/` and `dist/viewer/` in the model | Unit test: changing a source file changes the fingerprint |
+| Deeper shallow clone: merge-base returns a grafted commit, giving a wrong base | Low | Check `.git/shallow` membership of the merge-base and stop with the shallow message | Unit test with a depth-2 clone (chunk 02) |
