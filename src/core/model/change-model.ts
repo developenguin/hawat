@@ -33,6 +33,7 @@ export type FileChange = {
   status: FileStatus;
   kind: FileKind;
   language?: Language;
+  parseError?: true;
   notes: string[];
   lines: { added: number; removed: number };
   base?: FileContent;

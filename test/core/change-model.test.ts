@@ -78,4 +78,22 @@ describe("change model", () => {
     expect(first.fingerprint).not.toBe(second.fingerprint);
     expect((await modelOf(other, "master..b")).fingerprint).toBe(first.fingerprint);
   });
+
+  test("Unparseable file", async () => {
+    const directory = buildFixtureRepository([
+      { files: { "src/broken.ts": "export const a = 1;\n", "src/ok.ts": "export const b = 1;\n" } },
+      {
+        branch: "feature",
+        files: { "src/broken.ts": "export const a = ;\n", "src/ok.ts": "export const b = 2;\n" },
+      },
+    ]);
+    const { files } = await modelOf(directory, "master..feature");
+    expect(files.map((file) => [file.path, file.kind, file.parseError ?? false])).toEqual([
+      ["src/broken.ts", "other", true],
+      ["src/ok.ts", "supported", false],
+    ]);
+    expect(files[0]?.hunks).toHaveLength(1);
+    expect(files[0]?.head?.highlights).toEqual([]);
+    expect(files[1]?.head?.highlights.length).toBeGreaterThan(0);
+  });
 });

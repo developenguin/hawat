@@ -39,11 +39,11 @@
       },
       "base": {
         "text": "a\nb\n",
-        "highlights": []
+        "highlights": [0, 1, 21, 2, 3, 21]
       },
       "head": {
         "text": "a\nb\n",
-        "highlights": []
+        "highlights": [0, 1, 21, 2, 3, 21]
       },
       "hunks": [],
       "entities": []
@@ -92,11 +92,14 @@
       },
       "base": {
         "text": "export const a = 1;\n",
-        "highlights": []
+        "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 21, 15, 16, 11, 17, 18, 10, 18, 19, 14]
       },
       "head": {
         "text": "export const a = 2;\nexport const b = 3;\n",
-        "highlights": []
+        "highlights": [
+          0, 6, 9, 7, 12, 9, 13, 14, 21, 15, 16, 11, 17, 18, 10, 18, 19, 14, 20, 26, 9, 27, 32, 9,
+          33, 34, 21, 35, 36, 11, 37, 38, 10, 38, 39, 14
+        ]
       },
       "hunks": [
         {
@@ -146,11 +149,11 @@
       },
       "base": {
         "text": "export const x = 1;\n",
-        "highlights": []
+        "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 21, 15, 16, 11, 17, 18, 10, 18, 19, 14]
       },
       "head": {
         "text": "export const x = 1;\n",
-        "highlights": []
+        "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 21, 15, 16, 11, 17, 18, 10, 18, 19, 14]
       },
       "hunks": [],
       "entities": []
@@ -167,7 +170,10 @@
       },
       "head": {
         "text": "export const View = () => <div />;\n",
-        "highlights": []
+        "highlights": [
+          0, 6, 9, 7, 12, 9, 13, 17, 21, 18, 19, 11, 20, 21, 13, 21, 22, 13, 23, 25, 11, 26, 27, 11,
+          27, 30, 21, 31, 33, 13, 33, 34, 14
+        ]
       },
       "hunks": [
         {
@@ -230,12 +236,37 @@
       "entities": []
     }
   ],
+  "captures": [
+    "attribute",
+    "comment",
+    "constant",
+    "constant.builtin",
+    "constructor",
+    "embedded",
+    "function",
+    "function.builtin",
+    "function.method",
+    "keyword",
+    "number",
+    "operator",
+    "property",
+    "punctuation.bracket",
+    "punctuation.delimiter",
+    "punctuation.special",
+    "string",
+    "string.special",
+    "tag",
+    "type",
+    "type.builtin",
+    "variable",
+    "variable.builtin",
+    "variable.parameter"
+  ],
   "neighbours": [],
   "graph": {
     "base": [],
     "head": []
   },
   "contracts": [],
-  "captures": [],
-  "fingerprint": "0a344d973be3"
+  "fingerprint": "7d20e695b640"
 }

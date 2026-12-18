@@ -195,7 +195,7 @@ New dependencies (all asked and approved), pinned exactly:
 | @types/react-dom | 19.3.0 | MIT | dev |
 | @playwright/test | 1.66.1 | Apache-2.0 | dev |
 
-The grammar packages' native install scripts never run: pnpm 11 blocks dependency build scripts unless allowed, and Hawat allows none.
+The grammar packages' native install scripts never run: pnpm 11 blocks dependency build scripts unless allowed, and `pnpm-workspace.yaml` lists the grammar packages as `allowBuilds: false` so that `pnpm install` doesn't fail on them.
 
 ## Interfaces
 

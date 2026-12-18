@@ -1,0 +1,103 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { Language as TreeSitterLanguage, Parser, Query } from "web-tree-sitter";
+import type { Language } from "../model/change-model.ts";
+import { compareUtf8 } from "../sorting.ts";
+
+export type Parsers = {
+  // Highlight capture names, sorted: the model's `captures` table.
+  captures: string[];
+  hasGrammar(language: string): boolean;
+  // Flat [start, end, captureIndex, …] triples, UTF-16 offsets into `text`, sorted by start;
+  // undefined when the text has a syntax error (an ERROR or MISSING node).
+  highlight(language: Language, text: string): number[] | undefined;
+};
+
+type Grammar = { wasm: string; highlightQueries: string[] };
+
+const javascriptQueries = ["tree-sitter-javascript/queries/highlights.scm"];
+const jsxQuery = "tree-sitter-javascript/queries/highlights-jsx.scm";
+const typescriptQuery = "tree-sitter-typescript/queries/highlights.scm";
+
+// Grammars by file language; html and css have none yet and stay unparsed.
+const grammars: Partial<Record<Language, Grammar>> = {
+  javascript: {
+    wasm: "tree-sitter-javascript/tree-sitter-javascript.wasm",
+    highlightQueries: [...javascriptQueries, jsxQuery],
+  },
+  typescript: {
+    wasm: "tree-sitter-typescript/tree-sitter-typescript.wasm",
+    highlightQueries: [...javascriptQueries, typescriptQuery],
+  },
+  tsx: {
+    wasm: "tree-sitter-typescript/tree-sitter-tsx.wasm",
+    highlightQueries: [...javascriptQueries, typescriptQuery, jsxQuery],
+  },
+};
+
+const pathOf = (specifier: string) => fileURLToPath(import.meta.resolve(specifier));
+
+let loaded: Promise<Parsers> | undefined;
+
+// The WASM files load once per process.
+export function loadParsers(): Promise<Parsers> {
+  loaded ??= load();
+  return loaded;
+}
+
+async function load(): Promise<Parsers> {
+  await Parser.init({ locateFile: () => pathOf("web-tree-sitter/web-tree-sitter.wasm") });
+  const ready = new Map(
+    await Promise.all(
+      Object.entries(grammars).map(async ([language, grammar]) => {
+        const treeSitterLanguage = await TreeSitterLanguage.load(pathOf(grammar.wasm));
+        const parser = new Parser();
+        parser.setLanguage(treeSitterLanguage);
+        const source = grammar.highlightQueries
+          .map((query) => readFileSync(pathOf(query), "utf8"))
+          .join("\n");
+        const highlights = new Query(treeSitterLanguage, source);
+        return [language, { parser, highlights }] as const;
+      }),
+    ),
+  );
+  const captures = [
+    ...new Set([...ready.values()].flatMap(({ highlights }) => highlights.captureNames)),
+  ].toSorted(compareUtf8);
+  const captureIndex = new Map(captures.map((name, position) => [name, position]));
+  return {
+    captures,
+    hasGrammar: (language) => ready.has(language),
+    highlight(language, text) {
+      const grammar = ready.get(language);
+      if (grammar === undefined) return undefined;
+      const tree = grammar.parser.parse(text);
+      if (tree === null) return undefined;
+      try {
+        if (tree.rootNode.hasError) return undefined;
+        return highlightsOf(grammar.highlights, tree.rootNode, text.length).flatMap((found) => [
+          found.start,
+          found.end,
+          captureIndex.get(found.capture) ?? 0,
+        ]);
+      } finally {
+        tree.delete();
+      }
+    },
+  };
+}
+
+// Captures are taken in query-match order; one overlapping an already kept range is dropped.
+type Highlight = { start: number; end: number; capture: string };
+
+function highlightsOf(query: Query, root: Parameters<Query["captures"]>[0], length: number) {
+  const covered = new Uint8Array(length);
+  const kept: Highlight[] = [];
+  for (const { name, node } of query.captures(root)) {
+    const [start, end] = [node.startIndex, node.endIndex];
+    if (end <= start || covered.subarray(start, end).some(Boolean)) continue;
+    covered.fill(1, start, end);
+    kept.push({ start, end, capture: name });
+  }
+  return kept.toSorted((first, second) => first.start - second.start);
+}

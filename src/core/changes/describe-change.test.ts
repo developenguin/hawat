@@ -1,7 +1,10 @@
 import { expect, test } from "vitest";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
+import { loadParsers } from "../parsing/parsers.ts";
 import { describeChange } from "./describe-change.ts";
 import type { FilePair } from "./pair-files.ts";
+
+const parsers = await loadParsers();
 
 const entry = (path: string, objectId: string, mode = "100644"): SnapshotEntry => ({
   path,
@@ -10,7 +13,7 @@ const entry = (path: string, objectId: string, mode = "100644"): SnapshotEntry =
 });
 
 function describe(pair: FilePair, contents: Record<string, string | Buffer>) {
-  return describeChange(pair, (side) => Buffer.from(contents[side.objectId] ?? ""));
+  return describeChange(pair, (side) => Buffer.from(contents[side.objectId] ?? ""), parsers);
 }
 
 const changed = (path: string, before: string, after: string, mode = "100644") =>
@@ -28,8 +31,8 @@ test("a changed supported file has both sides, hunks and line counts", () => {
     language: "typescript",
     notes: [],
     lines: { added: 2, removed: 1 },
-    base: { text: "one\ntwo\nthree\n", highlights: [] },
-    head: { text: "one\n2\nthree\nfour\n", highlights: [] },
+    base: { text: "one\ntwo\nthree\n" },
+    head: { text: "one\n2\nthree\nfour\n" },
     hunks: [
       {
         baseStart: 1,
@@ -124,4 +127,35 @@ test("line endings or a byte order mark alone are a note without hunks; notes ar
     notes: ["line endings or byte order mark only", "mode 100644 → 100755"],
     hunks: [],
   });
+});
+
+test.each([
+  ["head", "export const a = 1;\n", "export const a = ;\n"],
+  ["base", "export const a = ;\n", "export const a = 1;\n"],
+])(
+  "Unparseable file: a syntax error at %s makes an other file with a note",
+  (_side, before, after) => {
+    const change = changed("src/broken.ts", before, after);
+    expect(change).toMatchObject({
+      kind: "other",
+      parseError: true,
+      hunks: [{ lines: expect.any(Array) }],
+    });
+    expect(change).not.toHaveProperty("language");
+    expect(change.base?.highlights).toEqual([]);
+    expect(change.head?.highlights).toEqual([]);
+  },
+);
+
+test("a parseable supported file carries highlight triples for both sides", () => {
+  const change = changed("src/a.ts", "const a = 1;\n", "const b = 2;\n");
+  expect(change).not.toHaveProperty("parseError");
+  expect(change.base?.highlights.length ?? 0).toBeGreaterThan(0);
+  expect((change.base?.highlights.length ?? 0) % 3).toBe(0);
+});
+
+test("a file without a grammar yet is supported and unhighlighted", () => {
+  const change = changed("index.html", "<p>a</p>\n", "<p>b</p>\n");
+  expect(change).toMatchObject({ kind: "supported", language: "html" });
+  expect(change.head?.highlights).toEqual([]);
 });

@@ -1,5 +1,6 @@
 import { structuredPatch } from "diff";
 import type { FileChange, FileContent, Hunk } from "../model/change-model.ts";
+import type { Parsers } from "../parsing/parsers.ts";
 import { compareUtf8 } from "../sorting.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
 import { decodeText, splitLines } from "../snapshot/decode.ts";
@@ -11,6 +12,7 @@ type Side = { entry: SnapshotEntry; bytes: Buffer; text: string | undefined };
 export function describeChange(
   pair: FilePair,
   readBytes: (entry: SnapshotEntry) => Buffer,
+  parsers: Parsers,
 ): FileChange {
   const read = (entry: SnapshotEntry | undefined): Side | undefined => {
     if (entry === undefined) return undefined;
@@ -25,13 +27,21 @@ export function describeChange(
   const binary = sides.some((side) => side.text === undefined);
   const special = sides.some((side) => isSpecialMode(side.entry.mode));
   const language = languageOf(path);
+  const candidate = !binary && !special && !isLockfile(path) && language !== undefined;
+  const parsed = new Map(
+    sides.map((side) => [
+      side,
+      candidate && parsers.hasGrammar(language) ? parsers.highlight(language, side.text ?? "") : [],
+    ]),
+  );
+  const parseError = [...parsed.values()].includes(undefined);
   const kind = binary
     ? "binary"
     : special
       ? "other"
       : isLockfile(path)
         ? "lockfile"
-        : language === undefined
+        : language === undefined || parseError
           ? "other"
           : "supported";
 
@@ -46,14 +56,19 @@ export function describeChange(
   }
 
   const hasContent = kind === "supported" || kind === "other";
-  const baseContent = hasContent ? contentOf(base) : undefined;
-  const headContent = hasContent ? contentOf(head) : undefined;
+  const baseContent = hasContent
+    ? contentOf(base, parseError ? [] : base && parsed.get(base))
+    : undefined;
+  const headContent = hasContent
+    ? contentOf(head, parseError ? [] : head && parsed.get(head))
+    : undefined;
   return {
     path,
     ...(pair.status === "renamed" && { previousPath: pair.base.path }),
     status: pair.status,
     kind,
     ...(kind === "supported" && language !== undefined && { language }),
+    ...(parseError && { parseError: true as const }),
     notes: notes.toSorted(compareUtf8),
     lines: countChangedLines(hunks),
     ...(baseContent && { base: baseContent }),
@@ -63,8 +78,11 @@ export function describeChange(
   };
 }
 
-function contentOf(side: Side | undefined): FileContent | undefined {
-  return side?.text === undefined ? undefined : { text: side.text, highlights: [] };
+function contentOf(
+  side: Side | undefined,
+  highlights: number[] | undefined,
+): FileContent | undefined {
+  return side?.text === undefined ? undefined : { text: side.text, highlights: highlights ?? [] };
 }
 
 // jsdiff's cost grows with the square of the edit count; a file past this limit (a regenerated
