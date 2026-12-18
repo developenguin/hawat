@@ -5,9 +5,9 @@ export type Target =
   | { kind: "pull-request"; number: number; url?: string }
   | { kind: "range"; left: string; right: string; fromMergeBase: boolean };
 
-const pullRequestNumberPattern = /^#?([1-9]\d*)$/;
+const pullRequestNumberPattern = /^#?([1-9]\d{0,8})$/;
 const pullRequestUrlPattern =
-  /^https?:\/\/(?:www\.)?github\.com\/[^/?#]+\/[^/?#]+\/pull\/([1-9]\d*)(?:[/?#].*)?$/i;
+  /^https?:\/\/(?:www\.)?github\.com\/[^/?#]+\/[^/?#]+\/pull\/([1-9]\d{0,8})(?:[/?#].*)?$/i;
 
 export function parseTarget(text: string | undefined): Target {
   if (text === undefined) return { kind: "current-work" };

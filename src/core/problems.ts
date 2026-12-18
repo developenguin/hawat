@@ -25,6 +25,34 @@ export const problems = {
     new UserFixableProblem(
       "This clone is shallow, so the commit both sides share isn't here. Run git fetch --unshallow and try again.",
     ),
+  pullRequestNotFound: (number: number, repository: string | undefined) =>
+    new UserFixableProblem(
+      `PR #${number} wasn't found${repository === undefined ? "" : ` in ${repository}`}.`,
+    ),
+  pullRequestNotOpen: (number: number, state: string, rangeExample: string) =>
+    new UserFixableProblem(
+      `PR #${number} is ${state}. Hawat reviews open PRs; for this one use a range, for example hawat ${rangeExample}.`,
+    ),
+  pullRequestFromOtherRepository: (url: string, repository: string) =>
+    new UserFixableProblem(
+      `PR ${url} belongs to ${repository}, which none of this clone's remotes point to. Add it as a remote or review it in its own clone.`,
+    ),
+  githubCliNotInstalled: () =>
+    new UserFixableProblem(
+      "PR targets need the GitHub CLI (gh). Install it from https://cli.github.com, or review a range instead: hawat <base>..<head>",
+    ),
+  githubCliNotSignedIn: () =>
+    new UserFixableProblem(
+      "The GitHub CLI isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>",
+    ),
+  githubCliNoDefaultRepository: () =>
+    new UserFixableProblem(
+      "The GitHub CLI doesn't know which repository to use here. Run gh repo set-default, or pass the PR's URL.",
+    ),
+  githubUnreachable: (number: number) =>
+    new UserFixableProblem(
+      `Couldn't reach GitHub to look up PR #${number}. Check your connection, or review commits you already have: hawat <base>..<head>`,
+    ),
   fetchUnreachable: (remote: string, what: string) =>
     new UserFixableProblem(
       `Couldn't reach ${remote} to fetch ${what}. Check your connection, or review commits you already have: hawat <base>..<head>`,
