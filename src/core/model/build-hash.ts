@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { compareUtf8 } from "../sorting.ts";
+import { shortHash } from "./canonical-json.ts";
 
 const hashedFolders = ["src", join("dist", "viewer")];
 
@@ -12,19 +12,18 @@ export function computeBuildHash(rootDirectory: string): string {
     .flatMap((folder) => listFiles(join(rootDirectory, folder)))
     .map((file) => relative(rootDirectory, file).split(sep).join("/"))
     .toSorted(compareUtf8);
-  const hash = createHash("sha256");
-  for (const file of files) {
-    hash
-      .update(file)
-      .update("\0")
-      .update(readFileSync(join(rootDirectory, file)));
-  }
-  return hash.digest("hex").slice(0, 12);
+  const content = files.flatMap((file) => [
+    Buffer.from(`${file}\0`),
+    readFileSync(join(rootDirectory, file)),
+  ]);
+  return shortHash(Buffer.concat(content));
 }
 
 function listFiles(directory: string): string[] {
   if (!existsSync(directory)) return [];
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory() ? listFiles(join(directory, entry.name)) : [join(directory, entry.name)],
-  );
+  // A symlink is neither a file nor a directory here: it is skipped, never followed.
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) return listFiles(join(directory, entry.name));
+    return entry.isFile() ? [join(directory, entry.name)] : [];
+  });
 }
