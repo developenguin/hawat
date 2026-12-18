@@ -6,7 +6,7 @@ function fakeGit(versionOutput: string): CommandRunner {
   return async ({ args }) => ({
     exitCode: args[0] === "--version" ? 0 : 128,
     stdout: Buffer.from(args[0] === "--version" ? versionOutput : ""),
-    stderr: "",
+    stderr: "fatal: not a git repository (or any of the parent directories): .git\n",
   });
 }
 
@@ -21,14 +21,14 @@ describe("git version check", () => {
     );
   });
 
-  test("git older than 2.29", async () => {
-    await expect(GitRepository.open(fakeGit("git version 2.28.1\n"), "/")).rejects.toThrow(
-      "Hawat needs git 2.29 or newer; this is git 2.28.1.",
+  test("git older than 2.30", async () => {
+    await expect(GitRepository.open(fakeGit("git version 2.29.3\n"), "/")).rejects.toThrow(
+      "Hawat needs git 2.30 or newer; this is git 2.29.3.",
     );
   });
 
   test.each([
-    "git version 2.29.0\n",
+    "git version 2.30.0\n",
     "git version 2.39.3 (Apple Git-145)\n",
     "git version 2.41.0.windows.1\n",
     "git version 3.0.0\n",

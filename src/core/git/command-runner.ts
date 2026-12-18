@@ -32,7 +32,7 @@ export const runCommand: CommandRunner = (request) =>
   new Promise((resolve, reject) => {
     const child = spawn(request.command, request.args, {
       cwd: request.workingDirectory,
-      env: { ...process.env, ...gitEnvironmentOverrides },
+      env: request.command === "git" ? { ...process.env, ...gitEnvironmentOverrides } : process.env,
       stdio: [request.standardInput === undefined ? "ignore" : "pipe", "pipe", "pipe"],
     });
     const stdoutChunks: Buffer[] = [];

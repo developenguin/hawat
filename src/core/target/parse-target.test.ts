@@ -33,6 +33,7 @@ describe("parseTarget", () => {
     "https://gitlab.com/owner/repo/pull/42",
     "https://github.com/owner/repo/issues/42",
     "a..b..c",
+    "a..b...c",
   ])("rejects %s", (text) => {
     expect(() => parseTarget(text)).toThrow(`"${text}" isn't a PR number`);
   });

@@ -1,7 +1,7 @@
 import { problems } from "../problems.ts";
 import { type CommandResult, CommandNotFoundError, type CommandRunner } from "./command-runner.ts";
 
-const minimumGitVersion = [2, 29] as const;
+const minimumGitVersion = [2, 30] as const;
 
 export class GitRepository {
   private readonly runCommand: CommandRunner;
@@ -19,7 +19,9 @@ export class GitRepository {
       args: ["rev-parse", "--show-toplevel"],
       workingDirectory,
     });
-    if (result.exitCode !== 0) throw problems.notInRepository();
+    if (result.stderr.includes("not a git repository")) throw problems.notInRepository();
+    if (result.exitCode !== 0)
+      throw new Error(`git rev-parse --show-toplevel failed: ${result.stderr}`);
     const repository = new GitRepository(runCommand, result.stdout.toString("utf8").trimEnd());
     if ((await repository.resolveCommit("HEAD")) === undefined) throw problems.noCommitsYet();
     return repository;

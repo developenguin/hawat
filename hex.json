@@ -5,9 +5,20 @@
     "full": ["pnpm check"]
   },
   "sourcePaths": ["src", "test", "plugin"],
-  "pr": { "maxAddedLines": 500, "excludePaths": ["pnpm-lock.yaml", "test/golden/**"] },
+  "pr": {
+    "maxAddedLines": 500,
+    "excludePaths": ["pnpm-lock.yaml", "test/golden/**", "specs/*/build/**"]
+  },
   "tracker": null,
-  "app": { "start": null, "url": null, "seed": null },
+  "app": {
+    "start": null,
+    "url": null,
+    "seed": null
+  },
   "honey": "installed",
-  "models": { "readiness": "opus", "reviewer": "opus", "validator": null }
+  "models": {
+    "readiness": "opus",
+    "reviewer": "opus",
+    "validator": null
+  }
 }
