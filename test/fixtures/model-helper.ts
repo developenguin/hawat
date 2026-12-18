@@ -6,8 +6,10 @@ import { runCommand } from "../../src/core/git/command-runner.ts";
 import { GitRepository } from "../../src/core/git/git-repository.ts";
 import type { ChangeModel } from "../../src/core/model/change-model.ts";
 import { canonicalJson } from "../../src/core/model/canonical-json.ts";
-import { createChangeModel } from "../../src/core/model/create-model.ts";
+import { nodeFileSystem } from "../../src/core/file-system.ts";
+import { createChangeModel, createLocalChangeModel } from "../../src/core/model/create-model.ts";
 import { parseTarget } from "../../src/core/target/parse-target.ts";
+import { resolveCurrentWork } from "../../src/core/target/resolve-current-work.ts";
 import { resolveRange } from "../../src/core/target/resolve-range.ts";
 
 const goldenFolder = join(dirname(fileURLToPath(import.meta.url)), "..", "golden");
@@ -21,6 +23,18 @@ export async function modelOf(directory: string, range: string): Promise<ChangeM
     const repository = await GitRepository.open(runCommand, directory);
     const resolved = await resolveRange(repository, target, () => {});
     return createChangeModel(repository, resolved, fixedBuild, () => {});
+  };
+  const first = await build();
+  expect(canonicalJson(await build())).toBe(canonicalJson(first));
+  return first;
+}
+
+// The model of the current work, built twice like modelOf.
+export async function localModelOf(directory: string): Promise<ChangeModel> {
+  const build = async () => {
+    const repository = await GitRepository.open(runCommand, directory);
+    const resolved = await resolveCurrentWork(repository);
+    return createLocalChangeModel(repository, nodeFileSystem, resolved, fixedBuild, () => {});
   };
   const first = await build();
   expect(canonicalJson(await build())).toBe(canonicalJson(first));

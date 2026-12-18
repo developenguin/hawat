@@ -75,6 +75,12 @@ export const problems = {
     new InvalidArgumentsProblem(`${problem}. Run hawat --help for usage.`),
   nothingToReview: (baseLabel: string, headLabel: string) =>
     new UserFixableProblem(`There are no changes to review between ${baseLabel} and ${headLabel}.`),
+  conflictInProgress: (path: string) =>
+    new UserFixableProblem(
+      `Resolve the conflict in ${path} first, or review commits instead: hawat <base>..<head>`,
+    ),
+  cannotRead: (path: string) =>
+    new UserFixableProblem(`Can't read ${path}. Check its permissions and try again.`),
   baseBranchUnknown: (remote: string) =>
     new UserFixableProblem(
       `Can't tell this repository's default branch: ${remote}/HEAD isn't set. Run git remote set-head ${remote} --auto, or give a range.`,

@@ -1,3 +1,4 @@
+import { nodeFileSystem } from "../../src/core/file-system.ts";
 import { type CommandRunner, runCommand } from "../../src/core/git/command-runner.ts";
 import { runHawat } from "../../src/cli/run-hawat.ts";
 
@@ -17,6 +18,7 @@ export async function runCliWith(
     workingDirectory,
     hawatVersion: "0.0.0-test",
     runCommand: runner,
+    fileSystem: nodeFileSystem,
     writeOutput: (text) => {
       output += text;
     },
