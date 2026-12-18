@@ -58,7 +58,6 @@ Feature: Change map
     And the Files list shows every changed file
 
   # Source: 001-facts-only-review — design: Graph — Scenario: Alias imports connect files
-  @wip
   Scenario: Alias imports connect files
     Given tsconfig.json maps "@/*" to "src/*"
     And "src/app.tsx" imports "@/cart" and the change modifies "src/cart.ts"
