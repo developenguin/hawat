@@ -98,32 +98,30 @@ test("a mode change is a note, and with the same text there are no hunks", () =>
   });
 });
 
-test("line endings or a byte order mark alone are a note without hunks", () => {
-  expect(changed("a.ts", "a\nb\n", "\uFEFFa\r\nb\r\n")).toMatchObject({
-    notes: ["line endings or byte order mark only"],
-    hunks: [],
+test.each(["link.ts", "yarn.lock"])("a symlink or submodule named %s is an other file", (path) => {
+  for (const mode of ["120000", "160000"]) {
+    const special = describe({ status: "new", head: entry(path, "h", mode) }, { h: "target" });
+    expect(special).toMatchObject({ kind: "other", head: { text: "target" } });
+    expect(special.language).toBeUndefined();
+  }
+});
+
+const manyLines = (prefix: string) =>
+  ["shared", ...Array.from({ length: 6000 }, (_, index) => `${prefix}${index}`)].join("\n");
+
+test("a file with too many edits is shown as removed and added in full", () => {
+  const change = changed("big.txt", manyLines("a"), manyLines("b"));
+  expect(change.lines).toEqual({ added: 6001, removed: 6001 });
+  expect(change.hunks).toHaveLength(1);
+  expect(changed("pnpm-lock.yaml", manyLines("a"), manyLines("b")).lines).toEqual({
+    added: 6001,
+    removed: 6001,
   });
 });
 
-test("symlinks and submodules are other files whatever their name", () => {
-  const link = describe(
-    { status: "new", head: entry("link.ts", "h", "120000") },
-    { h: "target.ts" },
-  );
-  expect(link).toMatchObject({ kind: "other", head: { text: "target.ts" } });
-  expect(link.language).toBeUndefined();
-});
-
-test.each(["120000", "160000"])("a mode %s file is other, even with a lockfile name", (mode) => {
-  const special = describe({ status: "new", head: entry("yarn.lock", "h", mode) }, { h: "target" });
-  expect(special).toMatchObject({ kind: "other", head: { text: "target" } });
-});
-
-test("a file with too many edits is shown as removed and added in full", () => {
-  const before = Array.from({ length: 6000 }, (_, index) => `a${index}`).join("\n");
-  const after = Array.from({ length: 6000 }, (_, index) => `b${index}`).join("\n");
-  const change = changed("big.txt", before, after);
-  expect(change.lines).toEqual({ added: 6000, removed: 6000 });
-  expect(change.hunks).toHaveLength(1);
-  expect(changed("pnpm-lock.yaml", before, after).lines).toEqual({ added: 6000, removed: 6000 });
+test("line endings or a byte order mark alone are a note without hunks; notes are sorted", () => {
+  expect(changed("a.ts", "a\n", "\uFEFFa\r\n", "100755")).toMatchObject({
+    notes: ["line endings or byte order mark only", "mode 100644 → 100755"],
+    hunks: [],
+  });
 });

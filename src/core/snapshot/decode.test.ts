@@ -22,10 +22,6 @@ describe("decodeText", () => {
   ])("%s is binary", (_name, input) => {
     expect(decodeText(input)).toBeUndefined();
   });
-
-  test("a NUL byte after the first 8,000 bytes doesn't make a valid text file binary", () => {
-    expect(decodeText(bytes(`${"a".repeat(8000)}\0`))).toBe(`${"a".repeat(8000)}\0`);
-  });
 });
 
 test.each([

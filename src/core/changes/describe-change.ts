@@ -91,9 +91,9 @@ function replacementHunk(baseText: string, headText: string): Hunk {
   const baseLines = splitLines(baseText);
   const headLines = splitLines(headText);
   return {
-    baseStart: baseLines.length === 0 ? 0 : 1,
+    baseStart: 1,
     baseLines: baseLines.length,
-    headStart: headLines.length === 0 ? 0 : 1,
+    headStart: 1,
     headLines: headLines.length,
     lines: [...baseLines.map((line) => `-${line}`), ...headLines.map((line) => `+${line}`)],
   };

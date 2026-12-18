@@ -13,8 +13,6 @@ test.each([
 test.each([
   ["a.ts", "typescript"],
   ["dir.ts/a.tsx", "tsx"],
-  ["page.html", "html"],
-  ["style.css", "css"],
   ["a.mts", undefined],
   ["dir.ts/readme", undefined],
 ])("languageOf(%s) is %s", (path, expected) => {

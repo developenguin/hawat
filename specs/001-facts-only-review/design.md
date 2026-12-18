@@ -82,7 +82,7 @@ test/
 - Pair paths across snapshots: same path → changed when the object id or the mode differs; one side only → new or removed. A removed and a new file with identical id and mode → renamed (ADR 0009); several candidates pair by sorted path.
 - `notes` (sorted): `mode <old> → <new>` whenever the mode differs; `line endings or byte order mark only` when the bytes differ but the normalised text doesn't (then no hunks).
 - Binary on either side → kind `binary`; binary wins over lockfile (`bun.lockb`). Lockfile: basename in the spec's list, anywhere in the tree (R22).
-- Line diffs: jsdiff `structuredPatch` with 3 context lines; its `\ No newline at end of file` lines are dropped. A file needing more than 10,000 edits (a regenerated lockfile or bundle) isn't diffed: it shows as removed in full and added in full, with start 0 for an empty side (R25).
+- Line diffs: jsdiff `structuredPatch` with 3 context lines; its `\ No newline at end of file` lines are dropped. A file needing more than 10,000 edits (a regenerated lockfile or bundle) isn't diffed: it shows as removed in full and added in full, (R25).
 - No changed file at all: "nothing to review" (R24).
 
 ### Extract

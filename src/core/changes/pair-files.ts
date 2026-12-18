@@ -8,8 +8,8 @@ export type FilePair =
 
 const contentKey = (entry: SnapshotEntry) => `${entry.mode} ${entry.objectId}`;
 
-// Both lists are sorted by path; the result is sorted by head path, else base path. A removed and a new file with the same id and mode are a
-// rename (ADR 0009); when several qualify they pair in path order.
+// Both lists are sorted by path; the result by head path, else base path. A removed and a new
+// file with the same id and mode are a rename (ADR 0009); several candidates pair in path order.
 export function pairFiles(
   base: readonly SnapshotEntry[],
   head: readonly SnapshotEntry[],

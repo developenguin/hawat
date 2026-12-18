@@ -52,3 +52,10 @@ test("several candidates pair in path order, and the extra file stays new", () =
     ["new", undefined, "z"],
   ]);
 });
+
+test("the result is sorted by head path, else base path", () => {
+  expect(summary([entry("b", "1")], [entry("a", "2")])).toEqual([
+    ["new", undefined, "a"],
+    ["removed", "b", undefined],
+  ]);
+});
