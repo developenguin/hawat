@@ -32,7 +32,6 @@ Feature: Review output
     And running "hawat" again without changes produces an identical file
 
   # Source: 001-facts-only-review — Scenario: Different change, different fingerprint
-  @wip
   Scenario: Different change, different fingerprint
     Given reviews of "a..b" and "a..c" where b and c differ
     Then their fingerprints differ

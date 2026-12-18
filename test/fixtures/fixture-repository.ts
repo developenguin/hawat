@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -7,7 +7,9 @@ export type FixtureCommit = {
   branch?: string;
   // Where a new branch starts: a branch or commit, or null for a branch without history.
   from?: string | null;
-  files: Record<string, string | null>;
+  files: Record<string, string | Buffer | null>;
+  // Paths made executable (mode 100755) in this commit.
+  executable?: readonly string[];
 };
 
 // Without the GIT_ variables a surrounding git process (a hook, rebase -x) sets, fixture
@@ -75,6 +77,7 @@ export function buildFixtureRepository(commits: readonly FixtureCommit[]): strin
         writeFileSync(filePath, content);
       }
     }
+    for (const path of commit.executable ?? []) chmodSync(join(directory, path), 0o755);
     git(directory, "add", "--all");
     git(directory, "commit", "--quiet", "--allow-empty", "-m", `Commit ${index + 1}`);
   }

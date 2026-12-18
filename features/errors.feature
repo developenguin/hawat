@@ -67,7 +67,6 @@ Feature: Errors
     And the user's branches and remote-tracking branches are unchanged
 
   # Source: 001-facts-only-review — design: Changes — Scenario: Range with no differences
-  @wip
   Scenario: Range with no differences
     When the user runs "hawat a1b2c3d..a1b2c3d"
     Then Hawat stops with a message that there are no changes to review

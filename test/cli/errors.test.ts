@@ -88,7 +88,17 @@ describe("errors", () => {
     expect(await runCli(repository, "HEAD~1..HEAD")).toEqual({
       exitCode: 1,
       output: "",
-      error: `Reading 1 files at ${short("HEAD~1")} and 2 files at ${short("HEAD")} …\nWriting review files isn't available in this version of Hawat yet.\n`,
+      error: `Reading 1 files at ${short("HEAD~1")} and 2 files at ${short("HEAD")} …\nComparing 1 changed files …\nWriting review files isn't available in this version of Hawat yet.\n`,
+    });
+  });
+
+  test("Range with no differences", async () => {
+    const repository = buildFixtureRepository([{ files: { "a.ts": "a" } }]);
+    const sha = git(repository, "rev-parse", "--short=7", "HEAD").trim();
+    expect(await runCli(repository, `${sha}..${sha}`)).toEqual({
+      exitCode: 1,
+      output: "",
+      error: `Reading 1 files at ${sha} and 1 files at ${sha} …\nComparing 0 changed files …\nThere are no changes to review between ${sha} and ${sha}.\n`,
     });
   });
 });

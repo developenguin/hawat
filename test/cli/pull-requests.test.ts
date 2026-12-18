@@ -81,6 +81,7 @@ describe("PR targets", () => {
         "Resolving PR #42 …",
         "Fetching PR #42 from origin …",
         `Reading 1 files at ${base.slice(0, 7)} and 2 files at ${head.slice(0, 7)} …`,
+        "Comparing 1 changed files …",
         "Writing review files isn't available in this version of Hawat yet.\n",
       ].join("\n"),
     );
