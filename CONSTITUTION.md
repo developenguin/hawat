@@ -2,7 +2,7 @@
 
 Non-negotiables. Each is checkable pass/fail.
 
-1. **Deterministic core.** The same inputs (base and head SHAs, Hawat version, repo config) produce a byte-identical change model on any machine. A test runs extraction twice and on golden fixtures.
+1. **Deterministic core.** The same inputs (base and head SHAs or, for local work, file contents; PR metadata for PR targets; the Hawat build; repo config) produce a byte-identical change model on any machine. A test runs extraction twice and on golden fixtures.
 2. **No environment in output.** Core output contains no timestamps, absolute paths, usernames, hostnames or locale-dependent values.
 3. **AI never hides code.** Which code is shown, folded or omitted is decided by deterministic rules only. No AI output feeds those rules.
 4. **Grounded AI.** Every AI claim cites at least one fact ID present in the change model. The validator rejects output that does not.
@@ -15,3 +15,4 @@ Non-negotiables. Each is checkable pass/fail.
 11. **Local-first.** Hawat makes no network calls other than git remote operations, `gh` calls for a PR the user named, and the configured AI provider. No telemetry.
 12. **Self-contained viewer.** The generated HTML loads no external resources and works offline.
 13. **Pinned.** Dependencies are pinned to exact versions with a committed lockfile. Parser grammars are pinned and shipped with Hawat.
+14. **Colour-blind safe.** Colour is never the only carrier of meaning: every status also has a symbol, text label or line style. Text meets WCAG 2.2 contrast of 4.5:1 and non-text markers 3:1, in light and dark mode. The status colours for breaking, new and changed stay distinguishable without any colour vision (lightness differs by at least 20 L* between each pair) and under simulated protanopia, deuteranopia and tritanopia. Neutral statuses (removed, renamed, unchanged) share one faint grey, at least 20 L* from those colours and allowed below 3:1, because their symbol and label, drawn in the text colour, carry the meaning.
