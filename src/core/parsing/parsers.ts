@@ -68,23 +68,30 @@ async function load(): Promise<Parsers> {
     ...new Set([...ready.values()].flatMap(({ highlights }) => highlights.captureNames)),
   ].toSorted(compareUtf8);
   const captureIndex = new Map(captures.map((name, position) => [name, position]));
+  const analyseUncached = (language: string, text: string): Analysis | undefined => {
+    const grammar = ready.get(language);
+    if (grammar === undefined) return undefined;
+    const tree = grammar.parser.parse(text);
+    if (tree === null) return undefined;
+    try {
+      if (tree.rootNode.hasError) return undefined;
+      const highlights = highlightsOf(grammar.highlights, tree.rootNode, text.length).flatMap(
+        (found) => [found.start, found.end, captureIndex.get(found.capture) ?? 0],
+      );
+      return { highlights, entities: extractEntities(tree.rootNode, text) };
+    } finally {
+      tree.delete();
+    }
+  };
+  // Equal text parses once per run: unchanged sides and renamed files hit this.
+  const cache = new Map<string, Analysis | undefined>();
   return {
     captures,
     hasGrammar: (language) => ready.has(language),
     analyse(language, text) {
-      const grammar = ready.get(language);
-      if (grammar === undefined) return undefined;
-      const tree = grammar.parser.parse(text);
-      if (tree === null) return undefined;
-      try {
-        if (tree.rootNode.hasError) return undefined;
-        const highlights = highlightsOf(grammar.highlights, tree.rootNode, text.length).flatMap(
-          (found) => [found.start, found.end, captureIndex.get(found.capture) ?? 0],
-        );
-        return { highlights, entities: extractEntities(tree.rootNode, text) };
-      } finally {
-        tree.delete();
-      }
+      const key = `${language}\0${text}`;
+      if (!cache.has(key)) cache.set(key, analyseUncached(language, text));
+      return cache.get(key);
     },
   };
 }

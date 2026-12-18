@@ -67,3 +67,8 @@ test("only the parsed languages have a grammar", () => {
   expect(parsers.hasGrammar("html")).toBe(false);
   expect(parsers.hasGrammar("css")).toBe(false);
 });
+
+test("equal text is analysed once", () => {
+  const source = "export const a = 1;\n";
+  expect(parsers.analyse("typescript", source)).toBe(parsers.analyse("typescript", source));
+});

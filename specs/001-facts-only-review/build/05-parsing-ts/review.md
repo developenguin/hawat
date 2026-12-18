@@ -12,3 +12,17 @@
 | R6: the log said captures are in `buildHash` | Fixed: the lockfile pins the grammars and the fingerprint covers the table |
 
 Review focus: [src/core/parsing/parsers.ts](../../../../src/core/parsing/parsers.ts) (capture precedence), the new dependencies and `allowBuilds: false`, the regenerated golden file.
+
+## Round 2 (whole chunk: parser, highlights, parse errors, entities)
+
+| Finding | Result |
+|---|---|
+| R1: `export declare …` produced no entity | Fixed: ambient declarations are unwrapped inside `export`; test |
+| R2: an overloaded component split into `function:Foo` and `component:Foo` | Fixed: function entities named like a component are that component; test |
+| R3: parse cache per blob id missing (design) | Fixed: parses are cached by language and text for the run; design.md restored; test |
+| R4: `(() => 1)`, `as` and `satisfies` initializers were variables | Fixed; test |
+| R5: stale "05b" wording | Fixed |
+
+Plan table cell broken by the split (validator): fixed.
+
+Review focus: [src/core/parsing/extract-entities.ts](../../../../src/core/parsing/extract-entities.ts), capture precedence in parsers.ts, new dependencies, regenerated golden file.

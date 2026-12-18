@@ -34,21 +34,28 @@ const declarationKinds: Record<string, EntityKind> = {
 // become one entity spanning from the first start line to the last end line.
 export function extractEntities(root: Node, text: string): ExtractedEntity[] {
   const merged = new Map<string, ExtractedEntity>();
-  for (const statement of root.namedChildren) {
-    for (const entity of entitiesOf(statement, text)) {
-      const key = `${entity.kind}\0${entity.name}`;
-      const earlier = merged.get(key);
-      merged.set(
-        key,
-        earlier === undefined
-          ? entity
-          : {
-              ...earlier,
-              endLine: Math.max(earlier.endLine, entity.endLine),
-              text: `${earlier.text}\n${entity.text}`,
-            },
-      );
-    }
+  const found = root.namedChildren.flatMap((statement) => entitiesOf(statement, text));
+  // Overload signatures carry no JSX; they belong to the component their implementation is.
+  const componentNames = new Set(
+    found.filter((entity) => entity.kind === "component").map((entity) => entity.name),
+  );
+  for (const parsed of found) {
+    const entity =
+      parsed.kind === "function" && componentNames.has(parsed.name)
+        ? { ...parsed, kind: "component" as const }
+        : parsed;
+    const key = `${entity.kind}\0${entity.name}`;
+    const earlier = merged.get(key);
+    merged.set(
+      key,
+      earlier === undefined
+        ? entity
+        : {
+            ...earlier,
+            endLine: Math.max(earlier.endLine, entity.endLine),
+            text: `${earlier.text}\n${entity.text}`,
+          },
+    );
   }
   return [...merged.values()];
 }
@@ -72,9 +79,9 @@ function entitiesOf(statement: Node, text: string): ExtractedEntity[] {
         ? []
         : [make("default-export", "default", statement)];
     }
-  } else if (statement.type === "ambient_declaration") {
-    declaration = statement.namedChildren[0] ?? null;
   }
+  if (declaration?.type === "ambient_declaration")
+    declaration = declaration.namedChildren[0] ?? null;
   if (declaration === null) return [];
 
   const declaredKind = declarationKinds[declaration.type];
@@ -113,12 +120,16 @@ function valueKind(name: string, target: Node, value: Node | null): EntityKind {
   if (value === null || target.type !== "identifier") return "variable";
   const inner = unwrap(value);
   if (functionTypes.has(inner.type)) return isComponent(name, inner) ? "component" : "function";
-  if (inner === value && classExpressionTypes.has(inner.type)) return "class";
+  if (classExpressionTypes.has(inner.type)) return "class";
   return "variable";
 }
 
 // `memo(…)` and `forwardRef(…)` around a function, also nested, count as that function.
 function unwrap(node: Node): Node {
+  if (["parenthesized_expression", "as_expression", "satisfies_expression"].includes(node.type)) {
+    const inner = node.namedChildren[0];
+    return inner === undefined ? node : unwrap(inner);
+  }
   if (node.type !== "call_expression") return node;
   const callee = node.childForFieldName("function");
   const calleeName =

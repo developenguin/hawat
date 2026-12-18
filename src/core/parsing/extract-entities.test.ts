@@ -20,6 +20,21 @@ test.each([
     ["function:f", "class:C", "variable:x"],
   ],
   [
+    "exported ambient declarations",
+    "export declare function g(): void;\nexport declare const x: number;\ndeclare const y: number;\n",
+    ["function:g", "variable:x", "variable:y"],
+  ],
+  [
+    "an overloaded component is one component",
+    "export function Foo(a: string): JSX.Element;\nexport function Foo(a: any) { return <i />; }\n",
+    ["component:Foo"],
+  ],
+  [
+    "parenthesised and asserted initializers still follow their value",
+    "const a = (() => 1);\nconst b = (() => 2) as Fn;\nconst c = (class {}) satisfies K;\n",
+    ["function:a", "function:b", "class:c"],
+  ],
+  [
     "abstract classes and ambient functions",
     "abstract class A {}\ndeclare function g(): void;\n",
     ["class:A", "function:g"],
