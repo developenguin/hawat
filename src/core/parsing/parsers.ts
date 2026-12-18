@@ -87,17 +87,30 @@ async function load(): Promise<Parsers> {
   };
 }
 
-// Captures are taken in query-match order; one overlapping an already kept range is dropped.
 type Highlight = { start: number; end: number; capture: string };
 
+// The queries list generic patterns before specific ones (`(identifier) @variable` first), so for
+// the same range the last pattern wins; a capture overlapping an already kept range is dropped.
 function highlightsOf(query: Query, root: Parameters<Query["captures"]>[0], length: number) {
+  const byRange = new Map<string, Highlight>();
+  for (const { name, node } of query.captures(root)) {
+    if (node.endIndex > node.startIndex) {
+      byRange.set(`${node.startIndex}:${node.endIndex}`, {
+        start: node.startIndex,
+        end: node.endIndex,
+        capture: name,
+      });
+    }
+  }
   const covered = new Uint8Array(length);
   const kept: Highlight[] = [];
-  for (const { name, node } of query.captures(root)) {
-    const [start, end] = [node.startIndex, node.endIndex];
-    if (end <= start || covered.subarray(start, end).some(Boolean)) continue;
-    covered.fill(1, start, end);
-    kept.push({ start, end, capture: name });
+  const candidates = [...byRange.values()].toSorted(
+    (first, second) => first.start - second.start || second.end - first.end,
+  );
+  for (const found of candidates) {
+    if (covered.subarray(found.start, found.end).some(Boolean)) continue;
+    covered.fill(1, found.start, found.end);
+    kept.push(found);
   }
-  return kept.toSorted((first, second) => first.start - second.start);
+  return kept;
 }

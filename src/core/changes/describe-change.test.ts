@@ -152,6 +152,8 @@ test("a parseable supported file carries highlight triples for both sides", () =
   expect(change).not.toHaveProperty("parseError");
   expect(change.base?.highlights.length ?? 0).toBeGreaterThan(0);
   expect((change.base?.highlights.length ?? 0) % 3).toBe(0);
+  expect(change.head?.highlights.length ?? 0).toBeGreaterThan(0);
+  expect((change.head?.highlights.length ?? 0) % 3).toBe(0);
 });
 
 test("a file without a grammar yet is supported and unhighlighted", () => {

@@ -34,6 +34,13 @@ test("highlights are sorted by start and never overlap", () => {
   });
 });
 
+test("a specific pattern beats the generic identifier capture for the same range", () => {
+  const found = highlighted("javascript", "function foo() {}\nfoo(1);\nnew Foo();\n") ?? [];
+  expect(found).toContain("foo:function");
+  expect(found).toContain("Foo:constructor");
+  expect(found).not.toContain("foo:variable");
+});
+
 test("offsets count UTF-16 code units", () => {
   expect(highlighted("javascript", 'const s = "😀"; const n = 1;')).toContain("1:number");
 });

@@ -109,7 +109,7 @@ Entity rules:
 - An entity is changed when its source text, with line endings normalised, differs. Comment edits count.
 - CSS rule names collapse whitespace runs in selectors and at-rule preludes to one space.
 
-Highlighting: queries are composed per grammar from the pinned packages: `javascript` = javascript `highlights.scm` + `highlights-jsx.scm`; `typescript` = javascript `highlights.scm` + typescript `highlights.scm`; `tsx` = those plus `highlights-jsx.scm`; `html` and `css` = their own `highlights.scm`. Captures are taken in query-match order; a capture overlapping an already kept range is dropped. Output: `[start, end, capture]` sorted by start, UTF-16 offsets into the normalised text.
+Highlighting: queries are composed per grammar from the pinned packages: `javascript` = javascript `highlights.scm` + `highlights-jsx.scm`; `typescript` = javascript `highlights.scm` + typescript `highlights.scm`; `tsx` = those plus `highlights-jsx.scm`; `html` and `css` = their own `highlights.scm`. The queries list generic patterns before specific ones, so for the same range the last matching pattern wins; then, in document order, a capture overlapping an already kept range is dropped. Output: `[start, end, capture]` sorted by start, UTF-16 offsets into the normalised text.
 
 ### Graph
 
