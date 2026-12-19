@@ -46,4 +46,16 @@ test("HTML imports are script src and link href values; CSS imports are @import 
 
 test("a syntax error in HTML or CSS gives undefined", () => {
   expect(parsers.analyse("css", ".a { color: ")).toBeUndefined();
+  expect(parsers.analyse("html", "<p>a < b</p>")).toBeUndefined();
+});
+
+test("nested CSS rules carry their parent selector, so equal inner selectors stay apart", () => {
+  expect(
+    entities("css", ".card { &:hover { color: red } }\n.b { &:hover { color: red } }"),
+  ).toEqual([
+    ["rule", ".card"],
+    ["rule", ".card &:hover"],
+    ["rule", ".b"],
+    ["rule", ".b &:hover"],
+  ]);
 });

@@ -1,7 +1,7 @@
 import type { Node } from "web-tree-sitter";
-import { contractOf } from "./contract-parts.ts";
+import { contractOf, rememberContract } from "./contract-parts.ts";
 import type { ExtractedContract } from "./extract-contracts.ts";
-import type { ExtractedEntity } from "./extract-entities.ts";
+import { type ExtractedEntity, rememberEntity } from "./extract-entities.ts";
 
 const fieldTags = new Set(["input", "select", "textarea"]);
 
@@ -13,16 +13,7 @@ export function analyseHtml(root: Node): {
 } {
   const entities = new Map<string, ExtractedEntity>();
   const contracts = new Map<string, ExtractedContract>();
-  const remember = (contract: ExtractedContract) => {
-    const key = `${contract.kind}\0${contract.name}`;
-    const earlier = contracts.get(key);
-    contracts.set(
-      key,
-      earlier === undefined
-        ? contract
-        : { ...earlier, endLine: Math.max(earlier.endLine, contract.endLine) },
-    );
-  };
+  const remember = (contract: ExtractedContract) => rememberContract(contracts, contract);
   for (const element of root.descendantsOfType(["element", "script_element", "style_element"])) {
     const tag = startTag(element);
     if (tag === undefined) continue;
@@ -36,17 +27,7 @@ export function analyseHtml(root: Node): {
         endLine: element.endPosition.row + 1,
         text: element.text,
       };
-      const earlier = entities.get(name);
-      entities.set(
-        name,
-        earlier === undefined
-          ? next
-          : {
-              ...earlier,
-              endLine: Math.max(earlier.endLine, next.endLine),
-              text: `${earlier.text}\n${next.text}`,
-            },
-      );
+      rememberEntity(entities, next);
       remember(contractOf("html-id", name, name, element));
     }
     const field = attribute(tag, "name");

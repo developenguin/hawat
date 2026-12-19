@@ -124,3 +124,18 @@ export function contractOf(
     ...extra,
   };
 }
+
+// Contracts of one kind and name merge, the range spanning first start to last end.
+export function rememberContract(
+  into: Map<string, ExtractedContract>,
+  contract: ExtractedContract,
+) {
+  const key = `${contract.kind}\0${contract.name}`;
+  const earlier = into.get(key);
+  into.set(
+    key,
+    earlier === undefined
+      ? contract
+      : { ...earlier, endLine: Math.max(earlier.endLine, contract.endLine) },
+  );
+}

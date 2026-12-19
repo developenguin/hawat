@@ -1,7 +1,7 @@
 import type { Node } from "web-tree-sitter";
-import { contractOf } from "./contract-parts.ts";
+import { contractOf, rememberContract } from "./contract-parts.ts";
 import type { ExtractedContract } from "./extract-contracts.ts";
-import type { ExtractedEntity } from "./extract-entities.ts";
+import { type ExtractedEntity, rememberEntity } from "./extract-entities.ts";
 
 const collapse = (text: string) => text.replaceAll(/\s+/g, " ").trim();
 
@@ -14,16 +14,7 @@ export function analyseCss(root: Node): {
 } {
   const entities = new Map<string, ExtractedEntity>();
   const contracts = new Map<string, ExtractedContract>();
-  const remember = (contract: ExtractedContract) => {
-    const key = `${contract.kind}\0${contract.name}`;
-    const earlier = contracts.get(key);
-    contracts.set(
-      key,
-      earlier === undefined
-        ? contract
-        : { ...earlier, endLine: Math.max(earlier.endLine, contract.endLine) },
-    );
-  };
+  const remember = (contract: ExtractedContract) => rememberContract(contracts, contract);
   const entity = (kind: "rule" | "keyframes", name: string, node: Node) => {
     const next: ExtractedEntity = {
       kind,
@@ -32,18 +23,7 @@ export function analyseCss(root: Node): {
       endLine: node.endPosition.row + 1,
       text: node.text,
     };
-    const key = `${kind}\0${name}`;
-    const earlier = entities.get(key);
-    entities.set(
-      key,
-      earlier === undefined
-        ? next
-        : {
-            ...earlier,
-            endLine: Math.max(earlier.endLine, next.endLine),
-            text: `${earlier.text}\n${next.text}`,
-          },
-    );
+    rememberEntity(entities, next);
   };
   const visit = (nodes: readonly Node[], prefix: string) => {
     for (const node of nodes) {
@@ -75,11 +55,10 @@ export function analyseCss(root: Node): {
           }
         }
         const nested = node.namedChildren.find((child) => child.type === "block");
-        if (nested !== undefined)
-          visit(
-            nested.namedChildren.filter((child) => child.type !== "declaration"),
-            prefix,
-          );
+        if (nested !== undefined) {
+          const inner = nested.namedChildren.filter((child) => child.type !== "declaration");
+          visit(inner, collapse(`${prefix} ${selectors.text}`));
+        }
       } else {
         const block = node.namedChildren.find((child) => child.type === "block");
         if (block === undefined || node.type === "import_statement") continue;

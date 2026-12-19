@@ -9,6 +9,22 @@ export type ExtractedEntity = {
   text: string;
 };
 
+// Entities of one kind and name merge, spanning first start to last end.
+export function rememberEntity(into: Map<string, ExtractedEntity>, entity: ExtractedEntity) {
+  const key = `${entity.kind}\0${entity.name}`;
+  const earlier = into.get(key);
+  into.set(
+    key,
+    earlier === undefined
+      ? entity
+      : {
+          ...earlier,
+          endLine: Math.max(earlier.endLine, entity.endLine),
+          text: `${earlier.text}\n${entity.text}`,
+        },
+  );
+}
+
 const jsxTypes = ["jsx_element", "jsx_self_closing_element", "jsx_fragment"];
 const functionTypes = new Set([
   "arrow_function",
