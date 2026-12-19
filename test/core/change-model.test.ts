@@ -229,6 +229,28 @@ describe("change model", () => {
       ]);
     });
 
+    test("HTML and CSS files reference scripts, styles and imported styles", async () => {
+      const directory = buildFixtureRepository([
+        {
+          files: {
+            "web/index.html":
+              '<link href="app.css" rel="stylesheet"><script src="/main.ts"></script><script src="https://cdn.example/x.js"></script>\n',
+            "web/app.css": '@import "base.css";\n.a { color: red }\n',
+            "web/base.css": ".b { color: red }\n",
+            "web/main.ts": "export const m = 1;\n",
+          },
+        },
+        {
+          branch: "feature",
+          files: { "web/app.css": '@import "base.css";\n.a { color: blue }\n' },
+        },
+      ]);
+      expect(edges(await modelOf(directory, "master..feature")).head).toEqual([
+        "web/app.css > web/base.css",
+        "web/index.html > web/app.css",
+      ]);
+    });
+
     test("an unparseable file has no outgoing edges but keeps incoming ones", async () => {
       const directory = buildFixtureRepository([
         {

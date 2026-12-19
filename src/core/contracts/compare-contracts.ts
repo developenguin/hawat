@@ -87,6 +87,8 @@ const entityKinds: Partial<Record<string, EntityKind[]>> = {
   type: ["type"],
   interface: ["interface"],
   enum: ["enum"],
+  "html-id": ["element"],
+  "css-keyframes": ["keyframes"],
 };
 
 function entityOf(

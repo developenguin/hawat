@@ -1,0 +1,49 @@
+import { expect, test } from "vitest";
+import { loadParsers } from "./parsers.ts";
+
+const parsers = await loadParsers();
+const entities = (language: "html" | "css", text: string) =>
+  parsers.analyse(language, text)?.entities.map(({ kind, name }) => [kind, name]);
+
+test("HTML elements with an id are entities named #id; duplicates merge", () => {
+  const analysis = parsers.analyse("html", '<div id="a"><p id="b"></p></div>\n<p id="b"></p>');
+  expect(
+    analysis?.entities.map(({ name, startLine, endLine }) => [name, startLine, endLine]),
+  ).toEqual([
+    ["#a", 1, 1],
+    ["#b", 1, 2],
+  ]);
+});
+
+test("CSS rules are named by selector text, prefixed by their at-rules, whitespace collapsed", () => {
+  expect(
+    entities(
+      "css",
+      "@media (min-width:  1px)  {\n  .a,\n  .b { color: red }\n}\n.a {}\n@keyframes spin { from { opacity: 0 } }",
+    ),
+  ).toEqual([
+    ["rule", "@media (min-width: 1px) .a, .b"],
+    ["rule", ".a"],
+    ["keyframes", "spin"],
+  ]);
+});
+
+test("repeated selectors in one at-rule context become one entity", () => {
+  expect(entities("css", ".a { color: red }\n.a { margin: 0 }")).toEqual([["rule", ".a"]]);
+});
+
+test("HTML imports are script src and link href values; CSS imports are @import targets", () => {
+  expect(
+    parsers.imports(
+      "html",
+      '<link href="a.css" rel="stylesheet"><script src="./b.js"></script><script>1</script><script src="./b.js"></script>',
+    ),
+  ).toEqual(["a.css", "./b.js"]);
+  expect(
+    parsers.imports("css", '@import "a.css";\n@import url(b.css);\n@import url("c.css");'),
+  ).toEqual(["a.css", "b.css", "c.css"]);
+});
+
+test("a syntax error in HTML or CSS gives undefined", () => {
+  expect(parsers.analyse("css", ".a { color: ")).toBeUndefined();
+});

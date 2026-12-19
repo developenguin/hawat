@@ -41,5 +41,6 @@ test("a syntax error gives undefined", () => {
 });
 
 test("languages without a grammar give undefined", () => {
-  expect(parsers.imports("css", '@import "a.css";')).toBeUndefined();
+  const unknown: string = "markdown";
+  expect(parsers.hasGrammar(unknown)).toBe(false);
 });
