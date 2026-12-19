@@ -18,8 +18,7 @@ body {
 #root {
   display: contents;
 }
-code,
-.fingerprint code {
+code {
   font-family: "JetBrains Mono", ui-monospace, monospace;
 }
 button {

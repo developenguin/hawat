@@ -1,8 +1,8 @@
-import type { ChangeModel, Revision, Target } from "../core/model/change-model.ts";
+import type { ChangeModel, Target } from "../core/model/change-model.ts";
 
 const shortSha = (sha: string) => sha.slice(0, 7);
 
-function RevisionLabel({ revision }: { revision: Revision | Target["head"] }) {
+function RevisionLabel({ revision }: { revision: Target["head"] }) {
   const sha = "sha" in revision ? revision.sha : undefined;
   return (
     <span className="revision" title={sha}>
@@ -34,7 +34,9 @@ export function Header({ model, legendOpen, onToggleLegend }: HeaderProps) {
         </h1>
         <span className="revisions">
           <RevisionLabel revision={target.base} />
-          <span aria-label="to">→</span>
+          <span role="img" aria-label="to">
+            →
+          </span>
           <RevisionLabel revision={target.head} />
         </span>
         {target.local ? <span className="badge">◐ Local · uncommitted work</span> : null}

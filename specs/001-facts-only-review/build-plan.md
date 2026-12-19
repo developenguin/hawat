@@ -44,6 +44,6 @@ Resolution-level scenarios are proven first by unit or integration tests in thei
 - **14**: adds `@dagrejs/dagre`. Layout input sorted by path so positions are deterministic. Acceptance includes the visual check.
 - **15**: acceptance includes the visual check of folder collapse and merged edges.
 - **16**: acceptance includes the visual check of the diff layout and tints.
-- **17**: one Playwright test for the tab order in interface-viewer.md.
+- **17**: one Playwright test for the tab order in interface-viewer.md. Also dragging pane borders to resize panes (interface-viewer.md; chunk 12 applies the minimum widths and the stacking only), and a stricter offline test: wait for the network to go idle and assert that no file other than the review itself was requested.
 - **18**: `SKILL.md` per interface-claude-code.md. Unit tests: `plugin.json` version equals `package.json` version; allowed tool and command mapping present. Verify the skill's invocation name in Claude Code and record it in interface-claude-code.md and README.
 - **19**: `pnpm test:perf` is a separate script, not in `checks.full`. It generates the fixture described in design Testing, asserts ≤ 30 s and a review file ≤ 5 MB.

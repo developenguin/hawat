@@ -47,6 +47,20 @@ test("Short SHAs and branch names", async ({ page }) => {
   );
 });
 
+const legendTexts: [string, string][] = [
+  ["Breaking", "A contract other code may depend on was removed or changed incompatibly."],
+  ["New", "Added in this change."],
+  ["Changed", "Exists on both sides and differs."],
+  ["Removed", "Deleted in this change."],
+  ["Renamed", "Moved or renamed with identical content."],
+  ["Unchanged", "Not changed, shown because it imports or is imported by a changed file."],
+  [
+    "Local · uncommitted work",
+    "Includes uncommitted work. Others can't reproduce this review from commit SHAs.",
+  ],
+  ["Fingerprint", "Reviews with the same fingerprint have identical content."],
+];
+
 test("Markers explained", async ({ page }) => {
   await page.goto(reviewUrl("range"));
   await expect(page.getByRole("region", { name: "Legend" })).toHaveCount(0);
@@ -54,20 +68,15 @@ test("Markers explained", async ({ page }) => {
   await button.click();
   const legend = page.getByRole("region", { name: "Legend" });
   await Promise.all(
-    [
-      "Breaking",
-      "New",
-      "Changed",
-      "Removed",
-      "Renamed",
-      "Unchanged",
-      "Local · uncommitted work",
-    ].map((label) => expect(legend.getByText(label, { exact: true })).toBeVisible()),
+    legendTexts.map(async ([label, meaning]) => {
+      const row = legend.locator(".legend-row", {
+        has: page.getByText(label, { exact: true }),
+      });
+      await expect(row).toHaveText(
+        new RegExp(`${label}.*${meaning.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")}`),
+      );
+    }),
   );
-  await expect(legend.getByText("Added in this change.")).toBeVisible();
-  await expect(
-    legend.getByText("Reviews with the same fingerprint have identical content."),
-  ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(legend).toHaveCount(0);
   await expect(button).toHaveAttribute("aria-expanded", "false");

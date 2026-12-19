@@ -1,6 +1,7 @@
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { chromium, firefox } from "@playwright/test";
 import { buildViewer } from "../../scripts/prepare-viewer.ts";
 import { type CommandRunner, runCommand } from "../../src/core/git/command-runner.ts";
 import { embeddedModel, runCliWith } from "../cli/run-cli.ts";
@@ -35,6 +36,11 @@ function fakeGh(base: string, head: string): CommandRunner {
 
 // The viewer is built first, so no test meets a stale bundle; the reviews come from the CLI.
 export default async function setup() {
+  for (const browser of [chromium, firefox]) {
+    if (!existsSync(browser.executablePath())) {
+      throw new Error("Playwright's browsers aren't installed. Run pnpm test:setup.");
+    }
+  }
   await buildViewer();
   const output = mkdtempSync(join(tmpdir(), "hawat-viewer-"));
   const repository = buildFixtureRepository([
@@ -74,7 +80,6 @@ export default async function setup() {
   };
   writeFileSync(join(output, "manifest.json"), JSON.stringify(manifest));
   process.env["HAWAT_VIEWER_REVIEWS"] = output;
-  mkdirSync(output, { recursive: true });
 
   return () => {
     removeTemporaryDirectories();
