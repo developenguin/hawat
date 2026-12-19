@@ -15,7 +15,6 @@ Feature: Code drill-down
     Then its full content at head is shown
 
   # Source: 001-facts-only-review — Scenario: Lockfile not inlined
-  @wip
   Scenario: Lockfile not inlined
     Given a change that adds 812 and removes 40 lines in "pnpm-lock.yaml"
     Then "pnpm-lock.yaml" is listed as changed with "+812 −40"

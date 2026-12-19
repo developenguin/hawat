@@ -31,4 +31,12 @@ export const markers: readonly Marker[] = [
   },
 ];
 
+const byId = new Map(markers.map((entry) => [entry.id, entry]));
+
+export function marker(id: string): Marker {
+  const found = byId.get(id);
+  if (found === undefined) throw new Error(`No marker ${id}`);
+  return found;
+}
+
 export const fingerprintMeaning = "Reviews with the same fingerprint have identical content.";

@@ -12,7 +12,7 @@ import {
 } from "../fixtures/fixture-repository.ts";
 
 export type ReviewFixture = { path: string; base: string; head: string; fingerprint: string };
-export type Manifest = Record<"pr" | "range" | "local", ReviewFixture>;
+export type Manifest = Record<"pr" | "range" | "local" | "rich" | "bodyOnly", ReviewFixture>;
 
 const pullRequestTitle = "Move cart pricing to currency-aware API";
 
@@ -77,6 +77,8 @@ export default async function setup() {
     pr: await keep("pr", repository, "42"),
     range: await keep("range", repository, "master..feature"),
     local: await keep("local", localRepository()),
+    rich: await keep("rich", richRepository(), "master..feature"),
+    bodyOnly: await keep("bodyOnly", bodyOnlyRepository(), "master..feature"),
   };
   writeFileSync(join(output, "manifest.json"), JSON.stringify(manifest));
   process.env["HAWAT_VIEWER_REVIEWS"] = output;
@@ -96,4 +98,47 @@ function localRepository() {
     "export const price = (n: number) => n * 2;\n",
   );
   return directory;
+}
+
+const lines = (prefix: string, count: number) =>
+  Array.from({ length: count }, (_, index) => `${prefix}${index}\n`).join("");
+
+// One change of every kind the lists show: breaking and added contracts, a lockfile, a binary
+// file, a syntax error, a removed and a new file.
+function richRepository() {
+  return buildFixtureRepository([
+    {
+      files: {
+        "src/cart/pricing.ts":
+          "export function formatPrice(n: number): string {\n  return String(n);\n}\n",
+        "src/cart/CartRow.tsx":
+          "export function CartRow({ id }: { id: string }) {\n  return <li>{id}</li>;\n}\n",
+        "src/legacy.ts": "export const legacy = 1;\n",
+        "pnpm-lock.yaml": lines("base-", 40),
+        "logo.png": Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2]),
+        "src/broken.ts": "export const ok = 1;\n",
+      },
+    },
+    {
+      branch: "feature",
+      files: {
+        "src/cart/pricing.ts":
+          "export function formatCurrency(n: number, currency: string): string {\n  return currency + n;\n}\n",
+        "src/cart/CartRow.tsx":
+          "export function CartRow({ id, currency }: { id: string; currency: string }) {\n  return <li>{id}{currency}</li>;\n}\n",
+        "src/legacy.ts": null,
+        "pnpm-lock.yaml": lines("head-", 812),
+        "logo.png": Buffer.from([0x89, 0x50, 0x4e, 0x47, 9, 9, 9]),
+        "src/broken.ts": "export const ok = ;\n",
+        "src/new/added.ts": "export const added = 1;\n",
+      },
+    },
+  ]);
+}
+
+function bodyOnlyRepository() {
+  return buildFixtureRepository([
+    { files: { "src/a.ts": "export function a(): number {\n  return 1;\n}\n" } },
+    { branch: "feature", files: { "src/a.ts": "export function a(): number {\n  return 2;\n}\n" } },
+  ]);
 }
