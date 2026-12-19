@@ -17,18 +17,19 @@ export async function openInBrowser(
   if (reason !== undefined) {
     return `Not opening a browser here (${reason}). Open the file above.`;
   }
-  const [command, ...args] =
-    environment.platform === "darwin"
-      ? ["open", path]
-      : environment.platform === "win32"
-        ? ["cmd", "/c", "start", "", path]
-        : ["xdg-open", path];
-  const opener = command ?? "open";
+  const [opener, args] = openerFor(environment.platform, path);
   const problem = await environment.launch(opener, args);
   return problem === undefined
     ? undefined
     : `Couldn't open a browser (${opener} ${problem}). Open the file above.`;
 }
+
+const openerFor = (platform: NodeJS.Platform, path: string): [string, string[]] =>
+  platform === "darwin"
+    ? ["open", [path]]
+    : platform === "win32"
+      ? ["cmd", ["/c", "start", "", path]]
+      : ["xdg-open", [path]];
 
 async function skipReason(environment: OpenEnvironment): Promise<string | undefined> {
   const { environmentVariables: variables } = environment;

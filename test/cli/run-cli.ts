@@ -13,6 +13,8 @@ export type CliOptions = {
   environmentVariables?: Record<string, string | undefined>;
   platform?: NodeJS.Platform;
   launch?: Launch;
+  // Whether /.dockerenv exists: tests never depend on the machine they run on.
+  container?: boolean;
   hawatRoot?: string;
 };
 
@@ -49,7 +51,13 @@ export async function runCliWithOptions(
         throw new Error("The test did not expect a browser to be opened");
       }),
     runCommand: options.runner ?? runCommand,
-    fileSystem: nodeFileSystem,
+    fileSystem: {
+      ...nodeFileSystem,
+      kindOf: (path) =>
+        path === "/.dockerenv"
+          ? Promise.resolve({ kind: options.container ? "file" : "missing", executable: false })
+          : nodeFileSystem.kindOf(path),
+    },
     writeOutput: (text) => {
       output += text;
     },
