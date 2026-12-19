@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { allFolderPaths, buildFolders, descendantPaths } from "./map-folders.ts";
-import { type Box, headerHeight, layoutMap, rowHeight } from "./map-layout.ts";
+import { type Box, folderHeader, headerHeight, layoutMap, rowHeight } from "./map-layout.ts";
 import { buildMap, displayName, type MapNode, type MapState, visibleIn } from "./map-model.ts";
 import { marker } from "./statuses.ts";
 import { usePanZoom } from "./use-pan-zoom.ts";
@@ -107,8 +107,11 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
     });
   const activate = (path: string) => ({
     onClick: () => toggle(path),
-    onKeyDown: (event: { key: string }) => {
-      if (event.key === "Enter" || event.key === " ") toggle(path);
+    onKeyDown: (event: { key: string; preventDefault: () => void }) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        toggle(path);
+      }
     },
   });
   return (
@@ -167,7 +170,7 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
                 aria-label={`${folder.name}, ${folder.changed} changed files`}
                 {...activate(folder.path)}
               >
-                <rect width={folder.box.width} height={20} fill="transparent" />
+                <rect width={folder.box.width} height={folderHeader} fill="transparent" />
                 <text x={8} y={14}>
                   ▾ {folder.name} · {folder.changed}
                 </text>
@@ -204,13 +207,13 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
                 role="button"
                 tabIndex={0}
                 aria-expanded="false"
-                aria-label={`${folder.name}, ${folder.changed} changed files`}
+                aria-label={`${folder.name}, ${folder.changed.length} changed files`}
                 {...activate(path)}
               >
-                <title>{path}</title>
+                <title>{[path, ...folder.changed].join("\n")}</title>
                 <rect width={box.width} height={box.height} rx={4} />
                 <text x={8} y={20} className="map-name">
-                  ▸ {folder.name} · {folder.changed}
+                  ▸ {folder.name} · {folder.changed.length}
                 </text>
               </g>
             );

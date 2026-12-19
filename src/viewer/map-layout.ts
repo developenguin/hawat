@@ -4,10 +4,11 @@ import { displayName, type MapData, type MapNode } from "./map-model.ts";
 
 export type Box = { x: number; y: number; width: number; height: number };
 export type FolderBox = { path: string; name: string; box: Box; changed: number };
+export type CollapsedFolder = { name: string; changed: string[] };
 export type Layout = {
   boxes: Map<string, Box>;
   // Collapsed folders by path, with the number of changed files inside.
-  collapsed: Map<string, { name: string; changed: number }>;
+  collapsed: Map<string, CollapsedFolder>;
   folders: FolderBox[];
   // The node that stands for a file: itself, or its outermost collapsed folder.
   owner: Map<string, string>;
@@ -18,7 +19,7 @@ export type Layout = {
 export const headerHeight = 32;
 export const rowHeight = 20;
 const padding = 12;
-const folderHeader = 20;
+export const folderHeader = 20;
 const charWidth = 8;
 
 // 160 to 280 by the name; a longer name is clipped in the node.
@@ -41,10 +42,16 @@ export function layoutMap(map: MapData, root: Folder, expanded: ReadonlySet<stri
   const graph = new graphlib.Graph({ compound: true });
   graph.setGraph({ rankdir: "LR", nodesep: 24, ranksep: 64, marginx: 12, marginy: 12 });
   graph.setDefaultEdgeLabel(() => ({}));
+  const members = (current: Folder): string[] => [
+    ...current.files,
+    ...current.folders.flatMap(members),
+  ];
+  // Every changed file in a folder, whether its subfolders are expanded or not.
+  const changedIn = (folder: Folder) =>
+    members(folder).filter((path) => nodes.get(path)?.status !== "unchanged");
   const owner = new Map<string, string>();
-  const collapsed = new Map<string, { name: string; changed: number }>();
+  const collapsed = new Map<string, CollapsedFolder>();
   const real = new Map<string, { width: number; height: number }>();
-  const children = new Map<string, string[]>();
   const walk = (folder: Folder, parent: string | undefined, depth: number) => {
     for (const path of folder.files) {
       const node = nodes.get(path);
@@ -53,21 +60,14 @@ export function layoutMap(map: MapData, root: Folder, expanded: ReadonlySet<stri
       place(path, parent, depth, widthOf(displayName(node)), heightOf(node));
     }
     for (const child of folder.folders) {
-      const members = (current: Folder): string[] => [
-        ...current.files,
-        ...current.folders.flatMap(members),
-      ];
       if (expanded.has(child.path)) {
         graph.setNode(child.path, {});
         if (parent !== undefined) graph.setParent(child.path, parent);
-        children.set(child.path, []);
-        children.get(parent ?? "")?.push(child.path);
         walk(child, child.path, depth + 1);
       } else {
         const files = members(child);
         for (const path of files) owner.set(path, child.path);
-        const changed = files.filter((path) => nodes.get(path)?.status !== "unchanged").length;
-        collapsed.set(child.path, { name: child.name, changed });
+        collapsed.set(child.path, { name: child.name, changed: changedIn(child) });
         place(child.path, parent, depth, 220, headerHeight);
       }
     }
@@ -85,9 +85,7 @@ export function layoutMap(map: MapData, root: Folder, expanded: ReadonlySet<stri
       height: height + (2 * padding + folderHeader) * depth,
     });
     if (parent !== undefined) graph.setParent(id, parent);
-    children.get(parent ?? "")?.push(id);
   };
-  children.set("", []);
   walk(root, undefined, 0);
   const seen = new Set<string>();
   for (const edge of map.edges) {
@@ -125,13 +123,12 @@ export function layoutMap(map: MapData, root: Folder, expanded: ReadonlySet<stri
       height: box.height + 2 * padding + folderHeader,
     };
     if (folder.path !== "") {
-      const changed = [...owner].filter(
-        ([file, holder]) =>
-          holder === file &&
-          file.startsWith(folder.path) &&
-          nodes.get(file)?.status !== "unchanged",
-      ).length;
-      folders.push({ path: folder.path, name: folder.name, box: outer, changed });
+      folders.push({
+        path: folder.path,
+        name: folder.name,
+        box: outer,
+        changed: changedIn(folder).length,
+      });
     }
     return outer;
   };

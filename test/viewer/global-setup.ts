@@ -203,7 +203,9 @@ const manyFiles = (value: number) =>
   Object.fromEntries(
     Array.from({ length: 160 }, (_, index) => [
       `pkg${index % 4}/file${index}.ts`,
-      `export const value = ${value};\n`,
+      index === 0
+        ? `import { value as other } from "../pkg1/file1.ts";\nexport const value = ${value} + other;\n`
+        : `export const value = ${value};\n`,
     ]),
   );
 
