@@ -19,20 +19,17 @@ Feature: Contracts
     Then "CartRow" is listed as changed, not breaking
 
   # Source: 001-facts-only-review — Scenario: Server endpoint path changed
-  @wip
   Scenario: Server endpoint path changed
     Given a Hono route "app.get('/api/cart', …)" changes to "app.get('/api/basket', …)"
     Then "GET /api/cart" is listed as removed and breaking
     And "GET /api/basket" as added
 
   # Source: 001-facts-only-review — Scenario: RTK Query endpoint removed
-  @wip
   Scenario: RTK Query endpoint removed
     Given endpoint "getCart" is removed from a createApi definition
     Then "getCart" is listed as removed and breaking
 
   # Source: 001-facts-only-review — Scenario: React Router route added
-  @wip
   Scenario: React Router route added
     Given a route object with path "/orders/:id" is added
     Then route "/orders/:id" is listed as added, not breaking
@@ -50,7 +47,6 @@ Feature: Contracts
     Then the contracts list says no contracts changed
 
   # Source: 001-facts-only-review — interface-change-model: Endpoints and routes — Scenario: Nested React Router paths are joined
-  @wip
   Scenario: Nested React Router paths are joined
     Given a route object with path "/orders" and child path ":id" is added
     Then route "/orders/:id" is listed as added
@@ -62,7 +58,6 @@ Feature: Contracts
     Then "total" is not listed as a changed contract
 
   # Source: 001-facts-only-review — interface-change-model: Breaking — Scenario: RTK Query endpoint kind changed
-  @wip
   Scenario: RTK Query endpoint kind changed
     Given endpoint "getCart" changes from builder.query to builder.mutation
     Then "getCart" is listed as changed and breaking with reason "kind changed"
