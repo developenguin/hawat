@@ -303,6 +303,52 @@
     "base": [],
     "head": []
   },
-  "contracts": [],
-  "fingerprint": "5a4e431af8dc"
+  "contracts": [
+    {
+      "id": "src/old-name.ts#contract:variable:x",
+      "path": "src/old-name.ts",
+      "kind": "variable",
+      "name": "x",
+      "status": "removed",
+      "breaking": true,
+      "breakingReasons": ["removed"],
+      "before": "unspecified",
+      "entityId": "src/old-name.ts#variable:x",
+      "base": {
+        "startLine": 1,
+        "endLine": 1
+      }
+    },
+    {
+      "id": "src/app.ts#contract:variable:b",
+      "path": "src/app.ts",
+      "kind": "variable",
+      "name": "b",
+      "status": "added",
+      "breaking": false,
+      "breakingReasons": [],
+      "after": "unspecified",
+      "entityId": "src/app.ts#variable:b",
+      "head": {
+        "startLine": 2,
+        "endLine": 2
+      }
+    },
+    {
+      "id": "src/new-name.ts#contract:variable:x",
+      "path": "src/new-name.ts",
+      "kind": "variable",
+      "name": "x",
+      "status": "added",
+      "breaking": false,
+      "breakingReasons": [],
+      "after": "unspecified",
+      "entityId": "src/new-name.ts#variable:x",
+      "head": {
+        "startLine": 1,
+        "endLine": 1
+      }
+    }
+  ],
+  "fingerprint": "fd1cd0c32c03"
 }

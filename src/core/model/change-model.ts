@@ -77,6 +77,42 @@ export type FileChange = {
 
 // The JSON shape is the one in interface-change-model.md; the parts of it that nothing produces
 // yet are typed as empty.
+export type ContractKind =
+  | "function"
+  | "class"
+  | "variable"
+  | "object"
+  | "namespace"
+  | "type"
+  | "interface"
+  | "enum"
+  | "component"
+  | "re-export"
+  | "server-endpoint"
+  | "client-endpoint"
+  | "ui-route"
+  | "html-id"
+  | "html-field-name"
+  | "css-class"
+  | "css-id"
+  | "css-custom-property"
+  | "css-keyframes";
+
+export type ContractChange = {
+  id: string;
+  path: string;
+  kind: ContractKind;
+  name: string;
+  status: "added" | "removed" | "changed";
+  breaking: boolean;
+  breakingReasons: string[];
+  before?: string;
+  after?: string;
+  entityId?: string;
+  base?: Range;
+  head?: Range;
+};
+
 export type ChangeModel = {
   schemaVersion: 1;
   hawatVersion: string;
@@ -86,6 +122,6 @@ export type ChangeModel = {
   files: FileChange[];
   neighbours: NeighbourFile[];
   graph: { base: ImportEdge[]; head: ImportEdge[] };
-  contracts: never[];
+  contracts: ContractChange[];
   captures: string[];
 };

@@ -21,6 +21,7 @@ const input: ModelInput = {
   captures: [],
   neighbours: [],
   graph: { base: [], head: [] },
+  contracts: [],
   target: {
     kind: "range",
     base: { sha: "b".repeat(40), label: "a" },

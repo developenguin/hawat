@@ -27,7 +27,7 @@ export function classifySides(
   const analyses = sides.map((side) =>
     candidate && parsers.hasGrammar(language)
       ? parsers.analyse(language, side.text ?? "")
-      : { highlights: [], entities: [] },
+      : { highlights: [], entities: [], contracts: [] },
   );
   const parseError = analyses.includes(undefined);
   const kind = binary

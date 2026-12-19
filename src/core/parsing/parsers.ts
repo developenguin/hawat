@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Language as TreeSitterLanguage, type Node, Parser, Query } from "web-tree-sitter";
 import { type ExtractedEntity, extractEntities } from "./extract-entities.ts";
+import { extractContracts, type ExtractedContract } from "./extract-contracts.ts";
 import { extractImports } from "./extract-imports.ts";
 import type { Language } from "../model/change-model.ts";
 import { compareUtf8 } from "../sorting.ts";
@@ -17,7 +18,11 @@ export type Parsers = {
   imports(language: Language, text: string): string[] | undefined;
 };
 
-export type Analysis = { highlights: number[]; entities: ExtractedEntity[] };
+export type Analysis = {
+  highlights: number[];
+  entities: ExtractedEntity[];
+  contracts: ExtractedContract[];
+};
 
 type Grammar = { wasm: string; highlightQueries: string[] };
 
@@ -100,12 +105,20 @@ async function load(): Promise<Parsers> {
             found.end,
             captureIndex.get(found.capture) ?? 0,
           ]),
-          entities: extractEntities(root, text),
+          ...extracted(root, text),
         })),
       ),
     imports: (language, text) =>
       cached(imports, language, text, () => withTree(language, text, extractImports)),
   };
+}
+
+function extracted(root: Node, text: string) {
+  const entities = extractEntities(root, text);
+  const components = new Set(
+    entities.filter((entity) => entity.kind === "component").map((entity) => entity.name),
+  );
+  return { entities, contracts: extractContracts(root, text, components) };
 }
 
 function cached<Result>(
