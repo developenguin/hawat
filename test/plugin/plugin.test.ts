@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
@@ -47,6 +46,8 @@ describe("the Claude Code plugin", () => {
       expect(body).toContain(command);
     }
     expect(body).toContain("Do not pass `--no-open`");
+    expect(body).toContain("Any other exit code");
+    expect(body).toContain("Couldn't open a browser");
     expect(body).toContain("$ARGUMENTS");
     expect(body).toContain("pnpm link --global");
   });

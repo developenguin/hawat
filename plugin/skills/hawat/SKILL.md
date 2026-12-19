@@ -17,6 +17,6 @@ Run the `hawat` command line tool and report its result. It does all the work.
    - Arguments given with the command: $ARGUMENTS
    - The request is ambiguous: ask which PR or range.
 2. Run it with Bash. Do not pass `--no-open`: Hawat decides itself whether a browser can open.
-3. Exit 0: reply with the path from stdout, and stderr's "Not opening a browser here" line if there is one. Nothing else: no summary of the change.
-4. Exit 1 or 2: relay the message as it is.
+3. Exit 0: reply with stdout (the review path, or the summary of `hawat clean`), and stderr's "Not opening a browser here" or "Couldn't open a browser" line if there is one. Nothing else: no summary of the change.
+4. Any other exit code: relay the message as it is.
 5. `hawat` not found: tell the user to run `pnpm link --global` in their Hawat clone.
