@@ -35,7 +35,6 @@ Feature: Contracts
     Then route "/orders/:id" is listed as added, not breaking
 
   # Source: 001-facts-only-review — Scenario: CSS selector removed
-  @wip
   Scenario: CSS selector removed
     Given a change that removes ".cart-row--active" from "styles/cart.css"
     Then ".cart-row--active" is listed as removed and breaking
@@ -63,7 +62,6 @@ Feature: Contracts
     Then "getCart" is listed as changed and breaking with reason "kind changed"
 
   # Source: 001-facts-only-review — interface-change-model: Contract rules — Scenario: HTML and CSS names
-  @wip
   Scenario: HTML and CSS names
     Given a change that removes id "checkout-form" from "index.html"
     And renames custom property "--cart-gap" to "--cart-spacing"

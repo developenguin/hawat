@@ -46,7 +46,7 @@ test("a changed supported file has both sides, hunks and line counts", () => {
 });
 
 test("a new file has only a head and a removed file only a base", () => {
-  const added = describe({ status: "new", head: entry("a.css", "h") }, { h: "x\ny" });
+  const added = describe({ status: "new", head: entry("a.css", "h") }, { h: "a {}\nb {}" });
   expect(added).toMatchObject({
     kind: "supported",
     language: "css",
@@ -156,8 +156,11 @@ test("a parseable supported file carries highlight triples for both sides", () =
   expect((change.head?.highlights.length ?? 0) % 3).toBe(0);
 });
 
-test("a file without a grammar yet is supported and unhighlighted", () => {
-  const change = changed("index.html", "<p>a</p>\n", "<p>b</p>\n");
-  expect(change).toMatchObject({ kind: "supported", language: "html" });
-  expect(change.head?.highlights).toEqual([]);
+test("HTML and CSS files are parsed, highlighted and given entities", () => {
+  const html = changed("index.html", '<p id="a">a</p>\n', '<p id="a">b</p>\n');
+  expect(html).toMatchObject({ kind: "supported", language: "html" });
+  expect(html.head?.highlights.length).toBeGreaterThan(0);
+  expect(html.entities).toMatchObject([{ kind: "element", name: "#a", status: "changed" }]);
+  const css = changed("a.css", ".a { color: red }\n", ".a { color: blue }\n");
+  expect(css.entities).toMatchObject([{ kind: "rule", name: ".a", status: "changed" }]);
 });

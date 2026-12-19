@@ -40,6 +40,7 @@ test("a syntax error gives undefined", () => {
   expect(parsers.imports("typescript", 'import a from "./a"; const = ;')).toBeUndefined();
 });
 
-test("languages without a grammar give undefined", () => {
-  expect(parsers.imports("css", '@import "a.css";')).toBeUndefined();
+test("a syntax error in HTML or CSS gives undefined", () => {
+  expect(parsers.imports("css", '@import "a.css"; .a { color: ')).toBeUndefined();
+  expect(parsers.imports("html", '<script src="a.js"></script><p>a < b</p>')).toBeUndefined();
 });

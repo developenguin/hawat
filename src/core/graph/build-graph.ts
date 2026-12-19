@@ -6,7 +6,7 @@ import { decodeText } from "../snapshot/decode.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
 import type { Snapshot } from "../snapshot/snapshot.ts";
 import { describeNeighbour } from "./describe-neighbour.ts";
-import { resolveImport } from "./resolve-import.ts";
+import { resolveAsset, resolveImport } from "./resolve-import.ts";
 import { configFor, parseConfig, type ProjectConfig, resolutionOptions } from "./tsconfig.ts";
 
 export type Graph = {
@@ -83,7 +83,10 @@ async function snapshotEdges(snapshot: Snapshot, parsers: Parsers): Promise<Impo
     const config = configFor(entry.path, paths, configs);
     const options = config ? resolutionOptions(config, configs) : {};
     for (const specifier of specifiers ?? []) {
-      const to = resolveImport(specifier, entry.path, paths, options);
+      const to =
+        language === "html" || language === "css"
+          ? resolveAsset(specifier, entry.path, paths, language === "html")
+          : resolveImport(specifier, entry.path, paths, options);
       if (to !== undefined && to !== entry.path)
         edges.set(`${entry.path}\0${to}`, { from: entry.path, to });
     }
