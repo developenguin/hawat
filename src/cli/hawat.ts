@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { nodeFileSystem } from "../core/file-system.ts";
 import { runCommand } from "../core/git/command-runner.ts";
 import { runHawat } from "./run-hawat.ts";
@@ -16,6 +17,7 @@ process.exitCode = await runHawat({
   argumentList: process.argv.slice(2),
   workingDirectory: process.cwd(),
   hawatVersion,
+  hawatRoot: fileURLToPath(new URL("../..", import.meta.url)),
   runCommand,
   fileSystem: nodeFileSystem,
   writeOutput: (text) => process.stdout.write(text),

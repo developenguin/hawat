@@ -85,8 +85,8 @@ export const problems = {
     new UserFixableProblem(
       `Can't tell this repository's default branch: ${remote}/HEAD isn't set. Run git remote set-head ${remote} --auto, or give a range.`,
     ),
-  notBuiltYet: (feature: string) =>
-    new UserFixableProblem(`${feature} isn't available in this version of Hawat yet.`),
+  viewerNotBuilt: () =>
+    new UserFixableProblem("Hawat's viewer isn't built. Run pnpm install in your Hawat clone."),
 };
 
 export const internalErrorMessage =
