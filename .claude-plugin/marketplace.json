@@ -1,0 +1,12 @@
+{
+  "name": "hawat",
+  "description": "Hawat: focused, visual review of a PR or a set of changes",
+  "owner": { "name": "Developenguin" },
+  "plugins": [
+    {
+      "name": "hawat",
+      "source": "./plugin",
+      "description": "Review a PR, a commit range or your current work as a map of contracts and relationships."
+    }
+  ]
+}
