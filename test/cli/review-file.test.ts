@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
+import type { Launch } from "../../src/store/launch.ts";
 import {
   addBareOrigin,
   buildFixtureRepository,
@@ -183,7 +184,70 @@ describe("review files", () => {
   });
 });
 
-describe("the viewer bundle", () => {
+const recording = (problem?: string) => {
+  const calls: string[][] = [];
+  const launch: Launch = async (command, args) => {
+    calls.push([command, ...args]);
+    return problem;
+  };
+  return { calls, launch };
+};
+
+describe("opening the review", () => {
+  test("No browser over SSH: the review is written and says why nothing opened", async () => {
+    const directory = threeCommits();
+    const { calls, launch } = recording();
+    const result = await runCliWithOptions(
+      { launch, environmentVariables: { SSH_CONNECTION: "1 2 3 4", DISPLAY: ":0" } },
+      directory,
+      "master..feature",
+    );
+    expect(result.exitCode).toBe(0);
+    expect(existsSync(reviewPath(result.output))).toBe(true);
+    expect(calls).toEqual([]);
+    expect(result.error).toContain(
+      "Not opening a browser here (SSH session). Open the file above.\n",
+    );
+  });
+
+  test("No browser on request: written, path printed, nothing opened, nothing said", async () => {
+    const directory = threeCommits();
+    const { calls, launch } = recording();
+    const result = await runCliWithOptions(
+      { launch, environmentVariables: { DISPLAY: ":0" } },
+      directory,
+      "master..feature",
+      "--no-open",
+    );
+    expect(existsSync(reviewPath(result.output))).toBe(true);
+    expect(calls).toEqual([]);
+    expect(result.error).not.toContain("browser");
+  });
+
+  test("With a display the review opens in the default browser", async () => {
+    const directory = threeCommits();
+    const { calls, launch } = recording();
+    const result = await runCliWithOptions(
+      { launch, environmentVariables: { DISPLAY: ":0" } },
+      directory,
+      "master..feature",
+    );
+    expect(calls).toEqual([["xdg-open", reviewPath(result.output)]]);
+    expect(result.error).not.toContain("browser");
+  });
+
+  test("An opener that fails leaves exit code 0", async () => {
+    const directory = threeCommits();
+    const { launch } = recording("4");
+    const result = await runCliWithOptions(
+      { launch, environmentVariables: { DISPLAY: ":0" } },
+      directory,
+      "master..feature",
+    );
+    expect(result.exitCode).toBe(0);
+    expect(result.error).toContain("Couldn't open a browser (xdg-open 4). Open the file above.\n");
+  });
+
   test("a viewer that isn't built stops before anything is written", async () => {
     const directory = threeCommits();
     const result = await runCliWithOptions(
