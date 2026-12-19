@@ -1,15 +1,18 @@
 import type { Node } from "web-tree-sitter";
 import type { ContractKind } from "../model/change-model.ts";
 import { compareUtf8 } from "../sorting.ts";
+import { boundNames, type Field, signatureOf, type Signature, typeOf } from "./contract-parts.ts";
+import { unwrap } from "./extract-entities.ts";
+import {
+  classParts,
+  componentParts,
+  enumParts,
+  interfaceParts,
+  type TypeParts,
+  typeAliasParts,
+} from "./extract-type-contracts.ts";
 
-export type Param = {
-  name: string;
-  type: string | undefined;
-  optional: boolean;
-  defaulted: boolean;
-  rest: boolean;
-};
-export type Signature = { form: string; params: Param[]; returns: string | undefined };
+export type { Field, Param, Signature } from "./contract-parts.ts";
 
 export type ExtractedContract = {
   kind: ContractKind;
@@ -20,11 +23,13 @@ export type ExtractedContract = {
   overloaded: boolean;
   type: string | undefined;
   members: string[];
+  fields: Field[];
   startLine: number;
   endLine: number;
 };
 
 type Draft = Omit<ExtractedContract, "name" | "form"> & {
+  form?: string;
   exported: boolean;
   implementation?: Signature;
 };
@@ -40,8 +45,8 @@ const functionNodes = new Set([
 ]);
 const wrapperNodes = new Set(["as_expression", "satisfies_expression", "parenthesized_expression"]);
 
-// Contracts of a TS/JS file for the kinds function, variable, object, namespace and re-export.
-// Components belong to their own rules and are skipped.
+// Contracts of a TS/JS file: functions, variables, objects, namespaces, re-exports, classes, types,
+// interfaces, enums and components.
 export function extractContracts(
   root: Node,
   text: string,
@@ -54,6 +59,7 @@ export function extractContracts(
   const reExports = new Map<string, ExtractedContract>();
   const defaults: Node[] = [];
   const assignments: Node[] = [];
+  const typeDeclarations = new Map<string, Node>();
 
   const remember = (name: string, draft: Draft) => {
     const earlier = locals.get(name);
@@ -82,6 +88,13 @@ export function extractContracts(
 
   for (const statement of root.namedChildren) {
     if (statement.type === "import_statement") collectImports(statement, imports);
+    const typeNode =
+      statement.type === "export_statement"
+        ? statement.childForFieldName("declaration")
+        : statement;
+    if (typeNode?.type === "interface_declaration" || typeNode?.type === "type_alias_declaration") {
+      typeDeclarations.set(typeNode.childForFieldName("name")?.text ?? "", typeNode);
+    }
     if (statement.type === "expression_statement") assignments.push(statement);
     const isExport = statement.type === "export_statement";
     const isDefault = isExport && statement.children.some((child) => child.type === "default");
@@ -106,7 +119,7 @@ export function extractContracts(
     if (draft !== undefined) results.push(emit("default", draft));
   }
   for (const [name, draft] of locals) {
-    if (draft.exported && !componentNames.has(name)) results.push(emit(name, draft));
+    if (draft.exported) results.push(emit(name, draft));
   }
   for (const statement of root.namedChildren) {
     const clause = statement.type === "export_statement" ? exportClause(statement) : undefined;
@@ -116,7 +129,6 @@ export function extractContracts(
       const exportedName = specifier.childForFieldName("alias")?.text ?? local;
       const draft = locals.get(local);
       const from = imports.get(local);
-      if (draft !== undefined && componentNames.has(local)) continue;
       if (draft !== undefined) results.push(emit(exportedName, draft));
       else if (from !== undefined)
         results.push(reExport(exportedName, `from "${from}"`, specifier));
@@ -132,11 +144,12 @@ export function extractContracts(
           ? [draft.implementation]
           : [];
     const form =
-      draft.kind === "function"
+      draft.form ??
+      (draft.kind === "function"
         ? signatures.map((signature) => signature.form).join("\n")
         : draft.kind === "variable"
           ? (draft.type ?? "unspecified")
-          : draft.members.join("\n");
+          : draft.members.join("\n"));
     return { ...draft, name, form, signatures, overloaded: draft.signatures.length > 1 };
   }
 
@@ -201,7 +214,7 @@ export function extractContracts(
       });
     }
     const target = /^(?:module\.)?exports\.([\w$]+)$/.exec(left.text)?.[1];
-    return target === undefined || componentNames.has(target)
+    return target === undefined
       ? []
       : [emit(target, initializerDraft(target, null, right, true, statement))];
   }
@@ -209,25 +222,34 @@ export function extractContracts(
   function defaultDraft(node: Node): Draft | undefined {
     if (node.type === "identifier") {
       const local = locals.get(node.text);
-      if (componentNames.has(node.text)) return undefined;
       return local === undefined
         ? { ...base("variable", node), exported: true }
         : { ...local, exported: true };
     }
     if (functionNodes.has(node.type)) {
       const declared = node.childForFieldName("name")?.text;
-      if (declared !== undefined && componentNames.has(declared)) return undefined;
-      return functionDraft(node, declared ?? "default", true);
+      return declared !== undefined && componentNames.has(declared)
+        ? componentDraft(node, true)
+        : functionDraft(node, declared ?? "default", true);
     }
-    if (node.type === "class_declaration" || node.type === "class") return undefined;
+    if (node.type === "class_declaration" || node.type === "class") {
+      return draftOf(classParts(node, normalise), node, true);
+    }
     return initializerDraft("default", undefined, node, true);
   }
 
   function draftsOf(node: Node, exported: boolean): [string, Draft][] {
     const inner = node.type === "ambient_declaration" ? (node.namedChildren[0] ?? node) : node;
+    const parts = typeDeclarationParts(inner);
+    if (parts !== undefined) {
+      const name = inner.childForFieldName("name")?.text;
+      return name === undefined ? [] : [[name, draftOf(parts, inner, exported)]];
+    }
     if (functionNodes.has(inner.type)) {
       const name = inner.childForFieldName("name")?.text;
-      return name === undefined ? [] : [[name, functionDraft(inner, name, exported)]];
+      if (name === undefined) return [];
+      if (!componentNames.has(name)) return [[name, functionDraft(inner, name, exported)]];
+      return inner.type === "function_signature" ? [] : [[name, componentDraft(inner, exported)]];
     }
     if (inner.type === "internal_module" || inner.type === "module") {
       const name = normalise(inner.childForFieldName("name") ?? inner);
@@ -282,6 +304,13 @@ export function extractContracts(
     while (unwrapped !== null && wrapperNodes.has(unwrapped.type))
       unwrapped = unwrapped.namedChildren[0] ?? null;
     const at = span ?? value ?? annotation;
+    const wrapped = unwrapped === null ? null : unwrap(unwrapped);
+    if (wrapped !== null && componentNames.has(name) && functionNodes.has(wrapped.type)) {
+      const draft = componentDraft(wrapped, exported);
+      return at === undefined || at === null
+        ? draft
+        : { ...draft, startLine: at.startPosition.row + 1, endLine: at.endPosition.row + 1 };
+    }
     if (unwrapped !== null && functionNodes.has(unwrapped.type)) {
       const draft = functionDraft(unwrapped, name, exported);
       return at === undefined || at === null
@@ -294,27 +323,14 @@ export function extractContracts(
     }
     return {
       ...base("variable", node),
-      type: annotation === null || annotation === undefined ? undefined : typeOf(annotation),
+      type:
+        annotation === null || annotation === undefined ? undefined : typeOf(annotation, normalise),
       exported,
     };
   }
 
   function functionDraft(node: Node, name: string, exported: boolean): Draft {
-    const parameters = node.childForFieldName("parameters") ?? node.childForFieldName("parameter");
-    const params = (
-      parameters === null
-        ? []
-        : parameters.type === "identifier"
-          ? [parameters]
-          : parameters.namedChildren
-    )
-      .filter((child) => child.type !== "comment" && !isThis(child))
-      .map(paramOf);
-    const typeParameters = node.childForFieldName("type_parameters");
-    const returnType = node.childForFieldName("return_type");
-    const returns = returnType === null ? undefined : typeOf(returnType);
-    const form = `${name}${typeParameters === null ? "" : normalise(typeParameters)}(${params.map(paramForm).join(", ")}): ${returns ?? "unspecified"}`;
-    const signature: Signature = { form, params, returns };
+    const signature = signatureOf(node, name, normalise);
     const isOverload = node.type === "function_signature";
     return {
       ...base("function", node),
@@ -324,42 +340,24 @@ export function extractContracts(
     };
   }
 
-  function paramOf(node: Node): Param {
-    let pattern: Node | null = node;
-    let annotation: Node | null = null;
-    let optional = false;
-    let defaulted = false;
-    if (node.type === "required_parameter" || node.type === "optional_parameter") {
-      pattern = node.childForFieldName("pattern");
-      annotation = node.childForFieldName("type");
-      defaulted = node.childForFieldName("value") !== null;
-      optional = node.type === "optional_parameter" || defaulted;
-    } else if (node.type === "assignment_pattern") {
-      pattern = node.childForFieldName("left");
-      defaulted = true;
-      optional = true;
-    }
-    const rest = pattern?.type === "rest_pattern";
-    const target = rest ? (pattern?.namedChildren[0] ?? null) : pattern;
-    const bound =
-      target === null
-        ? ""
-        : target.type === "object_pattern"
-          ? `{${boundNames(target).join(", ")}}`
-          : target.type === "array_pattern"
-            ? `[${boundNames(target).join(", ")}]`
-            : target.text;
-    return {
-      name: `${rest ? "..." : ""}${bound}`,
-      type: annotation === null ? undefined : typeOf(annotation),
-      optional,
-      defaulted,
-      rest,
-    };
+  function componentDraft(node: Node, exported: boolean): Draft {
+    return draftOf(componentParts(node, normalise, typeDeclarations), node, exported);
   }
 
-  function typeOf(annotation: Node): string {
-    return normalise(annotation).replace(/^:\s*/, "");
+  function typeDeclarationParts(node: Node): TypeParts | undefined {
+    switch (node.type) {
+      case "class_declaration":
+      case "abstract_class_declaration":
+        return classParts(node, normalise);
+      case "interface_declaration":
+        return interfaceParts(node, normalise);
+      case "type_alias_declaration":
+        return typeAliasParts(node, normalise);
+      case "enum_declaration":
+        return enumParts(node);
+      default:
+        return undefined;
+    }
   }
 }
 
@@ -372,9 +370,15 @@ function reExport(name: string, form: string, node: Node): ExtractedContract {
     overloaded: false,
     type: undefined,
     members: [],
+    fields: [],
     startLine: node.startPosition.row + 1,
     endLine: node.endPosition.row + 1,
   };
+}
+
+function draftOf(parts: TypeParts, node: Node, exported: boolean): Draft {
+  const { kind, form, fields, members, type } = parts;
+  return { ...base(kind, node), form, fields, members, type, exported };
 }
 
 function base(kind: ContractKind, node: Node) {
@@ -384,17 +388,10 @@ function base(kind: ContractKind, node: Node) {
     overloaded: false,
     type: undefined as string | undefined,
     members: [] as string[],
+    fields: [] as Field[],
     startLine: node.startPosition.row + 1,
     endLine: node.endPosition.row + 1,
   };
-}
-
-const isThis = (param: Node) =>
-  param.childForFieldName("pattern")?.type === "this" || param.text === "this";
-
-function paramForm(param: Param): string {
-  const destructured = param.name.startsWith("{") || param.name.startsWith("[");
-  return `${param.name}${param.optional && !destructured ? "?" : ""}: ${param.type ?? "unspecified"}${param.defaulted ? " = …" : ""}`;
 }
 
 function exportClause(statement: Node): Node | undefined {
@@ -416,20 +413,6 @@ function collectImports(statement: Node, into: Map<string, string>) {
       }
     }
   }
-}
-
-function boundNames(pattern: Node): string[] {
-  if (pattern.type === "identifier" || pattern.type === "shorthand_property_identifier_pattern")
-    return [pattern.text];
-  if (pattern.type === "pair_pattern") {
-    const value = pattern.childForFieldName("value");
-    return value === null ? [] : boundNames(value);
-  }
-  if (pattern.type === "assignment_pattern" || pattern.type === "object_assignment_pattern") {
-    const left = pattern.childForFieldName("left");
-    return left === null ? [] : boundNames(left);
-  }
-  return pattern.namedChildren.flatMap(boundNames);
 }
 
 function objectKeys(object: Node): string[] {

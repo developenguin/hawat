@@ -144,19 +144,13 @@ test("a moved export is removed and added; a renamed file moves all contracts", 
   ]);
 });
 
-test("components are left to their own rules; entity ids link to entities", () => {
+test("entity ids link to entities", () => {
   const changes = contractChanges(
-    [
-      fileOf(
-        "export function Card() { return <i />; }\nexport function f() {}",
-        "export function Card(p: P) { return <i />; }\nexport function f(a: number) {}",
-        { path: "src/a.tsx", language: "tsx", entities: [] },
-      ),
-    ],
+    [fileOf("export function f() {}", "export function f(a: number) {}")],
     parsers,
   );
   expect(changes.map(({ name, entityId }) => [name, entityId])).toEqual([
-    ["f", "src/a.tsx#function:f"],
+    ["f", "src/a.ts#function:f"],
   ]);
 });
 
@@ -209,21 +203,6 @@ test("a default export of an imported or later-declared name is a contract", () 
     ["variable", "default", "removed", "removed"],
     ["variable", "k", "added"],
   ]);
-});
-
-test("a component exported through a clause is not a function contract", () => {
-  expect(
-    contractChanges(
-      [
-        fileOf(
-          "function Card() { return <i />; }\nexport { Card };",
-          "function Card(p: P) { return <i />; }\nexport { Card };",
-          { path: "src/a.tsx", language: "tsx" },
-        ),
-      ],
-      parsers,
-    ),
-  ).toEqual([]);
 });
 
 test("a this parameter is not positional", () => {

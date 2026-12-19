@@ -82,6 +82,11 @@ const entityKinds: Partial<Record<string, EntityKind[]>> = {
   function: ["function"],
   variable: ["variable"],
   object: ["variable"],
+  class: ["class"],
+  component: ["component"],
+  type: ["type"],
+  interface: ["interface"],
+  enum: ["enum"],
 };
 
 function entityOf(
@@ -104,7 +109,19 @@ function breakingReasons(was: ExtractedContract, now: ExtractedContract): string
     case "object":
       return removed(was.members, now.members, "key");
     case "namespace":
+    case "enum":
       return removed(was.members, now.members, "member");
+    case "class":
+      return fieldReasons(was, now, { noun: "member", methods: true });
+    case "type":
+    case "interface":
+      return was.fields.length === 0 && now.fields.length === 0
+        ? typeChanged(was.type, now.type)
+          ? ["type changed"]
+          : []
+        : fieldReasons(was, now, { noun: "member", required: "now required" });
+    case "component":
+      return fieldReasons(was, now, { noun: "prop", added: true, required: "now required" });
     default:
       return [];
   }
@@ -151,3 +168,36 @@ const isRequired = (param: Param) => !param.optional && !param.rest;
 
 // Destructured parameters have no name of their own.
 const label = (param: Param) => (/^\.{0,3}[{[]/.test(param.name) ? "{…}" : param.name);
+
+type FieldRules = { noun: string; methods?: boolean; added?: boolean; required?: string };
+
+// Members and props compare by name; a class method breaks by the function rules, prefixed with
+// the member.
+function fieldReasons(was: ExtractedContract, now: ExtractedContract, rules: FieldRules): string[] {
+  const after = new Map(now.fields.map((field) => [field.name, field]));
+  const before = new Set(was.fields.map((field) => field.name));
+  const reasons: string[] = [];
+  for (const field of was.fields) {
+    const next = after.get(field.name);
+    if (next === undefined) reasons.push(`${rules.noun} ${field.name} removed`);
+    else if (rules.methods && field.signature && next.signature)
+      reasons.push(
+        ...signatureReasons(field.signature, next.signature).map(
+          (reason) => `${rules.noun} ${field.name}: ${reason}`,
+        ),
+      );
+    else {
+      if (rules.required !== undefined && field.optional && !next.optional)
+        reasons.push(`${rules.noun} ${field.name} ${rules.required}`);
+      if (typeChanged(field.type, next.type))
+        reasons.push(`${rules.noun} ${field.name} type changed`);
+    }
+  }
+  if (rules.added) {
+    for (const field of now.fields) {
+      if (!before.has(field.name) && !field.optional)
+        reasons.push(`required ${rules.noun} ${field.name} added`);
+    }
+  }
+  return reasons;
+}
