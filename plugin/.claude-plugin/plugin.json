@@ -1,0 +1,6 @@
+{
+  "name": "hawat",
+  "version": "0.0.0",
+  "author": { "name": "Developenguin" },
+  "description": "Review a PR, a commit range or your current work as a map of contracts and relationships, with drill-down to the code."
+}
