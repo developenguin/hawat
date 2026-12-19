@@ -1,0 +1,44 @@
+/* Source of truth for the colours; test/palette checks them against interface-viewer.md. */
+:root {
+  color-scheme: light dark;
+  --background: #ffffff;
+  --pane: #f7f7f7;
+  --text: #1a1a1a;
+  --text-secondary: #5e5e5e;
+  --separator: #d1d1d1;
+  --breaking: #1a1a1a;
+  --new: #0a4f8f;
+  --changed: #cc7000;
+  --faint: #c4c4c4;
+  --added-tint: #dfe6ed;
+  --removed-tint: #f3eade;
+  --syntax-keyword: #7a2e8c;
+  --syntax-string: #2d6a2d;
+  --syntax-comment: #595959;
+  --syntax-type: #00637a;
+  --syntax-function: #8a4b00;
+  --syntax-number: #a3333d;
+  --syntax-punctuation: #595959;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1f1f1f;
+    --pane: #262626;
+    --text: #f2f2f2;
+    --text-secondary: #ababab;
+    --separator: #444444;
+    --breaking: #f2f2f2;
+    --new: #6cb6e6;
+    --changed: #a86a00;
+    --faint: #404040;
+    --added-tint: #2e373d;
+    --removed-tint: #362e21;
+    --syntax-keyword: #d7a6e3;
+    --syntax-string: #9bd39b;
+    --syntax-comment: #9e9e9e;
+    --syntax-type: #8bd3e6;
+    --syntax-function: #f0b66b;
+    --syntax-number: #f2a0a8;
+    --syntax-punctuation: #ababab;
+  }
+}

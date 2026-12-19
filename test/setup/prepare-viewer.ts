@@ -1,8 +1,3 @@
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { buildViewer } from "../../scripts/prepare-viewer.ts";
 
-export default function setup() {
-  execFileSync(process.execPath, [
-    fileURLToPath(new URL("../../scripts/prepare-viewer.ts", import.meta.url)),
-  ]);
-}
+export default buildViewer;

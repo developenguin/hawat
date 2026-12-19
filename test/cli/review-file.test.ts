@@ -69,7 +69,7 @@ describe("review files", () => {
     });
     const html = readFileSync(reviewPath(result.output), "utf8");
     expect(html).toContain(`id="hawat-model"`);
-    expect(html).toContain("const { target, fingerprint } = model;");
+    expect(html).toContain("@font-face");
   });
 
   test("No target reviews current work: commits, staged and unstaged edits and a new file", async () => {
