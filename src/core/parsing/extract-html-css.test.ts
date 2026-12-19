@@ -69,3 +69,10 @@ test("nested CSS rules carry their parent selector, so equal inner selectors sta
     ["rule", ".b &:hover"],
   ]);
 });
+
+test("custom properties inside at-rules nested in a rule are declared by it", () => {
+  const css = parsers.analyse("css", ".p { --x: 1; @media (min-width: 1px) { --y: 2 } }");
+  expect(
+    css?.contracts.filter(({ kind }) => kind === "css-custom-property").map(({ name }) => name),
+  ).toEqual(["--x", "--y"]);
+});

@@ -62,10 +62,14 @@ export function analyseCss(text: string): {
           });
         }
         const inner = childrenOf(node.block);
-        for (const declaration of inner) {
-          if (declaration.type === "Declaration" && declaration.property?.startsWith("--")) {
-            contract("css-custom-property", declaration.property, declaration);
-          }
+        if (node.block) {
+          walk(node.block, {
+            enter(declaration) {
+              if (declaration.type === "Declaration" && declaration.property?.startsWith("--")) {
+                contract("css-custom-property", declaration.property, declaration);
+              }
+            },
+          });
         }
         visit(
           inner.filter((child) => child.type !== "Declaration"),
