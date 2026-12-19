@@ -125,7 +125,7 @@ function valueKind(name: string, target: Node, value: Node | null): EntityKind {
 }
 
 // `memo(…)` and `forwardRef(…)` around a function, also nested, count as that function.
-function unwrap(node: Node): Node {
+export function unwrap(node: Node): Node {
   if (["parenthesized_expression", "as_expression", "satisfies_expression"].includes(node.type)) {
     const inner = node.namedChildren[0];
     return inner === undefined ? node : unwrap(inner);

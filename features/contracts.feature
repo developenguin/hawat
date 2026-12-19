@@ -9,13 +9,11 @@ Feature: Contracts
     And "formatCurrency" as added
 
   # Source: 001-facts-only-review — Scenario: Required prop added
-  @wip
   Scenario: Required prop added
     Given component "CartRow" gains required prop "currency"
     Then "CartRow" is listed as breaking with its props before and after
 
   # Source: 001-facts-only-review — Scenario: Optional prop added
-  @wip
   Scenario: Optional prop added
     Given component "CartRow" gains optional prop "compact"
     Then "CartRow" is listed as changed, not breaking

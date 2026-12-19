@@ -1,27 +1,7 @@
 import { expect, test } from "vitest";
-import type { FileChange } from "../model/change-model.ts";
-import { loadParsers } from "../parsing/parsers.ts";
 import { contractChanges } from "./compare-contracts.ts";
+import { compare, fileOf, parsers } from "./fixtures.ts";
 
-const parsers = await loadParsers();
-
-function fileOf(base: string | undefined, head: string | undefined, extra = {}): FileChange {
-  return {
-    path: "src/a.ts",
-    status: "changed",
-    kind: "supported",
-    language: "typescript",
-    notes: [],
-    lines: { added: 0, removed: 0 },
-    hunks: [],
-    entities: [],
-    ...(base !== undefined && { base: { text: base, highlights: [] } }),
-    ...(head !== undefined && { head: { text: head, highlights: [] } }),
-    ...extra,
-  };
-}
-
-const compare = (base: string, head: string) => contractChanges([fileOf(base, head)], parsers);
 const summary = (base: string, head: string) =>
   compare(base, head).map(({ kind, name, status, breakingReasons }) => [
     kind,
@@ -140,19 +120,13 @@ test("a moved export is removed and added; a renamed file moves all contracts", 
   );
   expect(changes.map(({ id, status }) => [id, status])).toEqual([
     ["src/old.ts#contract:variable:a", "removed"],
-    ["src/a.ts#contract:variable:a", "added"],
+    ["src/a.tsx#contract:variable:a", "added"],
   ]);
 });
 
-test("components are left to their own rules; entity ids link to entities", () => {
+test("entity ids link to entities", () => {
   const changes = contractChanges(
-    [
-      fileOf(
-        "export function Card() { return <i />; }\nexport function f() {}",
-        "export function Card(p: P) { return <i />; }\nexport function f(a: number) {}",
-        { path: "src/a.tsx", language: "tsx", entities: [] },
-      ),
-    ],
+    [fileOf("export function f() {}", "export function f(a: number) {}")],
     parsers,
   );
   expect(changes.map(({ name, entityId }) => [name, entityId])).toEqual([
@@ -170,7 +144,7 @@ test("breaking changes come first", () => {
   );
   expect(changes.map(({ path, breaking }) => [path, breaking])).toEqual([
     ["src/z.ts", true],
-    ["src/a.ts", false],
+    ["src/a.tsx", false],
   ]);
 });
 
@@ -209,21 +183,6 @@ test("a default export of an imported or later-declared name is a contract", () 
     ["variable", "default", "removed", "removed"],
     ["variable", "k", "added"],
   ]);
-});
-
-test("a component exported through a clause is not a function contract", () => {
-  expect(
-    contractChanges(
-      [
-        fileOf(
-          "function Card() { return <i />; }\nexport { Card };",
-          "function Card(p: P) { return <i />; }\nexport { Card };",
-          { path: "src/a.tsx", language: "tsx" },
-        ),
-      ],
-      parsers,
-    ),
-  ).toEqual([]);
 });
 
 test("a this parameter is not positional", () => {

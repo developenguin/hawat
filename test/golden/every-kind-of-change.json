@@ -348,7 +348,22 @@
         "startLine": 1,
         "endLine": 1
       }
+    },
+    {
+      "id": "src/new.tsx#contract:component:View",
+      "path": "src/new.tsx",
+      "kind": "component",
+      "name": "View",
+      "status": "added",
+      "breaking": false,
+      "breakingReasons": [],
+      "after": "",
+      "entityId": "src/new.tsx#component:View",
+      "head": {
+        "startLine": 1,
+        "endLine": 1
+      }
     }
   ],
-  "fingerprint": "fd1cd0c32c03"
+  "fingerprint": "782a3f05ea32"
 }
