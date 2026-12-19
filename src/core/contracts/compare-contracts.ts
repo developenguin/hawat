@@ -1,5 +1,5 @@
 import type { ContractChange, EntityKind, FileChange } from "../model/change-model.ts";
-import type { ExtractedContract, Param, Signature } from "../parsing/extract-contracts.ts";
+import type { ExtractedContract, Field, Param, Signature } from "../parsing/extract-contracts.ts";
 import type { ExtractedEntity } from "../parsing/extract-entities.ts";
 import type { Analysis, Parsers } from "../parsing/parsers.ts";
 import { compareUtf8 } from "../sorting.ts";
@@ -115,10 +115,10 @@ function breakingReasons(was: ExtractedContract, now: ExtractedContract): string
       return fieldReasons(was, now, { noun: "member", methods: true });
     case "type":
     case "interface":
-      return was.fields.length === 0 && now.fields.length === 0
-        ? typeChanged(was.type, now.type)
-          ? ["type changed"]
-          : []
+      return was.type !== undefined || now.type !== undefined
+        ? was.type === now.type
+          ? []
+          : ["type changed"]
         : fieldReasons(was, now, { noun: "member", required: "now required" });
     case "component":
       return fieldReasons(was, now, { noun: "prop", added: true, required: "now required" });
@@ -182,11 +182,12 @@ function fieldReasons(was: ExtractedContract, now: ExtractedContract, rules: Fie
     if (next === undefined) reasons.push(`${rules.noun} ${field.name} removed`);
     else if (rules.methods && field.signature && next.signature)
       reasons.push(
-        ...signatureReasons(field.signature, next.signature).map(
-          (reason) => `${rules.noun} ${field.name}: ${reason}`,
-        ),
+        ...methodReasons(field, next).map((reason) => `${rules.noun} ${field.name}: ${reason}`),
       );
-    else {
+    else if (field.signature && next.signature) {
+      if (signatureReasons(field.signature, next.signature).length > 0)
+        reasons.push(`${rules.noun} ${field.name} type changed`);
+    } else {
       if (rules.required !== undefined && field.optional && !next.optional)
         reasons.push(`${rules.noun} ${field.name} ${rules.required}`);
       if (typeChanged(field.type, next.type))
@@ -200,4 +201,14 @@ function fieldReasons(was: ExtractedContract, now: ExtractedContract, rules: Fie
     }
   }
   return reasons;
+}
+
+function methodReasons(was: Field, now: Field): string[] {
+  if (was.overloads === undefined && now.overloads === undefined) {
+    return was.signature && now.signature ? signatureReasons(was.signature, now.signature) : [];
+  }
+  const kept = new Set((now.overloads ?? [now.signature]).map((signature) => signature?.form));
+  return (was.overloads ?? [was.signature]).some((signature) => !kept.has(signature?.form))
+    ? ["overload removed"]
+    : [];
 }

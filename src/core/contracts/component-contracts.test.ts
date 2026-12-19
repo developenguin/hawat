@@ -71,3 +71,31 @@ test("memo and forwardRef wrappers, and default exports, are components", () => 
 test("a component is not also a function contract", () => {
   expect(compare("", card("")).map(({ kind }) => kind)).toEqual(["component"]);
 });
+
+test("a props type declared after the component is found; rest elements are not props", () => {
+  expect(
+    compare(
+      "export function Row({ a }: P) { return <i />; }\ninterface P { a: string }",
+      "export function Row({ a }: P) { return <i />; }\ninterface P { a: string; b: string }",
+    )[0]?.breakingReasons,
+  ).toEqual(["required prop b added"]);
+  expect(
+    compare(
+      "export const Row = ({ a }) => <i />;",
+      "export const Row = ({ a, ...rest }) => <i />;",
+    ),
+  ).toEqual([]);
+});
+
+test("props from forwardRef and memo type arguments; clause exports", () => {
+  expect(
+    compare("", "export const Fwd = forwardRef<HTMLDivElement, { x: 1 }>((p, ref) => <i />);")[0]
+      ?.after,
+  ).toBe("x: 1");
+  expect(
+    compare(
+      "function Row() { return <i />; }\nexport { Row };",
+      "function Row(p: { a: 1 }) { return <i />; }\nexport { Row };",
+    )[0],
+  ).toMatchObject({ kind: "component", name: "Row", breaking: true });
+});

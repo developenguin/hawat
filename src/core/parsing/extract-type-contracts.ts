@@ -25,8 +25,17 @@ const hasToken = (node: Node, token: string) =>
   node.children.some((child) => child?.type === token);
 const withoutReturn = (form: string) => form.replace(/: unspecified$/, "");
 
+const indexName = (normalise: Normalise, member: Node) =>
+  normalise(member)
+    .replace(/:[^:\]]*$/, "")
+    .replace(/^readonly /, "");
+
 function keyOf(member: Node): string | undefined {
-  return (member.childForFieldName("name") ?? member.childForFieldName("key"))?.text;
+  return (
+    member.childForFieldName("name") ??
+    member.childForFieldName("key") ??
+    member.childForFieldName("property")
+  )?.text;
 }
 
 // Members of an object type or interface body.
@@ -56,7 +65,7 @@ export function typeMembers(body: Node, normalise: Normalise): Field[] {
             {
               name,
               line: optional ? signature.form.replace(name, `${name}?`) : signature.form,
-              type: signature.form,
+              type: undefined,
               optional,
               signature,
             },
@@ -64,16 +73,22 @@ export function typeMembers(body: Node, normalise: Normalise): Field[] {
         }
         case "call_signature":
         case "construct_signature": {
-          const name = member.type === "call_signature" ? "()" : "new()";
-          const signature = signatureOf(member, name, normalise);
-          return [{ name, line: signature.form, type: signature.form, optional: false, signature }];
+          const construct = member.type === "construct_signature";
+          const signature = signatureOf(member, "", normalise);
+          const line = `${construct ? "new" : ""}${signature.form}`;
+          return [
+            { name: construct ? "new()" : "()", line, type: undefined, optional: false, signature },
+          ];
         }
-        case "index_signature": {
-          const name = normalise(member)
-            .replace(/:[^:\]]*$/, "")
-            .replace(/^readonly /, "");
-          return [{ name, line: normalise(member), type: normalise(member), optional: false }];
-        }
+        case "index_signature":
+          return [
+            {
+              name: indexName(normalise, member),
+              line: normalise(member),
+              type: undefined,
+              optional: false,
+            },
+          ];
         default:
           return [];
       }
@@ -81,9 +96,15 @@ export function typeMembers(body: Node, normalise: Normalise): Field[] {
     .toSorted(byName);
 }
 
-function head(keyword: string, node: Node, normalise: Normalise, heritage: (Node | null)[]) {
+function head(
+  keyword: string,
+  node: Node,
+  normalise: Normalise,
+  heritage: (Node | null)[],
+  declared?: string,
+) {
   const typeParameters = node.childForFieldName("type_parameters");
-  const name = `${keyword} ${node.childForFieldName("name")?.text ?? ""}`;
+  const name = `${keyword} ${declared ?? node.childForFieldName("name")?.text ?? ""}`;
   return [
     `${name}${typeParameters === null ? "" : normalise(typeParameters)}`,
     ...heritage.filter((clause) => clause !== null).map((clause) => normalise(clause)),
@@ -110,7 +131,12 @@ export function typeAliasParts(node: Node, normalise: Normalise): TypeParts {
   const value = node.childForFieldName("value");
   const text = value === null ? "unspecified" : normalise(value);
   if (value?.type !== "object_type") {
-    return { kind: "type", form: text, fields: [], members: [], type: text };
+    const parameters = node.childForFieldName("type_parameters");
+    const form =
+      parameters === null
+        ? text
+        : `type ${node.childForFieldName("name")?.text ?? ""}${normalise(parameters)} = ${text}`;
+    return { kind: "type", form, fields: [], members: [], type: form };
   }
   const fields = typeMembers(value, normalise);
   return {
@@ -129,8 +155,8 @@ export function enumParts(node: Node): TypeParts {
   return { kind: "enum", form: members.join("\n"), fields: [], members, type: undefined };
 }
 
-export function classParts(node: Node, normalise: Normalise): TypeParts {
-  const fields = (node.childForFieldName("body")?.namedChildren ?? [])
+export function classParts(node: Node, normalise: Normalise, declaredName?: string): TypeParts {
+  const members = (node.childForFieldName("body")?.namedChildren ?? [])
     .flatMap((member): Field[] => {
       const modifier = member.namedChildren.find(
         (child) => child.type === "accessibility_modifier",
@@ -148,10 +174,15 @@ export function classParts(node: Node, normalise: Normalise): TypeParts {
         .join("");
       if (member.type === "index_signature") {
         return [
-          { name: normalise(member), line: normalise(member), type: undefined, optional: false },
+          {
+            name: indexName(normalise, member),
+            line: normalise(member),
+            type: undefined,
+            optional: false,
+          },
         ];
       }
-      if (member.type === "public_field_definition") {
+      if (member.type === "public_field_definition" || member.type === "field_definition") {
         const annotation = member.childForFieldName("type");
         const type = annotation === null ? undefined : typeOf(annotation, normalise);
         const optional = hasToken(member, "?");
@@ -182,21 +213,45 @@ export function classParts(node: Node, normalise: Normalise): TypeParts {
           type: undefined,
           optional: false,
           signature,
+          ...(member.type !== "method_definition" && { overload: true }),
         },
       ];
     })
     .toSorted(byMemberName);
+  const fields = mergeOverloads(members);
   const heritage = node.namedChildren.find((child) => child.type === "class_heritage") ?? null;
   const keyword = node.type === "abstract_class_declaration" ? "abstract class" : "class";
   return {
     kind: "class",
-    form: [head(keyword, node, normalise, [heritage]), ...fields.map((field) => field.line)].join(
-      "\n",
-    ),
+    form: [
+      head(keyword, node, normalise, [heritage], declaredName),
+      ...fields.map((field) => field.line),
+    ].join("\n"),
     fields,
     members: [],
     type: undefined,
   };
+}
+
+// Overload signatures of one method replace its implementation.
+function mergeOverloads(members: Field[]): Field[] {
+  const groups = Map.groupBy(members, (member) => member.name);
+  return [...groups.values()].flatMap((group): Field[] => {
+    const [first, ...rest] = group;
+    if (first === undefined) return [];
+    if (rest.length === 0 || group.some((field) => !field.signature)) return [first];
+    const overloads = group.filter((field) => field.overload);
+    const kept = overloads.length > 0 ? overloads : group;
+    const signature = kept[0]?.signature ?? first.signature;
+    return [
+      {
+        ...first,
+        line: kept.map((field) => field.line).join("\n"),
+        ...(signature && { signature }),
+        overloads: kept.flatMap((field) => (field.signature ? [field.signature] : [])),
+      },
+    ];
+  });
 }
 
 const pseudoProp = (type: string | undefined): Field[] => [
@@ -209,13 +264,14 @@ export function componentParts(
   node: Node,
   normalise: Normalise,
   declared: ReadonlyMap<string, Node>,
+  propsType?: Node,
 ): TypeParts {
   const first = parametersOf(node)[0];
-  const annotation = first?.childForFieldName("type") ?? null;
+  const annotation = first?.childForFieldName("type")?.namedChildren[0] ?? propsType;
   let fields: Field[] = [];
   if (first !== undefined) {
-    const type = annotation?.namedChildren[0];
-    const target = type?.type === "type_identifier" ? declared.get(type.text) : type;
+    const target =
+      annotation?.type === "type_identifier" ? declared.get(annotation.text) : annotation;
     const body =
       target?.type === "object_type"
         ? target
@@ -226,25 +282,27 @@ export function componentParts(
             ? target.childForFieldName("value")
             : null;
     const pattern = first.childForFieldName("pattern") ?? first;
-    if (annotation !== null) {
+    if (annotation !== undefined) {
       fields =
         body === null || body === undefined
-          ? pseudoProp(typeOf(annotation, normalise))
+          ? pseudoProp(normalise(annotation))
           : typeMembers(body, normalise);
     } else if (pattern.type === "object_pattern") {
-      fields = pattern.namedChildren.flatMap((entry) =>
-        boundNames(entry).map((name) => {
-          const optional =
-            entry.type === "object_assignment_pattern" ||
-            entry.childForFieldName("value")?.type === "assignment_pattern";
-          return {
-            name,
-            line: `${name}${optional ? "?" : ""}: unspecified`,
-            type: undefined,
-            optional,
-          };
-        }),
-      );
+      fields = pattern.namedChildren
+        .filter((entry) => entry.type !== "rest_pattern")
+        .flatMap((entry) =>
+          boundNames(entry).map((name) => {
+            const optional =
+              entry.type === "object_assignment_pattern" ||
+              entry.childForFieldName("value")?.type === "assignment_pattern";
+            return {
+              name,
+              line: `${name}${optional ? "?" : ""}: unspecified`,
+              type: undefined,
+              optional,
+            };
+          }),
+        );
     } else {
       fields = pseudoProp(undefined);
     }

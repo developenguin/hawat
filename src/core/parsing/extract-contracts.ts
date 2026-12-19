@@ -72,6 +72,21 @@ export function extractContracts(
       });
       return;
     }
+    if (earlier?.kind === "interface" && draft.kind === "interface") {
+      const fields = [
+        ...new Map([...earlier.fields, ...draft.fields].map((f) => [f.name, f])).values(),
+      ].toSorted((a, b) => compareUtf8(a.name, b.name));
+      locals.set(name, {
+        ...earlier,
+        exported: earlier.exported || draft.exported,
+        endLine: Math.max(earlier.endLine, draft.endLine),
+        fields,
+        form: [(earlier.form ?? "").split("\n")[0], ...fields.map((field) => field.line)].join(
+          "\n",
+        ),
+      });
+      return;
+    }
     if (earlier === undefined || earlier.kind !== "function" || draft.kind !== "function") {
       locals.set(name, draft);
       return;
@@ -87,7 +102,6 @@ export function extractContracts(
   };
 
   for (const statement of root.namedChildren) {
-    if (statement.type === "import_statement") collectImports(statement, imports);
     const typeNode =
       statement.type === "export_statement"
         ? statement.childForFieldName("declaration")
@@ -95,6 +109,10 @@ export function extractContracts(
     if (typeNode?.type === "interface_declaration" || typeNode?.type === "type_alias_declaration") {
       typeDeclarations.set(typeNode.childForFieldName("name")?.text ?? "", typeNode);
     }
+  }
+
+  for (const statement of root.namedChildren) {
+    if (statement.type === "import_statement") collectImports(statement, imports);
     if (statement.type === "expression_statement") assignments.push(statement);
     const isExport = statement.type === "export_statement";
     const isDefault = isExport && statement.children.some((child) => child.type === "default");
@@ -232,7 +250,7 @@ export function extractContracts(
         ? componentDraft(node, true)
         : functionDraft(node, declared ?? "default", true);
     }
-    if (node.type === "class_declaration" || node.type === "class") {
+    if (["class_declaration", "abstract_class_declaration", "class"].includes(node.type)) {
       return draftOf(classParts(node, normalise), node, true);
     }
     return initializerDraft("default", undefined, node, true);
@@ -306,7 +324,7 @@ export function extractContracts(
     const at = span ?? value ?? annotation;
     const wrapped = unwrapped === null ? null : unwrap(unwrapped);
     if (wrapped !== null && componentNames.has(name) && functionNodes.has(wrapped.type)) {
-      const draft = componentDraft(wrapped, exported);
+      const draft = componentDraft(wrapped, exported, propsTypeArgument(unwrapped));
       return at === undefined || at === null
         ? draft
         : { ...draft, startLine: at.startPosition.row + 1, endLine: at.endPosition.row + 1 };
@@ -318,6 +336,9 @@ export function extractContracts(
         : { ...draft, startLine: at.startPosition.row + 1, endLine: at.endPosition.row + 1 };
     }
     const node = at ?? root;
+    if (unwrapped?.type === "class") {
+      return draftOf(classParts(unwrapped, normalise, name), at ?? unwrapped, exported);
+    }
     if (unwrapped?.type === "object") {
       return { ...base("object", node), members: objectKeys(unwrapped), exported };
     }
@@ -340,8 +361,8 @@ export function extractContracts(
     };
   }
 
-  function componentDraft(node: Node, exported: boolean): Draft {
-    return draftOf(componentParts(node, normalise, typeDeclarations), node, exported);
+  function componentDraft(node: Node, exported: boolean, propsType?: Node): Draft {
+    return draftOf(componentParts(node, normalise, typeDeclarations, propsType), node, exported);
   }
 
   function typeDeclarationParts(node: Node): TypeParts | undefined {
@@ -359,6 +380,18 @@ export function extractContracts(
         return undefined;
     }
   }
+}
+
+// `forwardRef<Ref, Props>(…)` and `memo<Props>(…)`: the props type argument.
+function propsTypeArgument(node: Node | null): Node | undefined {
+  if (node?.type !== "call_expression") return undefined;
+  const callee = node.childForFieldName("function");
+  const name =
+    callee?.type === "member_expression"
+      ? callee.childForFieldName("property")?.text
+      : callee?.text;
+  const args = node.childForFieldName("type_arguments")?.namedChildren;
+  return name === "forwardRef" ? args?.[1] : name === "memo" ? args?.[0] : undefined;
 }
 
 function reExport(name: string, form: string, node: Node): ExtractedContract {

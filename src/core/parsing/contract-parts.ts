@@ -18,6 +18,9 @@ export type Field = {
   type: string | undefined;
   optional: boolean;
   signature?: Signature;
+  // More than one signature: the overloads of a method.
+  overloads?: Signature[];
+  overload?: true;
 };
 
 export const typeOf = (annotation: Node, normalise: Normalise): string =>
@@ -90,7 +93,9 @@ export function parametersOf(node: Node): Node[] {
 export function signatureOf(node: Node, name: string, normalise: Normalise): Signature {
   const params = parametersOf(node).map((param) => paramOf(param, normalise));
   const typeParameters = node.childForFieldName("type_parameters");
-  const returnType = node.childForFieldName("return_type");
+  const returnType =
+    node.childForFieldName("return_type") ??
+    (node.type === "construct_signature" ? node.childForFieldName("type") : null);
   const returns = returnType === null ? undefined : typeOf(returnType, normalise);
   const form = `${name}${typeParameters === null ? "" : normalise(typeParameters)}(${params.map(paramForm).join(", ")}): ${returns ?? "unspecified"}`;
   return { form, params, returns };

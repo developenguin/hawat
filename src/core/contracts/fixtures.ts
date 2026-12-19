@@ -4,7 +4,11 @@ import { contractChanges } from "./compare-contracts.ts";
 
 export const parsers = await loadParsers();
 
-export function fileOf(base: string, head: string, extra: Partial<FileChange> = {}): FileChange {
+export function fileOf(
+  base: string | undefined,
+  head: string | undefined,
+  extra: Partial<FileChange> = {},
+): FileChange {
   return {
     path: "src/a.tsx",
     status: "changed",
@@ -14,8 +18,8 @@ export function fileOf(base: string, head: string, extra: Partial<FileChange> = 
     lines: { added: 0, removed: 0 },
     hunks: [],
     entities: [],
-    base: { text: base, highlights: [] },
-    head: { text: head, highlights: [] },
+    ...(base !== undefined && { base: { text: base, highlights: [] } }),
+    ...(head !== undefined && { head: { text: head, highlights: [] } }),
     ...extra,
   };
 }
