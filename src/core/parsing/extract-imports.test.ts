@@ -40,7 +40,9 @@ test("a syntax error gives undefined", () => {
   expect(parsers.imports("typescript", 'import a from "./a"; const = ;')).toBeUndefined();
 });
 
-test("a syntax error in HTML or CSS gives undefined", () => {
-  expect(parsers.imports("css", '@import "a.css"; .a { color: ')).toBeUndefined();
-  expect(parsers.imports("html", '<script src="a.js"></script><p>a < b</p>')).toBeUndefined();
+test("HTML and CSS references are read from text the grammars flag as errors", () => {
+  const layered = "@import 'a.css' layer(x);\n@import url(b.css) supports(display: grid);";
+  expect(parsers.imports("css", layered)).toEqual(["a.css", "b.css"]);
+  expect(parsers.imports("css", '@import "a.css"; .a { color: ')).toEqual(["a.css"]);
+  expect(parsers.imports("html", '<script src="a.js"></script><p>a & b < c</p>')).toEqual(["a.js"]);
 });

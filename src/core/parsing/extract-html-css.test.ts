@@ -44,9 +44,19 @@ test("HTML imports are script src and link href values; CSS imports are @import 
   ).toEqual(["a.css", "b.css", "c.css"]);
 });
 
-test("a syntax error in HTML or CSS gives undefined", () => {
-  expect(parsers.analyse("css", ".a { color: ")).toBeUndefined();
-  expect(parsers.analyse("html", "<p>a < b</p>")).toBeUndefined();
+test("valid or broken HTML and CSS is never unparseable and keeps its facts", () => {
+  const html = parsers.analyse("html", '<p id="a">a & b < c</p>\n<div id="b">\n<p>open');
+  expect(html?.entities.map(({ name, startLine, endLine }) => [name, startLine, endLine])).toEqual([
+    ["#a", 1, 1],
+    ["#b", 2, 3],
+  ]);
+  expect(html?.highlights.length).toBeGreaterThan(0);
+  const css = parsers.analyse(
+    "css",
+    "@media (width >= 600px) {\n  .a { color: red }\n}\n.b { --x: { a: b } }\n.c { color: ",
+  );
+  expect(css?.entities.map(({ name }) => name)).toEqual(["@media (width >= 600px) .a", ".b", ".c"]);
+  expect(css?.contracts.map(({ name }) => name)).toEqual([".a", ".b", "--x", ".c"]);
 });
 
 test("nested CSS rules carry their parent selector, so equal inner selectors stay apart", () => {
