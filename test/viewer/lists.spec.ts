@@ -35,7 +35,6 @@ test("Lockfile not inlined: listed with its counts, no content", async ({ page }
   const row = page.locator(".row", { hasText: "pnpm-lock.yaml" });
   await expect(row).toContainText("+812 −40");
   await expect(row).toContainText("Changed");
-  await expect(row).toContainText("Content not included in the review");
   expect(readFileSync(reviews.rich.path, "utf8")).not.toContain("head-811");
 });
 
@@ -43,10 +42,9 @@ test("Binary file: listed as changed without content", async ({ page }) => {
   await page.goto(reviewUrl("rich"));
   const row = page.locator(".row", { hasText: "logo.png" });
   await expect(row).toContainText("Changed");
-  await expect(row).toContainText("Content not included in the review");
 });
 
-test("the files list shows every status with a symbol and a label, folders with counts", async ({
+test("the files list shows new, changed and removed files with a symbol and a label, folders with counts", async ({
   page,
 }) => {
   await page.goto(reviewUrl("rich"));

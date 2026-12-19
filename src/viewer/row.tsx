@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { marker } from "./statuses.ts";
+import { type MarkerId, marker } from "./statuses.ts";
 
 type RowProps = {
-  status: string;
+  status: MarkerId;
   // Extra symbols before the status symbol, for a breaking row.
   prefix?: string;
   name: ReactNode;

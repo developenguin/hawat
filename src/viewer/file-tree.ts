@@ -1,4 +1,5 @@
 import type { FileChange } from "../core/model/change-model.ts";
+import { compareUtf8 } from "./compare.ts";
 
 export type TreeNode =
   | { kind: "folder"; name: string; count: number; children: TreeNode[] }
@@ -8,7 +9,7 @@ type Folder = Extract<TreeNode, { kind: "folder" }>;
 
 const byName = (first: TreeNode, second: TreeNode) =>
   first.kind === second.kind
-    ? Number(first.name > second.name) - Number(first.name < second.name)
+    ? compareUtf8(first.name, second.name)
     : first.kind === "folder"
       ? -1
       : 1;

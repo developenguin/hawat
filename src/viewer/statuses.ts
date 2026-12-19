@@ -1,4 +1,6 @@
-export type Marker = { id: string; symbol: string; label: string; meaning: string };
+export type MarkerId =
+  "breaking" | "new" | "changed" | "removed" | "renamed" | "unchanged" | "local";
+export type Marker = { id: MarkerId; symbol: string; label: string; meaning: string };
 
 // The legend's markers, in the order interface-viewer.md lists them.
 export const markers: readonly Marker[] = [
@@ -33,7 +35,7 @@ export const markers: readonly Marker[] = [
 
 const byId = new Map(markers.map((entry) => [entry.id, entry]));
 
-export function marker(id: string): Marker {
+export function marker(id: MarkerId): Marker {
   const found = byId.get(id);
   if (found === undefined) throw new Error(`No marker ${id}`);
   return found;

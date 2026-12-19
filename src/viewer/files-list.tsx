@@ -3,14 +3,9 @@ import { buildTree, type TreeNode } from "./file-tree.ts";
 import { Row } from "./row.tsx";
 
 const unparseable = "Couldn't be parsed; shown as text";
-const withoutContent = "Content not included in the review";
 
 function FileRow({ file }: { file: FileChange }) {
-  const notes = [
-    ...(file.parseError ? [unparseable] : []),
-    ...(file.kind === "lockfile" || file.kind === "binary" ? [withoutContent] : []),
-    ...file.notes,
-  ];
+  const notes = [...(file.parseError ? [unparseable] : []), ...file.notes];
   const renamed =
     file.previousPath === undefined ? undefined : `${file.previousPath} → ${file.path}`;
   return (
