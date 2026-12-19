@@ -1,5 +1,5 @@
 import { graphlib, layout, type Point } from "@dagrejs/dagre";
-import type { MapData } from "./map-model.ts";
+import { displayName, type MapData } from "./map-model.ts";
 
 export type Box = { x: number; y: number; width: number; height: number };
 export type Layout = {
@@ -12,7 +12,9 @@ export type Layout = {
 const headerHeight = 32;
 const charWidth = 8;
 
-export const widthOf = (name: string) => Math.min(280, Math.max(160, name.length * charWidth + 96));
+// 160 to 280 by the name; a longer name is clipped in the node.
+export const widthOf = (name: string) =>
+  Math.min(280, Math.max(160, name.length * charWidth + 130));
 
 // Left to right, importer left of imported. Positions come from the union of both states.
 export function layoutMap(map: MapData): Layout {
@@ -21,7 +23,7 @@ export function layoutMap(map: MapData): Layout {
   graph.setDefaultEdgeLabel(() => ({}));
   for (const node of map.nodes) {
     graph.setNode(node.id, {
-      width: widthOf(node.id.split("/").at(-1) ?? node.id),
+      width: widthOf(displayName(node)),
       height: headerHeight,
     });
   }

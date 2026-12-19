@@ -1,4 +1,5 @@
 import type { ChangeModel } from "../core/model/change-model.ts";
+import { compareUtf8 } from "./compare.ts";
 
 export type MapState = "base" | "head";
 export type MapNode = {
@@ -12,8 +13,12 @@ export type MapNode = {
 export type MapEdge = { from: string; to: string; inBase: boolean; inHead: boolean };
 export type MapData = { nodes: MapNode[]; edges: MapEdge[] };
 
-const byId = <T extends { id: string }>(first: T, second: T) =>
-  Number(first.id > second.id) - Number(first.id < second.id);
+const basename = (path: string) => path.split("/").at(-1) ?? path;
+
+// The name a node shows: the file's name, or `old → new` for a rename.
+export const displayName = (node: MapNode) => node.label.split(" → ").map(basename).join(" → ");
+
+const byId = <T extends { id: string }>(first: T, second: T) => compareUtf8(first.id, second.id);
 
 // The union of both states: a renamed file is one node, whose edges at base are mapped from its
 // old path. Sorted, so the layout doesn't depend on the model's order.

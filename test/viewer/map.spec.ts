@@ -36,7 +36,8 @@ test("Renamed file", async ({ page }) => {
   const renamed = node(page, "src/a.ts → src/b.ts");
   await expect(renamed).toHaveCount(1);
   await expect(renamed).toContainText("Renamed");
-  await expect(node(page, "src/a.ts")).toHaveCount(1);
+  await expect(renamed).toContainText("a.ts → b.ts");
+  await expect(node(page, "src/b.ts")).toHaveCount(0);
 });
 
 test("Other files are never dropped", async ({ page }) => {

@@ -1,17 +1,18 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { layoutMap } from "./map-layout.ts";
-import { buildMap, type MapNode, type MapState, visibleIn } from "./map-model.ts";
+import { buildMap, displayName, type MapNode, type MapState, visibleIn } from "./map-model.ts";
 import { marker } from "./statuses.ts";
+import { usePanZoom } from "./use-pan-zoom.ts";
 
-type View = { x: number; y: number; scale: number };
-const fitted: View = { x: 0, y: 0, scale: 1 };
+const nameChars = (width: number, label: string) => Math.floor((width - 24 - label.length * 7) / 8);
+const clip = (text: string, chars: number) =>
+  text.length <= chars ? text : `${text.slice(0, Math.max(chars - 1, 1))}…`;
 
 function Node({ node, x, y, width }: { node: MapNode; x: number; y: number; width: number }) {
   const { symbol, label } = marker(node.status);
-  const name = node.label.includes(" → ")
-    ? (node.label.split("/").at(-1) ?? node.label)
-    : node.id.split("/").at(-1);
+  const name = displayName(node);
+  const shown = clip(`${node.breaking ? "⚠ " : ""}${symbol} ${name}`, nameChars(width, label));
   return (
     <g
       className={`map-node status-${node.status}${node.breaking ? " breaking" : ""}`}
@@ -20,10 +21,12 @@ function Node({ node, x, y, width }: { node: MapNode; x: number; y: number; widt
       aria-label={`${node.label}, ${node.breaking ? "Breaking, " : ""}${label}`}
     >
       <title>{node.label}</title>
+      {node.breaking ? (
+        <rect className="map-ring" x={-4} y={-4} width={width + 8} height={40} rx={6} />
+      ) : null}
       <rect width={width} height={32} rx={4} />
       <text x={8} y={20} className="map-name">
-        {node.breaking ? "⚠ " : ""}
-        {symbol} {name}
+        {shown}
       </text>
       <text x={width - 8} y={20} textAnchor="end" className="map-label">
         {label}
@@ -36,8 +39,7 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
   const map = useMemo(() => buildMap(model), [model]);
   const layout = useMemo(() => layoutMap(map), [map]);
   const [state, setState] = useState<MapState>("head");
-  const [view, setView] = useState<View>(fitted);
-  const drag = useRef<{ x: number; y: number } | null>(null);
+  const { view, fit, svg, handlers } = usePanZoom(layout.width);
   const shown = visibleIn(map, state);
   const nodes = new Map(shown.nodes.map((node) => [node.id, node]));
   return (
@@ -55,7 +57,7 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setView(fitted)}>
+        <button type="button" onClick={fit}>
           Fit
         </button>
       </div>
@@ -64,30 +66,8 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
         viewBox={`0 0 ${Math.max(layout.width, 1)} ${Math.max(layout.height, 1)}`}
         role="group"
         aria-label="Files and their imports"
-        onWheel={(event) => {
-          const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1;
-          setView((current) => ({
-            ...current,
-            scale: Math.min(4, Math.max(0.2, current.scale * factor)),
-          }));
-        }}
-        onPointerDown={(event) => {
-          drag.current = { x: event.clientX, y: event.clientY };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          const start = drag.current;
-          if (start === null) return;
-          drag.current = { x: event.clientX, y: event.clientY };
-          setView((current) => ({
-            ...current,
-            x: current.x + event.clientX - start.x,
-            y: current.y + event.clientY - start.y,
-          }));
-        }}
-        onPointerUp={() => {
-          drag.current = null;
-        }}
+        ref={svg}
+        {...handlers}
       >
         <defs>
           <marker
@@ -105,7 +85,7 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
         <g transform={`translate(${view.x},${view.y}) scale(${view.scale})`}>
           {shown.edges.map((edge) => (
             <path
-              key={`${edge.from}${edge.to}`}
+              key={`${edge.from}\0${edge.to}`}
               className="map-edge"
               data-from={edge.from}
               data-to={edge.to}

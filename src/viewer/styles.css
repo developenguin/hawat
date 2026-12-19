@@ -266,10 +266,10 @@ summary {
   stroke-width: 2;
   stroke-dasharray: 2 3;
 }
-.map-node.breaking rect {
-  filter: drop-shadow(0 0 0 var(--breaking));
-  outline: 3px solid var(--breaking);
-  outline-offset: 2px;
+.map-ring {
+  fill: none;
+  stroke: var(--breaking);
+  stroke-width: 3;
 }
 .map-node text {
   fill: var(--text);
