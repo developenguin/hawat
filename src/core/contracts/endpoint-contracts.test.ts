@@ -121,3 +121,21 @@ test("trailing slashes and repeated slashes are normalised, the root stays", () 
     ),
   ).toEqual(["/", "/a/b"]);
 });
+
+test("HTTP client calls with a config or body are not endpoints; wrapped route arrays are read", () => {
+  expect(
+    compare("", "axios.get('/api', config);\nclient.post('/x', body);").map(({ name }) => name),
+  ).toEqual([]);
+  expect(
+    compare("", "createBrowserRouter([{ path: '/a' }] as const);").map(({ name }) => name),
+  ).toEqual(["/a"]);
+});
+
+test("a kind-only change of an RTK Query endpoint says only so", () => {
+  expect(
+    compare(
+      api("getCart: builder.query({ query: () => '/cart' })"),
+      api("getCart: builder.mutation({ query: () => '/cart' })"),
+    )[0]?.breakingReasons,
+  ).toEqual(["kind changed"]);
+});

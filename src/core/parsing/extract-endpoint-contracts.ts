@@ -232,22 +232,26 @@ function routes(root: Node): ExtractedContract[] {
   jsxRoutes(outermost, "");
   for (const call of root.descendantsOfType("call_expression")) {
     if (!routerFactories.has(nameOf(call.childForFieldName("function")) ?? "")) continue;
-    let list = call.childForFieldName("arguments")?.namedChildren[0];
+    let list = unwrapped(call.childForFieldName("arguments")?.namedChildren[0]);
     if (list?.type === "identifier") list = declaredArray(root, list.text);
     if (list?.type === "array") objectRoutes(list, "");
   }
   return found;
 }
 
-function declaredArray(root: Node, name: string): Node | undefined {
-  let value = root
-    .descendantsOfType("variable_declarator")
-    .find((declarator) => declarator.childForFieldName("name")?.text === name)
-    ?.childForFieldName("value");
-  while (
-    value &&
-    ["as_expression", "satisfies_expression", "parenthesized_expression"].includes(value.type)
-  )
-    value = value.namedChildren[0] ?? null;
+const wrappers = new Set(["as_expression", "satisfies_expression", "parenthesized_expression"]);
+
+function unwrapped(node: Node | null | undefined): Node | undefined {
+  let value = node;
+  while (value && wrappers.has(value.type)) value = value.namedChildren[0];
   return value ?? undefined;
+}
+
+function declaredArray(root: Node, name: string): Node | undefined {
+  return unwrapped(
+    root
+      .descendantsOfType("variable_declarator")
+      .find((declarator) => declarator.childForFieldName("name")?.text === name)
+      ?.childForFieldName("value"),
+  );
 }
