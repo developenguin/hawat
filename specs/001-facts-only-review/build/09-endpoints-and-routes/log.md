@@ -7,7 +7,7 @@
 - Route objects are read from arrays passed to a router factory, directly or through a same-file `const`, also with `as`/`satisfies`; `Route` elements are read wherever they appear, nested ones joined to their parent, and wrapper elements (`Routes`, fragments, `Suspense`) are transparent.
 - A route with a non-literal path is skipped together with its children (the full path is unknown); an index route adds none but its siblings are unaffected.
 - A `Route` named differently or imported under another name is not recognised.
-- A route or JSX `<Route>` with spread props, a shorthand `path` or a spread object is skipped with its children: its path is unknown.
-- A route array passed by name resolves only to a top-level `const` in the file.
+- A route or JSX `<Route>` with spread props, a spread object or a path that does not resolve to a string literal is skipped with its children: its path is unknown.
+- A route array, a `children` array and a route `path` given by name resolve to the nearest `const`, `let` or `var` in an enclosing scope; a path resolves only when that value is a string literal.
 - Two registrations of one endpoint name with different kinds or paths merge into the first one's form; the later form is dropped.
 - Test and mock files are read like any other file (`rest.get('/x', resolver)` of msw v1 reads as an endpoint).

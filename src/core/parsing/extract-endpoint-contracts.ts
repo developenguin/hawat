@@ -206,7 +206,10 @@ function routes(root: Node): ExtractedContract[] {
         const attributes = tag.namedChildren.filter((a) => a.type === "jsx_attribute");
         const attribute = attributes.find((a) => a.namedChildren[0]?.text === "path");
         const value = attribute?.namedChildren[1];
-        const text = literal(value?.type === "jsx_expression" ? value.namedChildren[0] : value);
+        const text = resolved(
+          value?.type === "jsx_expression" ? value.namedChildren[0] : value,
+          child,
+        );
         const spread = tag.namedChildren.some((a) => a.type === "jsx_expression");
         if ((attribute !== undefined && text === undefined) || spread) continue;
         const isIndex = attributes.some((a) => a.namedChildren[0]?.text === "index");
@@ -226,16 +229,17 @@ function routes(root: Node): ExtractedContract[] {
           .find((pair) => pair.childForFieldName("key")?.text === key)
           ?.childForFieldName("value");
       const pathNode = get("path");
-      const text = literal(pathNode);
-      const unknown = route.namedChildren.some(
-        (member) =>
-          member.type === "spread_element" ||
-          (member.type === "shorthand_property_identifier" && member.text === "path"),
+      const shorthand = route.namedChildren.some(
+        (member) => member.type === "shorthand_property_identifier" && member.text === "path",
       );
-      if ((pathNode !== undefined && text === undefined) || unknown) continue;
+      const text = shorthand ? literal(lookup(route, "path")) : resolved(pathNode, route);
+      const spread = route.namedChildren.some((member) => member.type === "spread_element");
+      if (((pathNode !== undefined || shorthand) && text === undefined) || spread) continue;
       const path = text === undefined ? parent : joinPaths(parent, text);
       if (text !== undefined && get("index")?.text !== "true") add(path, route);
-      const children = get("children");
+      const childNode = get("children");
+      const children =
+        childNode?.type === "identifier" ? lookup(route, childNode.text) : unwrapped(childNode);
       if (children?.type === "array") objectRoutes(children, path);
     }
   };
@@ -257,7 +261,7 @@ function routes(root: Node): ExtractedContract[] {
   for (const call of root.descendantsOfType("call_expression")) {
     if (!routerFactories.has(nameOf(call.childForFieldName("function")) ?? "")) continue;
     let list = unwrapped(call.childForFieldName("arguments")?.namedChildren[0]);
-    if (list?.type === "identifier") list = declaredArray(root, list.text);
+    if (list?.type === "identifier") list = lookup(call, list.text);
     if (list?.type === "array") objectRoutes(list, "");
   }
   return found;
@@ -271,21 +275,30 @@ function unwrapped(node: Node | null | undefined): Node | undefined {
   return value ?? undefined;
 }
 
-function declaredArray(root: Node, name: string): Node | undefined {
-  const declarators = root.namedChildren
-    .map((statement) =>
-      statement.type === "export_statement"
-        ? statement.childForFieldName("declaration")
-        : statement,
-    )
-    .filter(
-      (statement) =>
-        statement?.type === "lexical_declaration" || statement?.type === "variable_declaration",
-    )
-    .flatMap((statement) => statement?.namedChildren ?? []);
-  return unwrapped(
-    declarators
-      .find((declarator) => declarator.childForFieldName("name")?.text === name)
-      ?.childForFieldName("value"),
-  );
+// The value of the nearest `const`, `let` or `var` named `name`, looking outwards from `from`.
+function lookup(from: Node, name: string): Node | undefined {
+  for (let scope = from.parent; scope !== null; scope = scope.parent) {
+    if (scope.type !== "program" && scope.type !== "statement_block") continue;
+    const declarator = scope.namedChildren
+      .map((statement) =>
+        statement.type === "export_statement"
+          ? statement.childForFieldName("declaration")
+          : statement,
+      )
+      .filter(
+        (statement) =>
+          statement?.type === "lexical_declaration" || statement?.type === "variable_declaration",
+      )
+      .flatMap((statement) => statement?.namedChildren ?? [])
+      .find((candidate) => candidate.childForFieldName("name")?.text === name);
+    if (declarator !== undefined) return unwrapped(declarator.childForFieldName("value"));
+  }
+  return undefined;
+}
+
+// A string literal, or an identifier naming a `const` string literal in an enclosing scope.
+function resolved(node: Node | null | undefined, from: Node): string | undefined {
+  const direct = literal(node);
+  if (direct !== undefined || node?.type !== "identifier") return direct;
+  return literal(lookup(from, node.text));
 }

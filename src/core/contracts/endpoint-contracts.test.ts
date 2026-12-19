@@ -140,23 +140,48 @@ test("a kind-only change of an RTK Query endpoint says only so", () => {
   ).toEqual(["kind changed"]);
 });
 
-test("routes with spread or shorthand paths are skipped with their children", () => {
+test("routes with spread props or an unresolvable path are skipped with their children", () => {
   const names = compare(
     "",
-    "createBrowserRouter([{ path, children: [{ path: 'y' }] }, { ...base, children: [{ path: 'z' }] }, { path: '/ok' }]);\nexport const R = () => (<Route {...p}><Route path=\"c\" /></Route>);",
+    "createBrowserRouter([{ path, children: [{ path: 'y' }] }, { ...base, children: [{ path: 'z' }] }, { path: dynamic(), children: [{ path: 'w' }] }, { path: '/ok' }]);\nexport const R = () => (<Route {...p}><Route path=\"c\" /></Route>);",
   )
     .filter(({ kind }) => kind === "ui-route")
     .map(({ name }) => name);
   expect(names).toEqual(["/ok"]);
 });
 
-test("route arrays resolve to top-level constants, not shadowing ones", () => {
-  expect(
-    compare(
-      "",
-      "function f() { const routes = []; }\nconst routes = [{ path: '/r' }];\ncreateBrowserRouter(routes);",
-    ).map(({ name }) => name),
-  ).toEqual(["/r"]);
+test("a path held by a const in an enclosing scope is resolved, as a value, shorthand or JSX expression", () => {
+  const names = compare(
+    "",
+    [
+      "const base = '/shop';",
+      "function make() {",
+      "  const path = 'inner';",
+      "  return createBrowserRouter([{ path: base, children: [{ path }] }]);",
+      "}",
+      "export const R = () => <Route path={base} />;",
+    ].join("\n"),
+  )
+    .filter(({ kind }) => kind === "ui-route")
+    .map(({ name }) => name);
+  expect(names).toEqual(["/shop", "/shop/inner"]);
+});
+
+test("route arrays resolve through the nearest scope, including children held by a name", () => {
+  const names = compare(
+    "",
+    [
+      "const routes = [{ path: '/outer' }];",
+      "function make() {",
+      "  const kids = [{ path: 'k' }];",
+      "  const routes = [{ path: '/inner', children: kids }];",
+      "  return createBrowserRouter(routes);",
+      "}",
+    ].join("\n"),
+  )
+    .filter(({ kind }) => kind === "ui-route")
+    .map(({ name }) => name);
+  expect(names).toEqual(["/inner", "/inner/k"]);
 });
 
 test("only the endpoints of the returned object count", () => {
