@@ -14,6 +14,8 @@ import { parseTarget } from "../core/target/parse-target.ts";
 import { resolveCurrentWork } from "../core/target/resolve-current-work.ts";
 import { resolveRange } from "../core/target/resolve-range.ts";
 import { clean } from "../store/clean.ts";
+import type { Launch } from "../store/launch.ts";
+import { openInBrowser } from "../store/open-browser.ts";
 import { writeReview } from "../store/store.ts";
 import { helpText, parseArguments } from "./parse-arguments.ts";
 
@@ -22,6 +24,9 @@ export type CliEnvironment = {
   workingDirectory: string;
   hawatVersion: string;
   hawatRoot: string;
+  environmentVariables: Readonly<Record<string, string | undefined>>;
+  platform: NodeJS.Platform;
+  launch: Launch;
   runCommand: CommandRunner;
   fileSystem: FileSystem;
   writeOutput: (text: string) => void;
@@ -86,4 +91,12 @@ async function runCommandLine(environment: CliEnvironment): Promise<void> {
   reportProgress("Writing review …");
   const path = await writeReview(repository, model, render(model, bundle));
   environment.writeOutput(`${path}\n`);
+  if (!command.openBrowser) return;
+  const note = await openInBrowser(path, {
+    environmentVariables: environment.environmentVariables,
+    platform: environment.platform,
+    fileSystem: environment.fileSystem,
+    launch: environment.launch,
+  });
+  if (note !== undefined) environment.writeError(`${note}\n`);
 }
