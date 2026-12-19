@@ -139,3 +139,30 @@ test("a kind-only change of an RTK Query endpoint says only so", () => {
     )[0]?.breakingReasons,
   ).toEqual(["kind changed"]);
 });
+
+test("routes with spread or shorthand paths are skipped with their children", () => {
+  const names = compare(
+    "",
+    "createBrowserRouter([{ path, children: [{ path: 'y' }] }, { ...base, children: [{ path: 'z' }] }, { path: '/ok' }]);\nexport const R = () => (<Route {...p}><Route path=\"c\" /></Route>);",
+  )
+    .filter(({ kind }) => kind === "ui-route")
+    .map(({ name }) => name);
+  expect(names).toEqual(["/ok"]);
+});
+
+test("route arrays resolve to top-level constants, not shadowing ones", () => {
+  expect(
+    compare(
+      "",
+      "function f() { const routes = []; }\nconst routes = [{ path: '/r' }];\ncreateBrowserRouter(routes);",
+    ).map(({ name }) => name),
+  ).toEqual(["/r"]);
+});
+
+test("only the endpoints of the returned object count", () => {
+  expect(
+    compare("", api("a: builder.query({ query: () => '/a' }), extra: { y: builder.mutation({}) }"))
+      .filter(({ kind }) => kind === "client-endpoint")
+      .map(({ name }) => name),
+  ).toEqual(["a"]);
+});

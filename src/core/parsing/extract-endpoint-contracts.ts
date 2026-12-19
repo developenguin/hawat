@@ -130,21 +130,39 @@ function clientEndpoints(call: Node): ExtractedContract[] {
     definition.childForFieldName("parameter");
   const builderName =
     builder?.type === "identifier" ? builder.text : builder?.childForFieldName("pattern")?.text;
-  return definition.descendantsOfType("pair").flatMap((pair): ExtractedContract[] => {
-    const value = pair.childForFieldName("value");
-    const callee = value?.type === "call_expression" ? value.childForFieldName("function") : null;
-    const kind =
-      callee?.type === "member_expression" ? callee.childForFieldName("property")?.text : undefined;
-    const receiver = callee?.childForFieldName("object")?.text;
-    const key = pair.childForFieldName("key");
-    if ((kind !== "query" && kind !== "mutation") || receiver !== builderName || key === null)
-      return [];
-    const path = endpointPath(value?.childForFieldName("arguments")?.namedChildren[0]) ?? "dynamic";
-    const name = literal(key) ?? key.text;
-    return [
-      contractOf("client-endpoint", name, `${kind} ${path}`, pair, { type: kind, members: [path] }),
-    ];
-  });
+  return (returnedObject(definition)?.namedChildren ?? [])
+    .filter((pair) => pair.type === "pair")
+    .flatMap((pair): ExtractedContract[] => {
+      const value = pair.childForFieldName("value");
+      const callee = value?.type === "call_expression" ? value.childForFieldName("function") : null;
+      const kind =
+        callee?.type === "member_expression"
+          ? callee.childForFieldName("property")?.text
+          : undefined;
+      const receiver = callee?.childForFieldName("object")?.text;
+      const key = pair.childForFieldName("key");
+      if ((kind !== "query" && kind !== "mutation") || receiver !== builderName || key === null)
+        return [];
+      const path =
+        endpointPath(value?.childForFieldName("arguments")?.namedChildren[0]) ?? "dynamic";
+      const name = literal(key) ?? key.text;
+      return [
+        contractOf("client-endpoint", name, `${kind} ${path}`, pair, {
+          type: kind,
+          members: [path],
+        }),
+      ];
+    });
+}
+
+// `query: () => "/x"` and `query: () => ({ url: "/x" })`.
+// The object an `endpoints` callback returns.
+function returnedObject(definition: Node): Node | undefined {
+  const body = unwrapped(definition.childForFieldName("body"));
+  if (body?.type === "object") return body;
+  const returned = body?.descendantsOfType("return_statement")[0]?.namedChildren[0];
+  const object = unwrapped(returned);
+  return object?.type === "object" ? object : undefined;
 }
 
 // `query: () => "/x"` and `query: () => ({ url: "/x" })`.
@@ -168,7 +186,7 @@ function endpointPath(options: Node | undefined): string | undefined {
 }
 
 // React Router paths: parent + "/" + child, a child starting with "/" stands alone.
-export function joinPaths(parent: string, child: string): string {
+function joinPaths(parent: string, child: string): string {
   const joined = (child.startsWith("/") ? child : `${parent}/${child}`).replaceAll(/\/{2,}/g, "/");
   return joined.length > 1 && joined.endsWith("/") ? joined.slice(0, -1) : joined;
 }
@@ -189,7 +207,8 @@ function routes(root: Node): ExtractedContract[] {
         const attribute = attributes.find((a) => a.namedChildren[0]?.text === "path");
         const value = attribute?.namedChildren[1];
         const text = literal(value?.type === "jsx_expression" ? value.namedChildren[0] : value);
-        if (attribute !== undefined && text === undefined) continue;
+        const spread = tag.namedChildren.some((a) => a.type === "jsx_expression");
+        if ((attribute !== undefined && text === undefined) || spread) continue;
         const isIndex = attributes.some((a) => a.namedChildren[0]?.text === "index");
         const path = text === undefined ? parent : joinPaths(parent, text);
         if (text !== undefined && !isIndex) add(path, child);
@@ -208,7 +227,12 @@ function routes(root: Node): ExtractedContract[] {
           ?.childForFieldName("value");
       const pathNode = get("path");
       const text = literal(pathNode);
-      if (pathNode !== undefined && text === undefined) continue;
+      const unknown = route.namedChildren.some(
+        (member) =>
+          member.type === "spread_element" ||
+          (member.type === "shorthand_property_identifier" && member.text === "path"),
+      );
+      if ((pathNode !== undefined && text === undefined) || unknown) continue;
       const path = text === undefined ? parent : joinPaths(parent, text);
       if (text !== undefined && get("index")?.text !== "true") add(path, route);
       const children = get("children");
@@ -248,9 +272,19 @@ function unwrapped(node: Node | null | undefined): Node | undefined {
 }
 
 function declaredArray(root: Node, name: string): Node | undefined {
+  const declarators = root.namedChildren
+    .map((statement) =>
+      statement.type === "export_statement"
+        ? statement.childForFieldName("declaration")
+        : statement,
+    )
+    .filter(
+      (statement) =>
+        statement?.type === "lexical_declaration" || statement?.type === "variable_declaration",
+    )
+    .flatMap((statement) => statement?.namedChildren ?? []);
   return unwrapped(
-    root
-      .descendantsOfType("variable_declarator")
+    declarators
       .find((declarator) => declarator.childForFieldName("name")?.text === name)
       ?.childForFieldName("value"),
   );
