@@ -2,7 +2,15 @@ import type { ChangeModel } from "../core/model/change-model.ts";
 import { compareUtf8 } from "./compare.ts";
 
 export type MapState = "base" | "head";
+export type MapEntity = {
+  id: string;
+  name: string;
+  status: "new" | "changed" | "removed";
+  inBase: boolean;
+  inHead: boolean;
+};
 export type MapNode = {
+  entities: MapEntity[];
   id: string;
   label: string;
   status: "new" | "changed" | "removed" | "renamed" | "unchanged";
@@ -37,6 +45,13 @@ export function buildMap(model: ChangeModel): MapData {
       label: file.previousPath === undefined ? file.path : `${file.previousPath} → ${file.path}`,
       status: file.status,
       breaking: breaking.has(file.path),
+      entities: file.entities.map((entity) => ({
+        id: entity.id,
+        name: entity.name,
+        status: entity.status,
+        inBase: entity.status !== "new",
+        inHead: entity.status !== "removed",
+      })),
       inBase: file.status !== "new",
       inHead: file.status !== "removed",
     })),
@@ -45,6 +60,7 @@ export function buildMap(model: ChangeModel): MapData {
       label: neighbour.path,
       status: "unchanged" as const,
       breaking: false,
+      entities: [],
       inBase: true,
       inHead: true,
     })),

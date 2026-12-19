@@ -27,12 +27,15 @@ export function usePanZoom(width: number) {
   const handlers = {
     onPointerDown(event: PointerEvent<SVGSVGElement>) {
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      event.currentTarget.setPointerCapture(event.pointerId);
     },
     onPointerMove(event: PointerEvent<SVGSVGElement>) {
       const previous = pointers.current.get(event.pointerId);
       if (previous === undefined) return;
       const current = { x: event.clientX, y: event.clientY };
+      // Captured only once the pointer moves, so a plain click still reaches what was clicked.
+      if (Math.hypot(current.x - previous.x, current.y - previous.y) > 3) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
       const other = [...pointers.current].find(([id]) => id !== event.pointerId)?.[1];
       if (other === undefined) {
         const unit = width / Math.max(event.currentTarget.clientWidth, 1);
