@@ -76,3 +76,44 @@ test("custom properties inside at-rules nested in a rule are declared by it", ()
     css?.contracts.filter(({ kind }) => kind === "css-custom-property").map(({ name }) => name),
   ).toEqual(["--x", "--y"]);
 });
+
+test("nested rules without & are read, with declarations around them", () => {
+  const css = parsers.analyse(
+    "css",
+    ".a { .b { color: red } color: blue; > .c { --y: 1 } }\ndiv { span {} }\n.d { @media (x) { .e { --z: 1 } } }",
+  );
+  expect(css?.entities.map(({ name }) => name)).toEqual([
+    ".a",
+    ".a .b",
+    ".a > .c",
+    "div",
+    "div span",
+    ".d",
+    ".d @media (x) .e",
+  ]);
+  expect(css?.contracts.map(({ name }) => name).toSorted()).toEqual([
+    "--y",
+    "--z",
+    ".a",
+    ".b",
+    ".c",
+    ".d",
+    ".e",
+  ]);
+});
+
+test("deeply nested HTML is read", () => {
+  const depth = 20000;
+  const html = `${"<div>".repeat(depth)}<p id="deep"></p>`;
+  expect(parsers.analyse("html", html)?.entities.map(({ name }) => name)).toEqual(["#deep"]);
+});
+
+test("ranges stop at the last character, not the line break after an unclosed construct", () => {
+  const html = parsers.analyse("html", '<ul><li id="a">x\n\n<li id="b">y\n</ul>\n');
+  expect(html?.entities.map(({ name, startLine, endLine }) => [name, startLine, endLine])).toEqual([
+    ["#a", 1, 1],
+    ["#b", 3, 3],
+  ]);
+  const css = parsers.analyse("css", ".c { color: red\n\n\n");
+  expect(css?.entities.map(({ startLine, endLine }) => [startLine, endLine])).toEqual([[1, 1]]);
+});

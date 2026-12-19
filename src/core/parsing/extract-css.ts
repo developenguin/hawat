@@ -2,6 +2,7 @@ import { type CssNode, parse, walk } from "css-tree";
 import { contractAt, rememberContract } from "./contract-parts.ts";
 import type { ExtractedContract } from "./extract-contracts.ts";
 import { type ExtractedEntity, rememberEntity } from "./extract-entities.ts";
+import { sourceLines } from "./source-lines.ts";
 
 const collapse = (text: string) => text.replaceAll(/\s+/g, " ").trim();
 const keyframesName = /^(?:-[a-z]+-)?keyframes$/i;
@@ -18,26 +19,14 @@ export function analyseCss(text: string): {
 } {
   const entities = new Map<string, ExtractedEntity>();
   const contracts = new Map<string, ExtractedContract>();
-  const newlines = [...text.matchAll(/\n/g)].map((match) => match.index);
-  const lineAt = (offset: number) => {
-    let low = 0;
-    let high = newlines.length;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if ((newlines[middle] ?? 0) < offset) low = middle + 1;
-      else high = middle;
-    }
-    return low + 1;
-  };
+  const positions = sourceLines(text);
   const range = (node: CssNode) =>
-    node.loc === null
-      ? undefined
-      : { startLine: lineAt(node.loc.start.offset), endLine: lineAt(node.loc.end.offset) };
+    node.loc === null ? undefined : positions.trimmed(node.loc.start.offset, node.loc.end.offset);
   const source = (node: CssNode | null | undefined) =>
     node?.loc ? text.slice(node.loc.start.offset, node.loc.end.offset) : "";
   const entity = (kind: "rule" | "keyframes", name: string, node: CssNode) => {
     const lines = range(node);
-    if (lines !== undefined) rememberEntity(entities, { kind, name, ...lines, text: source(node) });
+    if (lines !== undefined) rememberEntity(entities, { kind, name, ...lines });
   };
   const contract = (kind: ExtractedContract["kind"], name: string, node: CssNode) => {
     const lines = range(node);
@@ -45,8 +34,23 @@ export function analyseCss(text: string): {
       rememberContract(contracts, contractAt(kind, name, name, lines.startLine, lines.endLine));
     }
   };
+  // css-tree keeps a nested rule that does not start with `&` as raw text, together with the
+  // declarations after it; parsed again as a stylesheet it gives the rules.
+  const expand = (nodes: CssNode[]) =>
+    nodes.flatMap((node) => {
+      if (node.type !== "Raw" || node.loc === null) return [node];
+      const { start, end } = node.loc;
+      const parsed = parse(text.slice(start.offset, end.offset), {
+        positions: true,
+        offset: start.offset,
+      });
+      return childrenOf(parsed).filter(
+        (found) =>
+          found.type !== "Rule" || text.charAt(found.block?.loc?.start.offset ?? -1) === "{",
+      );
+    });
   const visit = (nodes: CssNode[], context: string) => {
-    for (const node of nodes) {
+    for (const node of expand(nodes)) {
       if (node.type === "Rule") {
         const name = collapse(`${context} ${source(node.prelude)}`);
         entity("rule", name, node);

@@ -11,6 +11,6 @@ declare module "css-tree" {
     block?: CssNode | null;
     children?: { toArray(): CssNode[] } | null;
   };
-  export function parse(text: string, options: { positions: boolean }): CssNode;
+  export function parse(text: string, options: { positions: boolean; offset?: number }): CssNode;
   export function walk(ast: CssNode, options: { enter(node: CssNode): void }): void;
 }
