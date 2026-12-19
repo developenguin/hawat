@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { Language as TreeSitterLanguage, type Node, Parser, Query } from "web-tree-sitter";
 import { type ExtractedEntity, extractEntities } from "./extract-entities.ts";
 import { extractContracts, type ExtractedContract } from "./extract-contracts.ts";
+import { analyseCss, cssImports } from "./extract-css.ts";
+import { analyseHtml, htmlImports } from "./extract-html.ts";
 import { extractImports } from "./extract-imports.ts";
 import type { Language } from "../model/change-model.ts";
 import { compareUtf8 } from "../sorting.ts";
@@ -30,7 +32,7 @@ const javascriptQueries = ["tree-sitter-javascript/queries/highlights.scm"];
 const jsxQuery = "tree-sitter-javascript/queries/highlights-jsx.scm";
 const typescriptQuery = "tree-sitter-typescript/queries/highlights.scm";
 
-// Grammars by file language; html and css have none yet and stay unparsed.
+// Grammars by file language.
 const grammars: Partial<Record<Language, Grammar>> = {
   javascript: {
     wasm: "tree-sitter-javascript/tree-sitter-javascript.wasm",
@@ -43,6 +45,14 @@ const grammars: Partial<Record<Language, Grammar>> = {
   tsx: {
     wasm: "tree-sitter-typescript/tree-sitter-tsx.wasm",
     highlightQueries: [...javascriptQueries, typescriptQuery, jsxQuery],
+  },
+  html: {
+    wasm: "tree-sitter-html/tree-sitter-html.wasm",
+    highlightQueries: ["tree-sitter-html/queries/highlights.scm"],
+  },
+  css: {
+    wasm: "tree-sitter-css/tree-sitter-css.wasm",
+    highlightQueries: ["tree-sitter-css/queries/highlights.scm"],
   },
 };
 
@@ -105,15 +115,23 @@ async function load(): Promise<Parsers> {
             found.end,
             captureIndex.get(found.capture) ?? 0,
           ]),
-          ...extracted(root, text),
+          ...extracted(language, root, text),
         })),
       ),
     imports: (language, text) =>
-      cached(imports, language, text, () => withTree(language, text, extractImports)),
+      cached(imports, language, text, () =>
+        withTree(
+          language,
+          text,
+          language === "html" ? htmlImports : language === "css" ? cssImports : extractImports,
+        ),
+      ),
   };
 }
 
-function extracted(root: Node, text: string) {
+function extracted(language: string, root: Node, text: string) {
+  if (language === "html") return analyseHtml(root);
+  if (language === "css") return analyseCss(root);
   const entities = extractEntities(root, text);
   const components = new Set(
     entities.filter((entity) => entity.kind === "component").map((entity) => entity.name),

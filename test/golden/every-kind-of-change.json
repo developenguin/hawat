@@ -39,11 +39,11 @@
       },
       "base": {
         "text": "a\nb\n",
-        "highlights": [0, 1, 21, 2, 3, 21]
+        "highlights": [0, 1, 22, 2, 3, 22]
       },
       "head": {
         "text": "a\nb\n",
-        "highlights": [0, 1, 21, 2, 3, 21]
+        "highlights": [0, 1, 22, 2, 3, 22]
       },
       "hunks": [],
       "entities": []
@@ -92,13 +92,13 @@
       },
       "base": {
         "text": "export const a = 1;\n",
-        "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 21, 15, 16, 11, 17, 18, 10, 18, 19, 14]
+        "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 22, 15, 16, 11, 17, 18, 10, 18, 19, 14]
       },
       "head": {
         "text": "export const a = 2;\nexport const b = 3;\n",
         "highlights": [
-          0, 6, 9, 7, 12, 9, 13, 14, 21, 15, 16, 11, 17, 18, 10, 18, 19, 14, 20, 26, 9, 27, 32, 9,
-          33, 34, 21, 35, 36, 11, 37, 38, 10, 38, 39, 14
+          0, 6, 9, 7, 12, 9, 13, 14, 22, 15, 16, 11, 17, 18, 10, 18, 19, 14, 20, 26, 9, 27, 32, 9,
+          33, 34, 22, 35, 36, 11, 37, 38, 10, 38, 39, 14
         ]
       },
       "hunks": [
@@ -174,11 +174,11 @@
       },
       "base": {
         "text": "export const x = 1;\n",
-        "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 21, 15, 16, 11, 17, 18, 10, 18, 19, 14]
+        "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 22, 15, 16, 11, 17, 18, 10, 18, 19, 14]
       },
       "head": {
         "text": "export const x = 1;\n",
-        "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 21, 15, 16, 11, 17, 18, 10, 18, 19, 14]
+        "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 22, 15, 16, 11, 17, 18, 10, 18, 19, 14]
       },
       "hunks": [],
       "entities": []
@@ -196,7 +196,7 @@
       "head": {
         "text": "export const View = () => <div />;\n",
         "highlights": [
-          0, 6, 9, 7, 12, 9, 13, 17, 19, 18, 19, 11, 20, 21, 13, 21, 22, 13, 23, 25, 11, 26, 27, 13,
+          0, 6, 9, 7, 12, 9, 13, 17, 20, 18, 19, 11, 20, 21, 13, 21, 22, 13, 23, 25, 11, 26, 27, 13,
           27, 30, 18, 31, 33, 13, 33, 34, 14
         ]
       },
@@ -234,7 +234,7 @@
       },
       "base": {
         "text": ".a {}\n",
-        "highlights": []
+        "highlights": [0, 1, 14, 1, 2, 12, 3, 4, 13, 4, 5, 13]
       },
       "hunks": [
         {
@@ -245,7 +245,18 @@
           "lines": ["-.a {}"]
         }
       ],
-      "entities": []
+      "entities": [
+        {
+          "id": "src/removed.css#rule:.a",
+          "kind": "rule",
+          "name": ".a",
+          "status": "removed",
+          "base": {
+            "startLine": 1,
+            "endLine": 1
+          }
+        }
+      ]
     },
     {
       "path": "vendor/lib",
@@ -292,6 +303,7 @@
     "string",
     "string.special",
     "tag",
+    "tag.error",
     "type",
     "type.builtin",
     "variable",
@@ -314,6 +326,20 @@
       "breakingReasons": ["removed"],
       "before": "unspecified",
       "entityId": "src/old-name.ts#variable:x",
+      "base": {
+        "startLine": 1,
+        "endLine": 1
+      }
+    },
+    {
+      "id": "src/removed.css#contract:css-class:.a",
+      "path": "src/removed.css",
+      "kind": "css-class",
+      "name": ".a",
+      "status": "removed",
+      "breaking": true,
+      "breakingReasons": ["removed"],
+      "before": ".a",
       "base": {
         "startLine": 1,
         "endLine": 1
@@ -365,5 +391,5 @@
       }
     }
   ],
-  "fingerprint": "782a3f05ea32"
+  "fingerprint": "98849d5d9f74"
 }

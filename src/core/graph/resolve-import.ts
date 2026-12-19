@@ -79,3 +79,21 @@ function captureWildcard(pattern: string, star: number, specifier: string): stri
     ? specifier.slice(prefix.length, specifier.length - suffix.length)
     : undefined;
 }
+
+// A file an HTML or CSS file references, by path from the referencing file's folder, exact names
+// only. A leading `/` means the folder too in HTML (Vite's root convention) and nothing in CSS;
+// URLs and protocol-relative references name no file.
+export function resolveAsset(
+  specifier: string,
+  importer: string,
+  files: ReadonlySet<string>,
+  rootedIsRelative: boolean,
+): string | undefined {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(specifier) || specifier.startsWith("//")) return undefined;
+  if (specifier.startsWith("/") && !rootedIsRelative) return undefined;
+  const path = posix.join(
+    posix.dirname(importer),
+    specifier.replace(/[?#].*$/, "").replace(/^\/+/, ""),
+  );
+  return files.has(path) ? path : undefined;
+}

@@ -1,5 +1,5 @@
 import type { Node } from "web-tree-sitter";
-import type { ContractKind } from "../model/change-model.ts";
+import { contractOf } from "./contract-parts.ts";
 import type { ExtractedContract } from "./extract-contracts.ts";
 
 const serverMethods = new Set(["get", "post", "put", "patch", "delete", "options", "head", "all"]);
@@ -49,28 +49,6 @@ export function extractEndpointContracts(root: Node): ExtractedContract[] {
     );
   }
   return [...merged.values()];
-}
-
-function contractOf(
-  kind: ContractKind,
-  name: string,
-  form: string,
-  node: Node,
-  extra: Partial<ExtractedContract> = {},
-): ExtractedContract {
-  return {
-    kind,
-    name,
-    form,
-    signatures: [],
-    overloaded: false,
-    type: undefined,
-    members: [],
-    fields: [],
-    startLine: node.startPosition.row + 1,
-    endLine: node.endPosition.row + 1,
-    ...extra,
-  };
 }
 
 // The value of a string literal or a template literal without substitutions.

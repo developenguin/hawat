@@ -1,4 +1,6 @@
 import type { Node } from "web-tree-sitter";
+import type { ContractKind } from "../model/change-model.ts";
+import type { ExtractedContract } from "./extract-contracts.ts";
 
 export type Normalise = (node: Node) => string;
 
@@ -99,4 +101,41 @@ export function signatureOf(node: Node, name: string, normalise: Normalise): Sig
   const returns = returnType === null ? undefined : typeOf(returnType, normalise);
   const form = `${name}${typeParameters === null ? "" : normalise(typeParameters)}(${params.map(paramForm).join(", ")}): ${returns ?? "unspecified"}`;
   return { form, params, returns };
+}
+
+export function contractOf(
+  kind: ContractKind,
+  name: string,
+  form: string,
+  node: Node,
+  extra: Partial<ExtractedContract> = {},
+): ExtractedContract {
+  return {
+    kind,
+    name,
+    form,
+    signatures: [],
+    overloaded: false,
+    type: undefined,
+    members: [],
+    fields: [],
+    startLine: node.startPosition.row + 1,
+    endLine: node.endPosition.row + 1,
+    ...extra,
+  };
+}
+
+// Contracts of one kind and name merge, the range spanning first start to last end.
+export function rememberContract(
+  into: Map<string, ExtractedContract>,
+  contract: ExtractedContract,
+) {
+  const key = `${contract.kind}\0${contract.name}`;
+  const earlier = into.get(key);
+  into.set(
+    key,
+    earlier === undefined
+      ? contract
+      : { ...earlier, endLine: Math.max(earlier.endLine, contract.endLine) },
+  );
 }
