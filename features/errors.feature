@@ -57,7 +57,6 @@ Feature: Errors
     Then Hawat stops with a message that "no-such-branch" couldn't be found
 
   # Source: 001-facts-only-review — design: Resolve — Scenario: Missing range commit is fetched
-  @wip
   Scenario: Missing range commit is fetched
     Given commit <full SHA X> exists on origin but not in the local clone
     When the user runs "hawat <full SHA A>..<full SHA X>"

@@ -11,7 +11,7 @@ import { runCli } from "./run-cli.ts";
 afterAll(removeTemporaryDirectories);
 
 describe("fetching range commits and cleaning up", () => {
-  test("fetches a missing full SHA into refs/hawat only, and clean removes it", async () => {
+  test("Missing range commit is fetched into refs/hawat only, and clean removes it", async () => {
     const { clone, base, head } = cloneWithoutFeatureBranch();
     const userRefsBefore = git(clone, "for-each-ref", "refs/remotes", "refs/heads");
 
@@ -22,16 +22,18 @@ describe("fetching range commits and cleaning up", () => {
         `Fetching commit ${head.slice(0, 7)} from origin …`,
         `Reading 1 files at ${base.slice(0, 7)} and 2 files at ${head.slice(0, 7)} …`,
         "Comparing 1 changed files …",
-        "Writing review files isn't available in this version of Hawat yet.\n",
+        "Writing review …\n",
       ].join("\n"),
     );
+    expect(result.exitCode).toBe(0);
+    expect(existsSync(result.output.trimEnd())).toBe(true);
     expect(git(clone, "rev-parse", `refs/hawat/commit/${head}`).trim()).toBe(head);
     expect(git(clone, "for-each-ref", "refs/remotes", "refs/heads")).toBe(userRefsBefore);
     expect(existsSync(join(clone, ".git", "FETCH_HEAD"))).toBe(false);
 
     expect(await runCli(clone, "clean")).toEqual({
       exitCode: 0,
-      output: "Removed 1 fetched ref.\n",
+      output: "Removed 1 review file, 1 fetched ref and the .hawat exclude entry.\n",
       error: "",
     });
     expect(git(clone, "for-each-ref", "refs/hawat")).toBe("");

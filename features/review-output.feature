@@ -1,7 +1,6 @@
 Feature: Review output
 
   # Source: 001-facts-only-review — Scenario: Review is git-ignored without touching .gitignore
-  @wip
   Scenario: Review is git-ignored without touching .gitignore
     When the user runs "hawat 42"
     Then "git status" shows no new or modified files
@@ -56,7 +55,6 @@ Feature: Review output
     And the status colours meet the contrast and colour-blind rules in interface-viewer.md
 
   # Source: 001-facts-only-review — design: Model and fingerprint — Scenario: Retitled PR gets a new fingerprint
-  @wip
   Scenario: Retitled PR gets a new fingerprint
     Given a review of PR 42 exists
     When PR 42 is retitled without new commits and the user runs "hawat 42"
