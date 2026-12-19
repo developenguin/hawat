@@ -120,6 +120,11 @@ function breakingReasons(was: ExtractedContract, now: ExtractedContract): string
           ? []
           : ["type changed"]
         : fieldReasons(was, now, { noun: "member", required: "now required" });
+    case "client-endpoint":
+      return [
+        ...(was.type === now.type ? [] : ["kind changed"]),
+        ...(was.members[0] === now.members[0] ? [] : ["path changed"]),
+      ];
     case "component":
       return fieldReasons(was, now, { noun: "prop", added: true, required: "now required" });
     default:
