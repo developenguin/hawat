@@ -16,3 +16,4 @@ TypeScript for everything. Parse with web-tree-sitter and pinned WASM grammars.
 - WASM parsing behaves the same on every platform; native bindings would not guarantee that.
 - Slower than native parsing; acceptable for PR-sized inputs.
 - Rust tools such as sem cannot be embedded; their ideas can be reimplemented.
+- HTML and CSS facts come from tolerant parsers instead (ADR 0012); the grammars only highlight them.
