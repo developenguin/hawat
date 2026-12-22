@@ -17,7 +17,7 @@ export type DiffRow =
   // `from` is the first hidden line's position in the line list, so it names the gap.
   | { kind: "gap"; from: number; count: number; changed: number };
 
-function textLines(text: string): string[] {
+export function textLines(text: string): string[] {
   const lines = text.split("\n");
   if (lines.at(-1) === "") lines.pop();
   return lines;

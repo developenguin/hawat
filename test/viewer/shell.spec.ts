@@ -1,20 +1,67 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { reviewUrl, reviews } from "./reviews.ts";
 
-test("Opens offline elsewhere: the shell loads from a file with no network request", async ({
+// Runs `step` on each item, one after the other.
+const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
+  items.reduce((done, item) => done.then(() => step(item)), Promise.resolve());
+
+// Opens every list row, then every map node and entity row at Base and at Head, each with its code
+// tabs and folded gaps, and opens the legend.
+async function visitEverything(page: Page): Promise<number> {
+  await page.getByRole("button", { name: "Legend" }).click();
+  await page.getByRole("button", { name: "Legend" }).click();
+  const tabs = page.getByRole("group", { name: "Code view" }).getByRole("button");
+  const openTabs = async () => {
+    const buttons = await tabs.all();
+    await inOrder(buttons, async (button) => {
+      if (await button.isEnabled()) await button.click();
+    });
+  };
+  // Opening a gap moves the others, so the first is opened again until none is left.
+  const gaps = async (): Promise<number> => {
+    const gap = page.locator(".diff-gap button").first();
+    if ((await gap.count()) === 0) return 0;
+    await gap.click();
+    return 1 + (await gaps());
+  };
+  // Selecting centres the map, which can push other nodes out of sight; Fit brings them back.
+  let opened = 0;
+  const visit = async (targets: Locator) => {
+    await inOrder(await targets.all(), async (target) => {
+      await page.getByRole("button", { name: "Fit" }).click();
+      await target.click();
+      opened += await gaps();
+      await openTabs();
+    });
+  };
+  await visit(page.locator(".row-select"));
+  await inOrder(["Base", "Head"], async (name) => {
+    await page.getByRole("group", { name: "State" }).getByRole("button", { name }).click();
+    await visit(page.locator(".map-node-header"));
+    await visit(page.locator(".map-entity"));
+  });
+  return opened;
+}
+
+test("Opens offline elsewhere: every view and drill-down makes no request but the review file", async ({
   page,
 }) => {
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (!request.url().startsWith("file:") && !request.url().startsWith("data:")) {
-      requests.push(request.url());
-    }
+    if (!request.url().startsWith("data:")) requests.push(request.url());
   });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(reviewUrl("pr"));
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(requests).toEqual([]);
+  let gapsOpened = 0;
+  await inOrder(["pr", "map", "diff", "rich"] as const, async (name) => {
+    await page.goto(reviewUrl(name));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    gapsOpened += await visitEverything(page);
+    await page.waitForLoadState("networkidle");
+    expect(requests.filter((url) => url !== reviewUrl(name))).toEqual([]);
+    requests.length = 0;
+  });
+  expect(gapsOpened).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 

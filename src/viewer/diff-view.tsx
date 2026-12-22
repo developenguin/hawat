@@ -1,19 +1,11 @@
 import { useMemo, useState } from "react";
 import type { FileChange } from "../core/model/change-model.ts";
 import { type Clip, fileLines, layoutRows, shownLines } from "./diff-lines.ts";
-import { highlightLine, lineStarts, type Segment } from "./highlight.ts";
+import { highlightLine, lineStarts } from "./highlight.ts";
+import { Highlighted } from "./highlighted.tsx";
 
 const signs = { context: " ", added: "+", removed: "−" } as const;
 const statusWords = { context: "", added: "Added", removed: "Removed" } as const;
-
-function withOffsets(segments: readonly Segment[]) {
-  let at = 0;
-  return segments.map((segment) => {
-    const keyed = { ...segment, at };
-    at += segment.text.length;
-    return keyed;
-  });
-}
 
 function gapLabel(count: number, changed: number) {
   const lines = `${count} ${count === 1 ? "line" : "lines"}`;
@@ -92,16 +84,7 @@ export function DiffView({
                     <span className="visually-hidden">{statusWords[line.kind]}</span>
                   </td>
                   <td className="diff-code">
-                    {withOffsets(segments).map((segment) => (
-                      <span
-                        key={segment.at}
-                        className={
-                          segment.category === undefined ? undefined : `syn-${segment.category}`
-                        }
-                      >
-                        {segment.text}
-                      </span>
-                    ))}
+                    <Highlighted segments={segments} />
                   </td>
                 </tr>
               );

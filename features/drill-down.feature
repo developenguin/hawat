@@ -1,7 +1,6 @@
 Feature: Code drill-down
 
   # Source: 001-facts-only-review — Scenario: From contract to code
-  @wip
   Scenario: From contract to code
     Given the contracts list shows "CartRow" as changed
     When the user selects "CartRow"
@@ -9,7 +8,6 @@ Feature: Code drill-down
     And the user can view "src/cart.tsx" in full at base and at head
 
   # Source: 001-facts-only-review — Scenario: Neighbour content
-  @wip
   Scenario: Neighbour content
     When the user selects unchanged neighbour "src/checkout.ts"
     Then its full content at head is shown

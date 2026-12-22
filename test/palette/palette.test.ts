@@ -48,7 +48,7 @@ test("the colour maths matches published values", () => {
 describe.each(Object.entries(modes))("%s palette", (_mode, colours) => {
   const get = (name: string) => colours[name] ?? "";
   const backgrounds = [get("background"), get("pane")];
-  const tints = [get("added-tint"), get("removed-tint")];
+  const tints = [get("added-tint"), get("removed-tint"), get("marked-band")];
   const statusPairs = pairs(statuses).map(([first, second]) => `${first},${second}`);
 
   test("every colour of interface-viewer.md is present", () => {
@@ -61,20 +61,21 @@ describe.each(Object.entries(modes))("%s palette", (_mode, colours) => {
       "faint",
       "added-tint",
       "removed-tint",
+      "marked-band",
       ...statuses,
       ...syntax.map((category) => `syntax-${category}`),
     ];
     expect(names.filter((name) => !/^#[0-9a-f]{6}$/.test(get(name)))).toEqual([]);
   });
 
-  test("text reads at 4.5:1 on both backgrounds and both diff tints", () => {
+  test("text reads at 4.5:1 on both backgrounds, both diff tints and the marked-line band", () => {
     const checks = ["text", "text-secondary"].flatMap((name) =>
       [...backgrounds, ...tints].map((background) => `${name} on ${background}`),
     );
     expect(shortfalls(checks, contrastOf(get), 4.5)).toEqual([]);
   });
 
-  test("syntax colours read at 4.5:1 on the code background and both diff tints", () => {
+  test("syntax colours read at 4.5:1 on the code background, both diff tints and the marked-line band", () => {
     const checks = syntax.flatMap((category) =>
       [get("background"), get("pane"), ...tints].map(
         (background) => `syntax-${category} on ${background}`,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { ChangeMap, type MapFocus } from "./change-map.tsx";
 import { CodePane } from "./code-pane.tsx";
@@ -7,6 +7,7 @@ import { FilesList } from "./files-list.tsx";
 import { Header } from "./header.tsx";
 import { Legend } from "./legend.tsx";
 import { mapTarget, resolveSelection } from "./selection.ts";
+import { usePaneWidths } from "./use-pane-widths.ts";
 import { formatHash, parseHash, select, setMapState, type ViewState } from "./view-state.ts";
 
 // A request to centre the map on what is selected; a new one every time.
@@ -23,6 +24,8 @@ function focusOn(
 
 export function App({ model }: { model: ChangeModel }) {
   const [legendOpen, setLegendOpen] = useState(false);
+  const panes = useRef<HTMLElement>(null);
+  const resize = usePaneWidths(panes);
   const [view, setView] = useState<ViewState>(() => parseHash(model, location.hash));
   // Asks the map to centre on a node; every selection from a list or a file on the map asks again.
   const [focus, setFocus] = useState<MapFocus | undefined>(() =>
@@ -73,7 +76,7 @@ export function App({ model }: { model: ChangeModel }) {
         onToggleLegend={() => setLegendOpen((open) => !open)}
       />
       {legendOpen ? <Legend /> : null}
-      <main className="panes">
+      <main className="panes" ref={panes}>
         <nav className="pane" aria-label="Contracts and files">
           <ContractsList
             contracts={model.contracts}
@@ -94,7 +97,27 @@ export function App({ model }: { model: ChangeModel }) {
           focus={focus}
           onSelect={(id) => choose(id, true)}
         />
-        <CodePane key={view.selected ?? ""} selected={selected} captures={model.captures} />
+        <CodePane
+          key={view.selected ?? ""}
+          selected={selected}
+          tab={view.tab}
+          onTab={(tab) => setView({ ...view, tab })}
+          captures={model.captures}
+        />
+        <button
+          type="button"
+          className="resizer resizer-left"
+          aria-label="Resize the contracts and files pane (arrow keys)"
+          onMouseDown={resize.startDrag("left")}
+          onKeyDown={resize.keys("left")}
+        />
+        <button
+          type="button"
+          className="resizer resizer-right"
+          aria-label="Resize the code pane (arrow keys)"
+          onMouseDown={resize.startDrag("right")}
+          onKeyDown={resize.keys("right")}
+        />
       </main>
     </>
   );
