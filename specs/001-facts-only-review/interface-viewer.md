@@ -27,7 +27,7 @@ The review file's user interface. Layout A from shaping: three panes, everything
 - **Left pane, Contracts**: a Breaking group, then an Other changes group; inside each group, contracts are grouped by file (R18), files sorted by path. Each row: status symbol, name, kind. Empty state: "No contracts changed".
 - **Left pane, Files**: folder tree of changed files with counts; lockfiles and binaries in place, with `+a −r` for lockfiles; unparseable files with note "Couldn't be parsed; shown as text"; files with a model `note` show it ("Line endings only", "Mode 100644 → 100755").
 - **Center, Change map**: nested folder boxes; a folder with a single subfolder and no files merges into it (`src/cart/` rather than `src/` › `cart/`). Files are nodes inside their folder, entities are rows inside changed supported files, import edges are arrows (importer → imported). Base/Head toggle (default Head). Fit button. Pan by dragging, zoom with the wheel or a trackpad pinch; no touch gestures.
-- **Right pane, Code**: tabs Diff, Base, Head for the selection. Diff shows hunks with 3 context lines; collapsed gaps expand on click. For an entity or contract, Diff shows the file's hunks clipped to its base and head line ranges, the rest collapsed. Changes just outside those ranges stay in the collapsed part (the gap says how many lines changed) and open on a click; a selection whose own lines have no change shows the whole diff. Base/Head show the full file with the selection's lines highlighted and scrolled into view. A contract selection also shows `before → after` and its breaking reasons.
+- **Right pane, Code**: tabs Diff, Base, Head for the selection. Diff shows hunks with 3 context lines; collapsed gaps expand on click. For an entity or contract, Diff shows the file's hunks clipped to its base and head line ranges, the rest collapsed. Changes just outside those ranges stay in the collapsed part (the gap says how many lines changed) and open on a click; a selection whose own lines have no change shows the whole diff. Base/Head show the full file with the selection's lines highlighted (a grey band and the same solid bar as a selected row, so it doesn't depend on colour) and scrolled into view. A contract selection also shows `before → after` and its breaking reasons.
 
 ## Interactions
 
@@ -47,6 +47,8 @@ The review file's user interface. Layout A from shaping: three panes, everything
 The selected list row has a solid 6 px bar in the text colour in place of its left status border (the other three sides still show the status), a bold name and the page background. A selected file or neighbour on the map gets the same bar on its left edge and a bold name. When an entity (or a contract's entity) is selected, the bar covers only the file's header, and the entity's own row gets the bar and a bold name, so the row stands out.
 
 Selecting a file, list row or map node opens the Diff tab; for a removed file it shows every line as removed.
+
+The tabs look like the Base/Head buttons above the map: the open one is bold with a dark border. A tab that can't open is dimmed and says why in its tooltip ("Not in the base" for a new file, "Not in the head" for a removed one, "Unchanged in this change", "Content not included in the review"); a neighbour also shows "Unchanged in this change." under the tabs. Switching Base/Head on the map keeps the tab. If the tab in a link can't open for the selection, the first one that can is shown (Diff, then Head, then Base).
 
 Selection is stored in the URL hash (`#sel=<id>&state=head&tab=diff`, each value `encodeURIComponent`-encoded; `<id>` is a changed file's path, a contract id, an entity id or a neighbour's path), so a link to a file plus hash reopens the same view. Unknown ids are ignored.
 
@@ -120,7 +122,7 @@ The Legend panel lists each marker with its symbol, line sample and this text:
   | punctuation | `punctuation`, `operator`, `delimiter` | `#595959` | text secondary |
 
   Other captures render in the text colour.
-- Minimum pane widths 220 / 360 / 320 px; panes resize by dragging their borders. Below 1000 px window width, the code pane stacks under the map.
+- Minimum pane widths 220 / 360 / 320 px; panes resize by dragging their borders with the mouse (the border is a thin strip that darkens on hover and keyboard focus; with the keyboard, the left and right arrows move a focused border by 16 px). The widths are not remembered; a window that shrinks takes space from the right pane first, then the left. Below 1000 px window width, the code pane stacks under the map.
 
 ## Accessibility (best effort, CODE-STANDARDS)
 
