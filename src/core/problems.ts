@@ -23,7 +23,7 @@ export const problems = {
     ),
   shallowWithoutCommonCommit: () =>
     new UserFixableProblem(
-      "This clone is shallow, so the commit both sides share isn't here. Run git fetch --unshallow and try again.",
+      "This clone only has part of the history, so the commit both sides share isn't here. Run git fetch --unshallow to download the rest, then try again.",
     ),
   pullRequestNotFound: (number: number, repository: string | undefined) =>
     new UserFixableProblem(
@@ -39,15 +39,15 @@ export const problems = {
     ),
   githubCliNotInstalled: () =>
     new UserFixableProblem(
-      "PR targets need the GitHub CLI (gh). Install it from https://cli.github.com, or review a range instead: hawat <base>..<head>",
+      "To review a pull request, Hawat needs the GitHub command-line tool (gh). Install it from https://cli.github.com, or review a range of commits instead: hawat <base>..<head>",
     ),
   githubCliNotSignedIn: () =>
     new UserFixableProblem(
-      "The GitHub CLI isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>",
+      "The GitHub command-line tool (gh) isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>",
     ),
   githubCliNoDefaultRepository: () =>
     new UserFixableProblem(
-      "The GitHub CLI doesn't know which repository to use here. Run gh repo set-default, or pass the PR's URL.",
+      "The GitHub command-line tool (gh) doesn't know which repository to use here. Run gh repo set-default, or pass the PR's URL.",
     ),
   githubUnreachable: (number: number) =>
     new UserFixableProblem(
@@ -83,10 +83,12 @@ export const problems = {
     new UserFixableProblem(`Can't read ${path}. Check its permissions and try again.`),
   baseBranchUnknown: (remote: string) =>
     new UserFixableProblem(
-      `Can't tell this repository's default branch: ${remote}/HEAD isn't set. Run git remote set-head ${remote} --auto, or give a range.`,
+      `Can't tell which branch is this repository's main one, because ${remote}/HEAD isn't set. Run git remote set-head ${remote} --auto to set it, or give a range.`,
     ),
   viewerNotBuilt: () =>
-    new UserFixableProblem("Hawat's viewer isn't built. Run pnpm install in your Hawat clone."),
+    new UserFixableProblem(
+      "Hawat's review page hasn't been built yet. Run pnpm install in your Hawat clone to build it.",
+    ),
 };
 
 export const internalErrorMessage =

@@ -38,15 +38,15 @@ describe("the Claude Code plugin", () => {
     for (const command of [
       "`hawat 42`",
       "`hawat https://github.com/<owner>/<repo>/pull/42`",
-      "`hawat <rev>..<rev>`",
-      "`hawat <rev>...<rev>`",
+      "`hawat <a>..<b>`",
+      "`hawat <a>...<b>`",
       "`hawat`",
       "`hawat clean`",
     ]) {
       expect(body).toContain(command);
     }
-    expect(body).toContain("Do not pass `--no-open`");
-    expect(body).toContain("Any other exit code");
+    expect(body).toContain("Do not add `--no-open`");
+    expect(body).toContain("any other exit code");
     expect(body).toContain("Couldn't open a browser");
     expect(body).toContain("$ARGUMENTS");
     expect(body).toContain("pnpm link --global");

@@ -75,7 +75,7 @@ describe("errors", () => {
     const result = await runCli(clone, "origin/master...origin/feature");
     expect(result.exitCode).toBe(1);
     expect(result.error).toBe(
-      "This clone is shallow, so the commit both sides share isn't here. Run git fetch --unshallow and try again.\n",
+      "This clone only has part of the history, so the commit both sides share isn't here. Run git fetch --unshallow to download the rest, then try again.\n",
     );
   });
 

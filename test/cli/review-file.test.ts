@@ -174,7 +174,7 @@ describe("review files", () => {
 
     expect(await runCli(directory, "clean")).toEqual({
       exitCode: 0,
-      output: "Removed 3 review files and the .hawat exclude entry.\n",
+      output: "Removed 3 review files and the .hawat entry in git's local ignore list.\n",
       error: "",
     });
     expect(existsSync(join(worktree, ".hawat"))).toBe(false);
@@ -258,7 +258,8 @@ describe("opening the review", () => {
     expect(result).toEqual({
       exitCode: 1,
       output: "",
-      error: "Hawat's viewer isn't built. Run pnpm install in your Hawat clone.\n",
+      error:
+        "Hawat's review page hasn't been built yet. Run pnpm install in your Hawat clone to build it.\n",
     });
     expect(existsSync(join(directory, ".hawat"))).toBe(false);
   });

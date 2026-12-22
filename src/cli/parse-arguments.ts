@@ -25,23 +25,23 @@ export function parseArguments(argumentList: readonly string[]): CliCommand {
 }
 
 export const helpText = `Usage:
-  hawat [target] [--no-open]   Write a review and open it in a browser
-  hawat clean                  Remove review files and fetched refs
+  hawat [target] [--no-open]   Make a review and open it in your browser
+  hawat clean                  Remove the reviews and downloaded commits Hawat made
   hawat --help                 Show this help
   hawat --version              Show Hawat's version
 
-Targets:
-  (none)                       Your current work against the base branch
-  42 or #42                    PR 42 of this repository
-  <PR URL>                     A github.com PR of a repository a remote points to
-  <rev>..<rev>                 Two revisions; a missing side is HEAD
-  <rev>...<rev>                The merge-base of both against the right side
+Targets (what to review):
+  (none)                       Your current work, compared with the repository's main branch
+  42 or #42                    Pull request 42 of this repository
+  <PR URL>                     A github.com pull request of a repository one of your remotes points to
+  <a>..<b>                     The changes from a to b (branch, tag or commit); a missing side means HEAD
+  <a>...<b>                    The changes on b since it split off from a
 
---no-open                      Write the review without opening a browser
+--no-open                      Make the review without opening a browser
 
 Exit codes:
-  0  review written, or clean finished
-  1  a problem you can fix (see the message)
-  2  invalid arguments
+  0  the review was made, or the cleanup finished
+  1  a problem you can fix (read the message)
+  2  the command was typed wrongly
   3  internal error
 `;

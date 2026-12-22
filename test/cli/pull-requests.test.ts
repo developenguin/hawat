@@ -188,7 +188,7 @@ describe("PR targets", () => {
     expect(await runCliWith(ghMissing, clone, "42")).toMatchObject({
       exitCode: 1,
       error: expect.stringContaining(
-        "PR targets need the GitHub CLI (gh). Install it from https://cli.github.com, or review a range instead: hawat <base>..<head>\n",
+        "To review a pull request, Hawat needs the GitHub command-line tool (gh). Install it from https://cli.github.com, or review a range of commits instead: hawat <base>..<head>\n",
       ),
     });
   });
@@ -198,7 +198,7 @@ describe("PR targets", () => {
       "gh not signed in",
       { exitCode: 1, stderr: "You are not logged into any GitHub hosts." },
       prNotFound.stderr,
-      "The GitHub CLI isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>",
+      "The GitHub command-line tool (gh) isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>",
     ],
     [
       "gh can't reach GitHub",
@@ -222,7 +222,7 @@ describe("PR targets", () => {
       "gh has no default repository",
       { exitCode: 0 },
       "No default remote repository has been set. To learn more, run: gh repo set-default --help",
-      "The GitHub CLI doesn't know which repository to use here. Run gh repo set-default, or pass the PR's URL.",
+      "The GitHub command-line tool (gh) doesn't know which repository to use here. Run gh repo set-default, or pass the PR's URL.",
     ],
   ])("%s", async (_situation, authStatus, viewStderr, message) => {
     const { clone } = cloneWithoutPullRequestCommits();

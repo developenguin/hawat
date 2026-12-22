@@ -27,6 +27,7 @@ Resolution-level scenarios are proven first by unit or integration tests in thei
 | 17-code-pane-views-and-sync | Base and head views, selection sync across panes, URL hash, neighbour view, base/head switching on selection | R8, R20, R21 | From contract to code; Neighbour content; Removed file opens base; Opens offline elsewhere (all views) | 15, 16 |
 | 18-claude-code-plugin | Marketplace, plugin, skill, README install and contributor sections | R1 | Review a PR from Claude Code (@acceptance); Ask in own words (@acceptance); Same result from the terminal (@acceptance; CLI half tested here) | 11 |
 | 19-determinism-and-performance | Environment-variation determinism suite, bundle reproducibility, `pnpm test:perf` with the generated fixture and size budget | R9, R25 | Two machines, same review (@acceptance; varied-environment test here); 100-file change (@acceptance, `pnpm test:perf`) | 09, 10, 17 |
+| 20-plain-language | README, skill, help text and error messages rewritten in plain language | - | - | 11b, 18 |
 
 ## Notes per chunk
 

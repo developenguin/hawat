@@ -34,7 +34,8 @@ describe("fetching range commits and cleaning up", () => {
 
     expect(await runCli(clone, "clean")).toEqual({
       exitCode: 0,
-      output: "Removed 1 review file, 1 fetched ref and the .hawat exclude entry.\n",
+      output:
+        "Removed 1 review file, 1 downloaded commit and the .hawat entry in git's local ignore list.\n",
       error: "",
     });
     expect(git(clone, "for-each-ref", "refs/hawat")).toBe("");

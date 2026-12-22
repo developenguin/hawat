@@ -1,12 +1,14 @@
 # Hawat
 
-Review a PR, a commit range or your current work as a map of contracts and relationships, with drill-down to the code. Local-first: reviews are static HTML files in your repository's `.hawat/` folder, git-ignored without touching your `.gitignore`.
+Hawat helps you review a pull request, a range of commits or your own unfinished work. It shows what the change means rather than a wall of changed lines: which promises the code makes to other code have changed (such as what a function accepts or returns), how the files connect, and it lets you click through to the actual code.
 
-Early development: the viewer shows the header and legend; the panes fill in over the next chunks.
+Everything stays on your computer. Each review is a single web page saved in a `.hawat/` folder inside your repository. Git ignores that folder, and your `.gitignore` file stays unchanged.
+
+Hawat is in early development. The review page shows a header, a legend, lists of changed contracts and files, and a map of the changed files. The view of the code itself is still to come.
 
 ## Install
 
-Needs Node 26 or newer, pnpm, git 2.30 or newer, and the GitHub CLI (`gh`) for PR targets.
+You need Node 26 or newer, pnpm, git 2.30 or newer, and the GitHub command-line tool (`gh`) if you want to review pull requests.
 
 ```bash
 git clone https://github.com/developenguin/hawat.git
@@ -15,7 +17,9 @@ pnpm install
 pnpm link --global
 ```
 
-In Claude Code, add the plugin from your clone:
+The last command makes the `hawat` command available in every folder.
+
+To use Hawat from Claude Code, add the plugin from your copy of the code:
 
 ```
 /plugin marketplace add <path to the clone>
@@ -24,31 +28,31 @@ In Claude Code, add the plugin from your clone:
 
 ## Use
 
-In Claude Code: `/hawat:hawat 42`, `/hawat:hawat main..my-branch`, `/hawat:hawat clean`, or ask for a Hawat review in your own words.
+In Claude Code, type `/hawat:hawat 42`, `/hawat:hawat main..my-branch` or `/hawat:hawat clean`, or ask for a Hawat review in your own words.
 
 In a terminal:
 
-| Command | Reviews |
+| Command | What it reviews |
 |---|---|
-| `hawat` | your current work against the base branch |
-| `hawat 42` or `hawat https://github.com/<owner>/<repo>/pull/42` | PR 42 |
-| `hawat <rev>..<rev>` | two revisions |
-| `hawat <rev>...<rev>` | the merge-base of both against the right side |
-| `hawat clean` | removes what Hawat added: reviews, fetched refs, the exclude entry |
+| `hawat` | your current work, compared with the repository's main branch |
+| `hawat 42` or `hawat https://github.com/<owner>/<repo>/pull/42` | pull request 42 |
+| `hawat <a>..<b>` | the changes from `<a>` to `<b>`; each can be a branch, tag or commit |
+| `hawat <a>...<b>` | the changes on `<b>` since it split off from `<a>` |
+| `hawat clean` | removes everything Hawat added: saved reviews, commits it downloaded, and its entry in git's local ignore list |
 
-`--no-open` writes the review without opening a browser. `hawat --help` lists everything.
+`--no-open` makes the review without opening a browser. `hawat --help` lists every option.
 
 ## Contribute
 
-Read `CLAUDE.md` first: it points to the vision, constitution, project and code standards documents.
+Read `CLAUDE.md` first. It links to the vision, the rules every change must follow, the project overview and the coding standards.
 
-| Command | Does |
+| Command | What it does |
 |---|---|
-| `pnpm install` | install dependencies and build the viewer bundle |
-| `pnpm check` | lint, format check, types, unit and integration tests, viewer tests |
-| `pnpm test:setup` | download Playwright's Chromium and Firefox (once) |
-| `pnpm check:fast` | lint and format check |
-| `pnpm format` | apply formatting |
+| `pnpm install` | installs the dependencies and builds the code of the review page |
+| `pnpm check` | runs every check: code style, types, tests of the code, and tests of the review page in a browser |
+| `pnpm test:setup` | downloads the browsers (Chromium and Firefox) for those browser tests; needed once |
+| `pnpm check:fast` | runs only the code style checks |
+| `pnpm format` | fixes the formatting |
 
 ## Licence
 
