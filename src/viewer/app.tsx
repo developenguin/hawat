@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ChangeModel } from "../core/model/change-model.ts";
+import { ContractsList } from "./contracts-list.tsx";
+import { FilesList } from "./files-list.tsx";
 import { Header } from "./header.tsx";
 import { Legend } from "./legend.tsx";
 
@@ -26,8 +28,8 @@ export function App({ model }: { model: ChangeModel }) {
       {legendOpen ? <Legend /> : null}
       <main className="panes">
         <nav className="pane" aria-label="Contracts and files">
-          <h2>Contracts · {model.contracts.length}</h2>
-          <h2>Files · {model.files.length}</h2>
+          <ContractsList contracts={model.contracts} />
+          <FilesList files={model.files} />
         </nav>
         <section className="pane" aria-label="Change map">
           <h2>Map</h2>

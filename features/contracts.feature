@@ -1,7 +1,6 @@
 Feature: Contracts
 
   # Source: 001-facts-only-review — Scenario: Breaking change listed first
-  @wip
   Scenario: Breaking change listed first
     Given a change that removes exported function "formatPrice"
     And adds exported function "formatCurrency"
@@ -40,7 +39,6 @@ Feature: Contracts
     Then ".cart-row--active" is listed as removed and breaking
 
   # Source: 001-facts-only-review — Scenario: No contract changes
-  @wip
   Scenario: No contract changes
     Given a change that only edits a function body
     Then the contracts list says no contracts changed
