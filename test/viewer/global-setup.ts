@@ -22,7 +22,8 @@ export type Manifest = Record<
   | "stylesheets"
   | "entities"
   | "large"
-  | "diff",
+  | "diff"
+  | "views",
   ReviewFixture
 >;
 
@@ -96,6 +97,7 @@ export default async function setup() {
     entities: await keep("entities", entitiesRepository(), "master..feature"),
     large: await keep("large", largeRepository(), "master..feature"),
     diff: await keep("diff", diffRepository(), "master..feature"),
+    views: await keep("views", viewsRepository(), "master..feature"),
   };
   writeFileSync(join(output, "manifest.json"), JSON.stringify(manifest));
   process.env["HAWAT_VIEWER_REVIEWS"] = output;
@@ -262,5 +264,17 @@ function diffRepository() {
   return buildFixtureRepository([
     { files: { "src/cart.tsx": cartFile("", 0) } },
     { branch: "feature", files: { "src/cart.tsx": cartFile(", currency", 1) } },
+  ]);
+}
+
+const longFile = (limit: number) =>
+  `${Array.from({ length: 139 }, (_, index) => `export const filler${index} = ${index};\n`).join("")}export function target(value: number) {\n  return value * ${limit};\n}\n${Array.from({ length: 20 }, (_, index) => `export const after${index} = ${index};\n`).join("")}`;
+
+// A long file whose changed function is far below the first screen, to see that the Base and Head
+// views bring it into view.
+function viewsRepository() {
+  return buildFixtureRepository([
+    { files: { "src/long.ts": longFile(1) } },
+    { branch: "feature", files: { "src/long.ts": longFile(2) } },
   ]);
 }

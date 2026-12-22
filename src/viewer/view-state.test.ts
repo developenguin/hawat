@@ -32,44 +32,53 @@ const model = {
 };
 
 test("the hash holds the selection and the map state, each value encoded", () => {
-  const view = { selected: "src/both.ts", map: "base" as const };
-  expect(formatHash(view)).toBe("#sel=src%2Fboth.ts&state=base");
+  const view = { selected: "src/both.ts", map: "base" as const, tab: "base" as const };
+  expect(formatHash(view)).toBe("#sel=src%2Fboth.ts&state=base&tab=base");
   expect(parseHash(model, formatHash(view))).toEqual(view);
   expect(formatHash(initialView)).toBe("");
-  expect(formatHash({ selected: undefined, map: "base" })).toBe("#state=base");
+  expect(formatHash({ ...initialView, map: "base" })).toBe("#state=base");
 });
 
 test("a link to something that only exists at base opens at base", () => {
   expect(parseHash(model, "#sel=src%2Fgone.ts&state=head")).toEqual({
     selected: "src/gone.ts",
     map: "base",
+    tab: "diff",
   });
-  expect(parseHash(model, "#sel=src%2Fmade.ts")).toEqual({ selected: "src/made.ts", map: "head" });
+  expect(parseHash(model, "#sel=src%2Fmade.ts")).toEqual({
+    selected: "src/made.ts",
+    map: "head",
+    tab: "diff",
+  });
 });
 
 test("an unknown id or state in the hash is ignored", () => {
   expect(parseHash(model, "#sel=nope&state=sideways")).toEqual(initialView);
-  expect(parseHash(model, "#state=base")).toEqual({ selected: undefined, map: "base" });
+  expect(parseHash(model, "#state=base")).toEqual({ ...initialView, map: "base" });
+  expect(parseHash(model, "#sel=src%2Fboth.ts&tab=head").tab).toBe("head");
+  expect(parseHash(model, "#sel=src%2Fboth.ts&tab=nope").tab).toBe("diff");
 });
 
 test("selecting a removed file while on head shows base, a new file while on base shows head", () => {
   expect(select(model, initialView, "src/gone.ts")).toEqual({
     selected: "src/gone.ts",
     map: "base",
+    tab: "diff",
   });
-  expect(select(model, { selected: undefined, map: "base" }, "src/made.ts")).toEqual({
+  expect(select(model, { ...initialView, map: "base" }, "src/made.ts")).toEqual({
     selected: "src/made.ts",
     map: "head",
+    tab: "diff",
   });
-  expect(select(model, { selected: undefined, map: "base" }, "src/both.ts").map).toBe("base");
-  expect(select(model, { selected: undefined, map: "head" }, "src/near.ts").map).toBe("head");
+  expect(select(model, { ...initialView, map: "base" }, "src/both.ts").map).toBe("base");
+  expect(select(model, { ...initialView, map: "head" }, "src/near.ts").map).toBe("head");
 });
 
 test("a neighbour is kept only in the states where it has a connection", () => {
-  const view = { selected: "src/before-only.ts", map: "base" as const };
-  expect(setMapState(model, view, "head")).toEqual({ selected: undefined, map: "head" });
+  const view = { ...initialView, selected: "src/before-only.ts", map: "base" as const };
+  expect(setMapState(model, view, "head")).toEqual({ ...initialView, map: "head" });
   expect(select(model, initialView, "src/before-only.ts").map).toBe("base");
-  expect(setMapState(model, { selected: "src/near.ts", map: "head" }, "base").selected).toBe(
+  expect(setMapState(model, { ...initialView, selected: "src/near.ts" }, "base").selected).toBe(
     "src/near.ts",
   );
 });
@@ -79,8 +88,8 @@ test("selecting an unknown id changes nothing", () => {
 });
 
 test("switching the map state keeps a selection that exists there and drops one that doesn't", () => {
-  const onBoth = { selected: "src/both.ts", map: "head" as const };
-  expect(setMapState(model, onBoth, "base")).toEqual({ selected: "src/both.ts", map: "base" });
-  const onNew = { selected: "src/made.ts", map: "head" as const };
-  expect(setMapState(model, onNew, "base")).toEqual({ selected: undefined, map: "base" });
+  const onBoth = { ...initialView, selected: "src/both.ts", tab: "head" as const };
+  expect(setMapState(model, onBoth, "base")).toEqual({ ...onBoth, map: "base" });
+  const onNew = { ...initialView, selected: "src/made.ts" };
+  expect(setMapState(model, onNew, "base")).toEqual({ ...initialView, map: "base" });
 });

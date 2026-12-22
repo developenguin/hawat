@@ -1,20 +1,60 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { reviewUrl, reviews } from "./reviews.ts";
 
-test("Opens offline elsewhere: the shell loads from a file with no network request", async ({
+// Runs `step` on each item, one after the other.
+const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
+  items.reduce((done, item) => done.then(() => step(item)), Promise.resolve());
+
+// Opens every list row, map node, entity row, code tab and folded gap, flips Base and Head and
+// opens the legend.
+async function visitEverything(page: Page) {
+  await page.getByRole("button", { name: "Legend" }).click();
+  await page.getByRole("button", { name: "Legend" }).click();
+  const tabs = page.getByRole("group", { name: "Code view" }).getByRole("button");
+  const openTabs = async () => {
+    const buttons = await tabs.all();
+    await inOrder(buttons, async (button) => {
+      if (await button.isEnabled()) await button.click();
+    });
+  };
+  const gaps = async () => {
+    const buttons = await page.locator(".diff-gap button").all();
+    await inOrder(buttons, (button) => button.click());
+  };
+  // Selecting centres the map, which can push other nodes out of sight; Fit brings them back.
+  const visit = async (targets: Locator) => {
+    await inOrder(await targets.all(), async (target) => {
+      await page.getByRole("button", { name: "Fit" }).click();
+      await target.click();
+      await openTabs();
+      await gaps();
+    });
+  };
+  await visit(page.locator(".row-select"));
+  await visit(page.locator(".map-node-header"));
+  await visit(page.locator(".map-entity"));
+  await inOrder(["Base", "Head"], (name) =>
+    page.getByRole("button", { name, exact: true }).first().click(),
+  );
+}
+
+test("Opens offline elsewhere: every view and drill-down makes no request but the review file", async ({
   page,
 }) => {
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (!request.url().startsWith("file:") && !request.url().startsWith("data:")) {
-      requests.push(request.url());
-    }
+    if (!request.url().startsWith("data:")) requests.push(request.url());
   });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(reviewUrl("pr"));
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(requests).toEqual([]);
+  await inOrder(["map", "diff", "rich"] as const, async (name) => {
+    await page.goto(reviewUrl(name));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await visitEverything(page);
+    await page.waitForLoadState("networkidle");
+    expect(requests.filter((url) => url !== reviewUrl(name))).toEqual([]);
+    requests.length = 0;
+  });
   expect(errors).toEqual([]);
 });
 

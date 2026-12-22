@@ -7,7 +7,6 @@ Feature: Review output
     And .gitignore is unchanged
 
   # Source: 001-facts-only-review — Scenario: Opens offline elsewhere
-  @wip
   Scenario: Opens offline elsewhere
     Given a review file copied to a machine without network, Hawat or the repository
     When it is opened in Firefox
