@@ -43,7 +43,7 @@ The review file's user interface. Layout A from shaping: three panes, everything
 | Select a removed file while on Head | Map switches to Base |
 | Select a new file while on Base | Map switches to Head |
 
-The selected list row has a solid 4 px bar in the text colour on its left edge, a bold name and the page background; the bar works whatever the row's status border looks like.
+The selected list row has a solid 6 px bar in the text colour in place of its left status border (the other three sides still show the status), a bold name and the page background.
 
 Selecting a file, list row or map node opens the Diff tab; for a removed file it shows every line as removed.
 

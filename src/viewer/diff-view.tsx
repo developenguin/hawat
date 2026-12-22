@@ -26,13 +26,10 @@ export function DiffView({
   file,
   captures,
   clip,
-  focus,
 }: {
   file: FileChange;
   captures: readonly string[];
   clip?: Clip;
-  // Names what the clip is about, for the note above the lines.
-  focus?: string;
 }) {
   const lines = useMemo(() => fileLines(file), [file]);
   const startsOf = useMemo(
@@ -49,8 +46,10 @@ export function DiffView({
   if (file.hunks.length === 0) return <p className="empty">No lines changed.</p>;
   return (
     <>
-      {clipped && focus !== undefined ? (
-        <p className="empty">Only the lines of {focus} are shown. The other lines are folded.</p>
+      {clipped ? (
+        <p className="empty">
+          Only changes to the contract itself are shown. Other lines in the file are folded.
+        </p>
       ) : null}
       <div className="diff-scroll">
         <table className="diff" aria-label={`Changes in ${file.path}`}>

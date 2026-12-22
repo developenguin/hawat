@@ -59,7 +59,7 @@ test("a contract shows its before and after, and only its own lines of the file"
   await expect(pane.locator(".diff-added .diff-code").first()).toContainText("currency");
   await expect(pane.locator(".diff-code", { hasText: "export const total = 1" })).toHaveCount(0);
   await expect(pane.getByRole("button", { name: /2 changed/ })).toHaveCount(1);
-  await expect(pane.getByText("Only the lines of CartRow are shown")).toBeVisible();
+  await expect(pane.getByText("Only changes to the contract itself are shown")).toBeVisible();
 });
 
 test("a removed file shows every line as removed", async ({ page }) => {

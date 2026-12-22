@@ -337,7 +337,8 @@ summary {
 }
 .row.selected {
   background: var(--background);
-  box-shadow: inset 4px 0 0 var(--text);
+  border-left: 3px solid var(--text);
+  box-shadow: inset 3px 0 0 var(--text);
 }
 .row.selected .row-select {
   font-weight: 700;

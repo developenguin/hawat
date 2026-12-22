@@ -95,10 +95,7 @@ export function CodePane({
           captures={captures}
           {...(contract === undefined
             ? {}
-            : {
-                clip: { base: contract.base, head: contract.head },
-                focus: contract.name,
-              })}
+            : { clip: { base: contract.base, head: contract.head } })}
         />
       )}
     </section>
