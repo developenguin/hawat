@@ -13,7 +13,7 @@ import {
 
 export type ReviewFixture = { path: string; base: string; head: string; fingerprint: string };
 export type Manifest = Record<
-  "pr" | "range" | "local" | "rich" | "bodyOnly" | "map" | "stylesheets",
+  "pr" | "range" | "local" | "rich" | "bodyOnly" | "map" | "stylesheets" | "entities" | "large",
   ReviewFixture
 >;
 
@@ -84,6 +84,8 @@ export default async function setup() {
     bodyOnly: await keep("bodyOnly", bodyOnlyRepository(), "master..feature"),
     map: await keep("map", mapRepository(), "master..feature"),
     stylesheets: await keep("stylesheets", stylesheetsRepository(), "master..feature"),
+    entities: await keep("entities", entitiesRepository(), "master..feature"),
+    large: await keep("large", largeRepository(), "master..feature"),
   };
   writeFileSync(join(output, "manifest.json"), JSON.stringify(manifest));
   process.env["HAWAT_VIEWER_REVIEWS"] = output;
@@ -197,5 +199,41 @@ function stylesheetsRepository() {
         "styles/main.css": '@import "tokens.css";\n.shop { color: var(--ink); margin: 0; }\n',
       },
     },
+  ]);
+}
+
+function entitiesRepository() {
+  return buildFixtureRepository([
+    {
+      files: {
+        "src/cart.tsx":
+          "export function CartRow({ id }: { id: string }) {\n  return <li>{id}</li>;\n}\nexport const keep = 1;\n",
+      },
+    },
+    {
+      branch: "feature",
+      files: {
+        "src/cart.tsx":
+          "export function CartRow({ id }: { id: string }) {\n  return <li>row {id}</li>;\n}\nexport const keep = 1;\nexport function applyDiscount(total: number) {\n  return total;\n}\n",
+      },
+    },
+  ]);
+}
+
+const manyFiles = (value: number) =>
+  Object.fromEntries(
+    Array.from({ length: 160 }, (_, index) => [
+      `pkg${index % 4}/file${index}.ts`,
+      index === 0
+        ? `import { value as other } from "../pkg1/file1.ts";\nexport const value = ${value} + other;\n`
+        : `export const value = ${value};\n`,
+    ]),
+  );
+
+// 160 changed files in four folders: more than the map draws expanded.
+function largeRepository() {
+  return buildFixtureRepository([
+    { files: manyFiles(0) },
+    { branch: "feature", files: manyFiles(1) },
   ]);
 }

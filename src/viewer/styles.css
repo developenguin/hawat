@@ -266,11 +266,6 @@ summary {
   stroke-width: 2;
   stroke-dasharray: 2 3;
 }
-.map-ring {
-  fill: none;
-  stroke: var(--breaking);
-  stroke-width: 3;
-}
 .map-node text {
   fill: var(--text);
   font-size: 13px;
@@ -292,4 +287,31 @@ summary {
 }
 .map-arrow {
   fill: var(--text-secondary);
+}
+.map-folder > rect {
+  fill: none;
+  stroke: var(--separator);
+  stroke-width: 1;
+}
+.map-folder-header {
+  cursor: pointer;
+}
+.map-folder-header text,
+.map-collapsed text {
+  fill: var(--text-secondary);
+  font-size: 12px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.map-collapsed {
+  cursor: pointer;
+}
+.map-entity text {
+  font-size: 12px;
+}
+
+.map-node.map-node rect.map-ring {
+  fill: none;
+  stroke: var(--breaking);
+  stroke-width: 3;
+  stroke-dasharray: none;
 }

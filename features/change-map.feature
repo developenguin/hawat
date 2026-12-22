@@ -28,7 +28,6 @@ Feature: Change map
     Then the map connects "index.html" to "styles/main.css" and "styles/main.css" to "styles/tokens.css"
 
   # Source: 001-facts-only-review — Scenario: Entities inside a file
-  @wip
   Scenario: Entities inside a file
     Given a change that adds function "applyDiscount" and changes component "CartRow" in "src/cart.tsx"
     Then the map shows "applyDiscount" as new and "CartRow" as changed inside "src/cart.tsx"
@@ -45,7 +44,6 @@ Feature: Change map
     Then "src/cart.ts" stays at the same position
 
   # Source: 001-facts-only-review — interface-viewer: Interactions — Scenario: Large maps start collapsed
-  @wip
   Scenario: Large maps start collapsed
     Given a review with more than 150 changed files and neighbours
     Then folders start collapsed with their changed-file counts

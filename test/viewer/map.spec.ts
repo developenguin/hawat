@@ -67,3 +67,45 @@ test("CSS and HTML connections", async ({ page }) => {
   await expect(edge(page, "index.html", "styles/main.css")).toHaveCount(1);
   await expect(edge(page, "styles/main.css", "styles/tokens.css")).toHaveCount(1);
 });
+
+test("Entities inside a file", async ({ page }) => {
+  await page.goto(reviewUrl("entities"));
+  const file = node(page, "src/cart.tsx,");
+  await expect(file.locator('[aria-label="applyDiscount, New"]')).toContainText("+ applyDiscount");
+  await expect(file.locator('[aria-label="CartRow, Changed"]')).toContainText("~ CartRow");
+  await expect(file.locator('[aria-label^="keep"]')).toHaveCount(0);
+  const before = await file.boundingBox();
+  await page.getByRole("button", { name: "Base" }).click();
+  await expect(file.locator('[aria-label="applyDiscount, New"]')).toHaveCount(0);
+  expect(await file.boundingBox()).toEqual(before);
+});
+
+test("Large maps start collapsed", async ({ page }) => {
+  await page.goto(reviewUrl("large"));
+  await expect(page.locator("g.map-node")).toHaveCount(4);
+  const folder = page.getByRole("button", { name: "pkg0/, 40 changed files" });
+  await expect(folder).toHaveAttribute("aria-expanded", "false");
+  await expect(folder).toContainText("▸ pkg0/ · 40");
+  await expect(page.getByRole("heading", { name: "Files · 160" })).toBeVisible();
+  await expect(page.locator('path.map-edge[data-from="pkg0/"][data-to="pkg1/"]')).toHaveCount(1);
+  await expect(page.locator("path.map-edge")).toHaveCount(1);
+  await expect(folder.locator("title")).toContainText("pkg0/file0.ts");
+  await folder.click();
+  await expect(page.locator("g.map-node[aria-label$=', Changed']")).toHaveCount(40);
+  await expect(page.getByRole("button", { name: "pkg1/, 40 changed files" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  const header = page.getByRole("button", { name: "pkg0/, 40 changed files" });
+  await expect(header).toHaveAttribute("aria-expanded", "true");
+  await header.click();
+  await expect(page.locator("g.map-node[aria-label$=', Changed']")).toHaveCount(0);
+});
+
+test("a small map draws its folders as boxes", async ({ page }) => {
+  await page.goto(reviewUrl("map"));
+  await expect(page.getByRole("button", { name: "src/, 5 changed files" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+});
