@@ -26,12 +26,12 @@ export function parseArguments(argumentList: readonly string[]): CliCommand {
 
 export const helpText = `Usage:
   hawat [target] [--no-open]   Make a review and open it in your browser
-  hawat clean                  Remove the reviews and downloaded PR copies Hawat made
+  hawat clean                  Remove the reviews and downloaded commits Hawat made
   hawat --help                 Show this help
   hawat --version              Show Hawat's version
 
 Targets (what to review):
-  (none)                       Your current work, compared with the branch it will merge into
+  (none)                       Your current work, compared with the repository's main branch
   42 or #42                    Pull request 42 of this repository
   <PR URL>                     A github.com pull request of a repository one of your remotes points to
   <a>..<b>                     The changes from a to b (branch, tag or commit); a missing side means HEAD

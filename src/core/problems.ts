@@ -39,15 +39,15 @@ export const problems = {
     ),
   githubCliNotInstalled: () =>
     new UserFixableProblem(
-      "To review a pull request by number, Hawat needs the GitHub command-line tool (gh). Install it from https://cli.github.com, or review a range of commits instead: hawat <base>..<head>",
+      "To review a pull request, Hawat needs the GitHub command-line tool (gh). Install it from https://cli.github.com, or review a range of commits instead: hawat <base>..<head>",
     ),
   githubCliNotSignedIn: () =>
     new UserFixableProblem(
-      "The GitHub CLI isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>",
+      "The GitHub command-line tool (gh) isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>",
     ),
   githubCliNoDefaultRepository: () =>
     new UserFixableProblem(
-      "The GitHub CLI doesn't know which repository to use here. Run gh repo set-default, or pass the PR's URL.",
+      "The GitHub command-line tool (gh) doesn't know which repository to use here. Run gh repo set-default, or pass the PR's URL.",
     ),
   githubUnreachable: (number: number) =>
     new UserFixableProblem(

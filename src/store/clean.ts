@@ -30,7 +30,7 @@ export async function clean(repository: GitRepository): Promise<string> {
   return describeRemoved(
     [
       [reviewFiles, "review file", "review files"],
-      [refs.length, "downloaded PR copy", "downloaded PR copies"],
+      [refs.length, "downloaded commit", "downloaded commits"],
     ],
     entries > 0,
   );

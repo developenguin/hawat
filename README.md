@@ -8,7 +8,7 @@ Hawat is in early development. The review page shows a header, a legend, lists o
 
 ## Install
 
-You need Node 26 or newer, pnpm, git 2.30 or newer, and the GitHub command-line tool (`gh`) if you want to review pull requests by number.
+You need Node 26 or newer, pnpm, git 2.30 or newer, and the GitHub command-line tool (`gh`) if you want to review pull requests.
 
 ```bash
 git clone https://github.com/developenguin/hawat.git
@@ -34,17 +34,17 @@ In a terminal:
 
 | Command | What it reviews |
 |---|---|
-| `hawat` | your current work, compared with the branch it will merge into |
+| `hawat` | your current work, compared with the repository's main branch |
 | `hawat 42` or `hawat https://github.com/<owner>/<repo>/pull/42` | pull request 42 |
 | `hawat <a>..<b>` | the changes from `<a>` to `<b>`; each can be a branch, tag or commit |
 | `hawat <a>...<b>` | the changes on `<b>` since it split off from `<a>` |
-| `hawat clean` | removes everything Hawat added: saved reviews, downloaded copies of pull requests, and its entry in git's local ignore list |
+| `hawat clean` | removes everything Hawat added: saved reviews, commits it downloaded, and its entry in git's local ignore list |
 
 `--no-open` makes the review without opening a browser. `hawat --help` lists every option.
 
 ## Contribute
 
-Read `CLAUDE.md` first. It links to the vision, the rules that never change, the project overview and the coding standards.
+Read `CLAUDE.md` first. It links to the vision, the rules every change must follow, the project overview and the coding standards.
 
 | Command | What it does |
 |---|---|

@@ -41,10 +41,10 @@ When the browser is skipped for an environment reason, stderr adds `Not opening 
 
 ```
 $ hawat clean
-Removed 3 review files, 4 fetched refs and the .hawat exclude entry.
+Removed 3 review files, 4 downloaded commits and the .hawat entry in git's local ignore list.
 ```
 
-Parts with nothing to remove are left out of the sentence; counts of one use the singular (`1 review file`, `1 fetched ref`). Nothing at all: `Nothing to clean.` Exit 0 either way.
+Parts with nothing to remove are left out of the sentence; counts of one use the singular (`1 review file`, `1 downloaded commit`). Nothing at all: `Nothing to clean.` Exit 0 either way.
 
 `hawat --help` prints the command table above, the target table and the exit codes. `hawat --version` prints the package.json version.
 
@@ -71,21 +71,21 @@ Each on stderr, then exit 1.
 | Not in a git repository | `This folder isn't in a git repository. Run hawat inside the repository you want to review.` |
 | Revision not found after fetch | `Couldn't find <rev>. Check the name, or fetch it with git fetch.` |
 | PR not found | `PR #<n> wasn't found in <owner>/<repo>.` |
-| gh has no default repository | `The GitHub CLI doesn't know which repository to use here. Run gh repo set-default, or pass the PR's URL.` |
+| gh has no default repository | `The GitHub command-line tool (gh) doesn't know which repository to use here. Run gh repo set-default, or pass the PR's URL.` |
 | Remote refuses fetching by SHA | `<remote> doesn't allow fetching commit <short sha> directly. Fetch a branch that contains it, then try again.` |
 | PR URL for a repository no remote points to | `PR <url> belongs to <owner>/<repo>, which none of this clone's remotes point to. Add it as a remote or review it in its own clone.` |
-| `gh` not installed | `PR targets need the GitHub CLI (gh). Install it from https://cli.github.com, or review a range instead: hawat <base>..<head>` |
-| `gh` not signed in (`gh pr view` fails and `gh auth status` exits non-zero without a connection error) | `The GitHub CLI isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>` |
+| `gh` not installed | `To review a pull request, Hawat needs the GitHub command-line tool (gh). Install it from https://cli.github.com, or review a range of commits instead: hawat <base>..<head>` |
+| `gh` not signed in (`gh pr view` fails and `gh auth status` exits non-zero without a connection error) | `The GitHub command-line tool (gh) isn't signed in. Run gh auth login, or review a range instead: hawat <base>..<head>` |
 | `gh` can't reach GitHub (`gh pr view` fails with a connection error) | `Couldn't reach GitHub to look up PR #<n>. Check your connection, or review commits you already have: hawat <base>..<head>` |
 | Fetch: remote unreachable (git stderr has `Could not resolve host`, `Connection refused`, `Connection timed out`, `Network is unreachable` or `unable to access`) | `Couldn't reach <remote> to fetch <what>. Check your connection, or review commits you already have: hawat <base>..<head>` |
 | Fetch: access denied (`Permission denied`, `Authentication failed`, `error: 403`, `Repository not found`); checked before unreachable | `<remote> refused access while fetching <what>. Check your git credentials for it.` |
 | Fetch: any other failure | `Couldn't fetch <what> from <remote>: <first line of git's error>` |
 | Fetch: the remote lacks a PR commit | `Couldn't fetch PR #<n> from <remote>: <remote> doesn't have commit <short sha>` (both missing: `<short sha> or <short sha>`) |
 | No common history | `<base label> and <head label> share no history, so there's nothing to compare them against.` |
-| Shallow clone without the common commit | `This clone is shallow, so the commit both sides share isn't here. Run git fetch --unshallow and try again.` |
+| Shallow clone without the common commit | `This clone only has part of the history, so the commit both sides share isn't here. Run git fetch --unshallow to download the rest, then try again.` |
 | File can't be read | `Can't read <path>. Check its permissions and try again.` |
-| Viewer not built | `Hawat's viewer isn't built. Run pnpm install in your Hawat clone.` |
-| Base branch unknown | `Can't tell this repository's default branch: <remote>/HEAD isn't set. Run git remote set-head <remote> --auto, or give a range.` |
+| Viewer not built | `Hawat's review page hasn't been built yet. Run pnpm install in your Hawat clone to build it.` |
+| Base branch unknown | `Can't tell which branch is this repository's main one, because <remote>/HEAD isn't set. Run git remote set-head <remote> --auto to set it, or give a range.` |
 | Nothing to review | `There are no changes to review between <base label> and <head label>.` |
 | Invalid target text (exit 2) | `"<text>" isn't a PR number, github.com PR URL or range. Use hawat 42, hawat <PR URL> or hawat <base>..<head>.` |
 | Other invalid arguments (exit 2): unknown option, extra arguments, `clean` with a target | `<problem>. Run hawat --help for usage.` with `<problem>` one of `Unknown option <opt>`, `Too many arguments`, `hawat clean takes no target` |
