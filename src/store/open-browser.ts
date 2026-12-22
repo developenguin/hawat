@@ -13,7 +13,7 @@ export async function openInBrowser(
   path: string,
   environment: OpenEnvironment,
 ): Promise<string | undefined> {
-  const reason = await skipReason(environment);
+  const reason = await skipReason(path, environment);
   if (reason !== undefined) {
     return `Not opening a browser here (${reason}). Open the file above.`;
   }
@@ -31,8 +31,14 @@ const openerFor = (platform: NodeJS.Platform, path: string): [string, string[]] 
       ? ["cmd", ["/c", "start", "", path]]
       : ["xdg-open", [path]];
 
-async function skipReason(environment: OpenEnvironment): Promise<string | undefined> {
+// `cmd /c start` parses its arguments: `& | < > ^` run or redirect, `%name%` expands, even next to
+// a quoted path. A repository under such a path isn't opened rather than risk running part of it.
+const cmdSpecial = /[&|<>^%"]/;
+
+async function skipReason(path: string, environment: OpenEnvironment): Promise<string | undefined> {
   const { environmentVariables: variables } = environment;
+  if (environment.platform === "win32" && cmdSpecial.test(path))
+    return "path has a character cmd.exe acts on";
   if (variables["SSH_CONNECTION"] || variables["SSH_TTY"]) return "SSH session";
   if (variables["CLAUDE_CODE_REMOTE"]) return "cloud session";
   if ((await environment.fileSystem.kindOf("/.dockerenv")).kind !== "missing") return "container";
