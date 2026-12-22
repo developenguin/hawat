@@ -1,4 +1,4 @@
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 
 export type View = { x: number; y: number; scale: number };
 const fitted: View = { x: 0, y: 0, scale: 1 };
@@ -55,5 +55,16 @@ export function usePanZoom(width: number) {
     onPointerCancel: release,
     onLostPointerCapture: release,
   };
-  return { view, fit: () => setView(fitted), svg, handlers };
+  // Moves the drawing so the point (x, y) is in the middle of the drawing.
+  const center = useCallback(
+    (x: number, y: number, drawingWidth: number, drawingHeight: number) => {
+      setView((old) => ({
+        ...old,
+        x: drawingWidth / 2 - x * old.scale,
+        y: drawingHeight / 2 - y * old.scale,
+      }));
+    },
+    [],
+  );
+  return { view, fit: () => setView(fitted), center, svg, handlers };
 }

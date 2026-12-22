@@ -42,12 +42,13 @@ The review file's user interface. Layout A from shaping: three panes, everything
 | Legend | Opens a panel explaining each marker |
 | Select a removed file while on Head | Map switches to Base |
 | Select a new file while on Base | Map switches to Head |
+| Select a contract or entity that is removed (or new) while on Head (or Base) | Map switches to Base (or Head), as for files |
 
-The selected list row has a solid 6 px bar in the text colour in place of its left status border (the other three sides still show the status), a bold name and the page background.
+The selected list row has a solid 6 px bar in the text colour in place of its left status border (the other three sides still show the status), a bold name and the page background. A selected file or neighbour on the map gets the same bar on its left edge and a bold name. When an entity (or a contract's entity) is selected, the bar covers only the file's header, and the entity's own row gets the bar and a bold name, so the row stands out.
 
 Selecting a file, list row or map node opens the Diff tab; for a removed file it shows every line as removed.
 
-Selection is stored in the URL hash (`#sel=<id>&state=head&tab=diff`, each value `encodeURIComponent`-encoded), so a link to a file plus hash reopens the same view. Unknown ids are ignored.
+Selection is stored in the URL hash (`#sel=<id>&state=head&tab=diff`, each value `encodeURIComponent`-encoded; `<id>` is a changed file's path, a contract id, an entity id or a neighbour's path), so a link to a file plus hash reopens the same view. Unknown ids are ignored.
 
 Entity rows: a file node shows the rows present in the selected state; its height is fixed on the union of both states, so positions don't move (R15).
 
@@ -124,7 +125,7 @@ The Legend panel lists each marker with its symbol, line sample and this text:
 ## Accessibility (best effort, CODE-STANDARDS)
 
 - Lists and tabs are keyboard-operable with visible focus.
-- Tab order: contracts, files, map nodes (changed files in Files-list order, then neighbours by path), code tabs. Enter selects. Chunk 17 has one Playwright test for this order; the rest is best effort.
+- Tab order: the Legend button in the header, contracts, files, the map's own controls (Base, Head, Fit, folder boxes), map nodes (changed files in Files-list order, each followed by its entity rows, then neighbours by path), code tabs. Enter selects. Chunk 17 has one Playwright test for this order; the rest is best effort.
 
 ## Visual check pending
 

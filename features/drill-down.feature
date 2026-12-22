@@ -33,7 +33,6 @@ Feature: Code drill-down
     And the rest of the review is complete
 
   # Source: 001-facts-only-review — interface-viewer: Interactions — Scenario: Removed file opens base
-  @wip
   Scenario: Removed file opens base
     Given the map shows head
     When the user selects removed file "src/legacy.ts" in the Files list

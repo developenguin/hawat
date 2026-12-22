@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { allFolderPaths, buildFolders, descendantPaths } from "./map-folders.ts";
 import { type Box, folderHeader, headerHeight, layoutMap, rowHeight } from "./map-layout.ts";
 import { buildMap, displayName, type MapNode, type MapState, visibleIn } from "./map-model.ts";
+import { fileOrder } from "./file-tree.ts";
 import { marker } from "./statuses.ts";
 import { usePanZoom } from "./use-pan-zoom.ts";
 
@@ -13,18 +14,38 @@ const nameChars = (width: number, label: string) => Math.floor((width - 24 - lab
 const clip = (text: string, chars: number) =>
   text.length <= chars ? text : `${text.slice(0, Math.max(chars - 1, 1))}…`;
 
-function Node({ node, box, state }: { node: MapNode; box: Box; state: MapState }) {
+type Choose = { onSelect: (id: string) => void };
+type Highlight = { node: string | undefined; entity: string | undefined };
+
+// Enter or Space does what a click does.
+const activateWith = (action: () => void) => (event: KeyboardEvent) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    action();
+  }
+};
+
+function Node({
+  node,
+  box,
+  state,
+  highlight,
+  onSelect,
+}: { node: MapNode; box: Box; state: MapState; highlight: Highlight } & Choose) {
   const { symbol, label } = marker(node.status);
   const text = clip(
     `${node.breaking ? "⚠ " : ""}${symbol} ${displayName(node)}`,
     nameChars(box.width, label),
   );
+  const name = `${node.label}, ${node.breaking ? "Breaking, " : ""}${label}`;
+  const selected = highlight.node === node.id && highlight.entity === undefined;
+  const choose = () => onSelect(node.id);
   return (
     <g
       className={`map-node status-${node.status}${node.breaking ? " breaking" : ""}`}
       transform={`translate(${box.x},${box.y})`}
-      role="img"
-      aria-label={`${node.label}, ${node.breaking ? "Breaking, " : ""}${label}`}
+      role="group"
+      aria-label={name}
     >
       <title>{node.label}</title>
       {node.breaking ? (
@@ -38,30 +59,56 @@ function Node({ node, box, state }: { node: MapNode; box: Box; state: MapState }
         />
       ) : null}
       <rect width={box.width} height={box.height} rx={4} />
-      <text x={8} y={20} className="map-name">
-        {text}
-      </text>
-      <text x={box.width - 8} y={20} textAnchor="end" className="map-label">
-        {label}
-      </text>
+      {highlight.node === node.id ? (
+        <rect
+          className="map-selected"
+          width={6}
+          height={highlight.entity === undefined ? box.height : headerHeight}
+        />
+      ) : null}
+      <g
+        className="map-node-header"
+        role="button"
+        tabIndex={0}
+        aria-label={name}
+        aria-current={selected}
+        onClick={choose}
+        onKeyDown={activateWith(choose)}
+      >
+        <rect className="map-hit" width={box.width} height={headerHeight} />
+        <text x={8} y={20} className="map-name">
+          {text}
+        </text>
+        <text x={box.width - 8} y={20} textAnchor="end" className="map-label">
+          {label}
+        </text>
+      </g>
       {node.entities.map((entity, index) => {
         if (!(state === "base" ? entity.inBase : entity.inHead)) return null;
         const entityMarker = marker(entity.status);
-        const y = headerHeight + rowHeight * index + 14;
+        const top = headerHeight + rowHeight * index;
+        const chosen = highlight.entity === entity.id;
+        const chooseEntity = () => onSelect(entity.id);
         return (
           <g
             key={entity.id}
             className={`map-entity status-${entity.status}`}
-            role="img"
+            role="button"
+            tabIndex={0}
             aria-label={`${entity.name}, ${entityMarker.label}`}
+            aria-current={chosen}
+            onClick={chooseEntity}
+            onKeyDown={activateWith(chooseEntity)}
           >
-            <text x={16} y={y} className="map-name">
+            <rect className="map-hit" y={top} width={box.width} height={rowHeight} />
+            {chosen ? <rect className="map-selected" y={top} width={6} height={rowHeight} /> : null}
+            <text x={16} y={top + 14} className="map-name">
               {clip(
                 `${entityMarker.symbol} ${entity.name}`,
                 nameChars(box.width, entityMarker.label) - 1,
               )}
             </text>
-            <text x={box.width - 8} y={y} textAnchor="end" className="map-label">
+            <text x={box.width - 8} y={top + 14} textAnchor="end" className="map-label">
               {entityMarker.label}
             </text>
           </g>
@@ -79,16 +126,52 @@ function edgePath(from: Box, to: Box) {
   return `M${startX},${startY} C${middle},${startY} ${middle},${endY} ${endX},${endY}`;
 }
 
-export function ChangeMap({ model }: { model: ChangeModel }) {
+export type MapFocus = { node: string; seq: number };
+
+export function ChangeMap({
+  model,
+  state,
+  onState,
+  highlight,
+  focus,
+  onSelect,
+}: {
+  model: ChangeModel;
+  state: MapState;
+  onState: (state: MapState) => void;
+  highlight: Highlight;
+  // Asks the map to open the folders around a node and centre on it, once per `seq`.
+  focus: MapFocus | undefined;
+} & Choose) {
   const map = useMemo(() => buildMap(model), [model]);
   const root = useMemo(() => buildFolders(map.nodes.map((node) => node.id)), [map]);
+  const order = useMemo(
+    () => new Map(fileOrder(model.files).map((path, index) => [path, index])),
+    [model],
+  );
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() =>
     map.nodes.length > collapseAbove ? new Set() : new Set(allFolderPaths(root)),
   );
   const layout = useMemo(() => layoutMap(map, root, expanded), [map, root, expanded]);
-  const [state, setState] = useState<MapState>("head");
-  const { view, fit, svg, handlers } = usePanZoom(layout.width);
+  const { view, fit, center, svg, handlers } = usePanZoom(layout.width);
   const shown = visibleIn(map, state);
+  const centred = useRef<number | undefined>(undefined);
+  // A new request opens the folders around its node (adjusted while rendering, so the first
+  // draw already has them open).
+  const [opened, setOpened] = useState<number | undefined>(undefined);
+  if (focus !== undefined && focus.seq !== opened) {
+    setOpened(focus.seq);
+    const around = allFolderPaths(root).filter((path) => focus.node.startsWith(path));
+    setExpanded(new Set([...expanded, ...around]));
+  }
+  useEffect(() => {
+    if (focus === undefined || centred.current === focus.seq) return;
+    const box =
+      layout.owner.get(focus.node) === focus.node ? layout.boxes.get(focus.node) : undefined;
+    if (box === undefined) return;
+    centred.current = focus.seq;
+    center(box.x + box.width / 2, box.y + box.height / 2, layout.width, layout.height);
+  }, [focus, layout, center]);
   const edges = new Map(
     shown.edges.flatMap((edge) => {
       const [from, to] = [layout.owner.get(edge.from), layout.owner.get(edge.to)];
@@ -107,12 +190,7 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
     });
   const activate = (path: string) => ({
     onClick: () => toggle(path),
-    onKeyDown: (event: { key: string; preventDefault: () => void }) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        toggle(path);
-      }
-    },
+    onKeyDown: activateWith(() => toggle(path)),
   });
   return (
     <section className="pane" aria-label="Change map">
@@ -123,7 +201,7 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
               key={name}
               type="button"
               aria-pressed={state === name}
-              onClick={() => setState(name)}
+              onClick={() => onState(name)}
             >
               {name === "base" ? "Base" : "Head"}
             </button>
@@ -190,13 +268,6 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
               />
             );
           })}
-          {shown.nodes.map((node) => {
-            const box =
-              layout.owner.get(node.id) === node.id ? layout.boxes.get(node.id) : undefined;
-            return box === undefined ? null : (
-              <Node key={node.id} node={node} box={box} state={state} />
-            );
-          })}
           {[...layout.collapsed].map(([path, folder]) => {
             const box = layout.boxes.get(path);
             return box === undefined ? null : (
@@ -218,6 +289,26 @@ export function ChangeMap({ model }: { model: ChangeModel }) {
               </g>
             );
           })}
+          {shown.nodes
+            .toSorted(
+              (first, second) =>
+                (order.get(first.id) ?? Number.MAX_SAFE_INTEGER) -
+                (order.get(second.id) ?? Number.MAX_SAFE_INTEGER),
+            )
+            .map((node) => {
+              const box =
+                layout.owner.get(node.id) === node.id ? layout.boxes.get(node.id) : undefined;
+              return box === undefined ? null : (
+                <Node
+                  key={node.id}
+                  node={node}
+                  box={box}
+                  state={state}
+                  highlight={highlight}
+                  onSelect={onSelect}
+                />
+              );
+            })}
         </g>
       </svg>
     </section>

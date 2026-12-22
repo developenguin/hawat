@@ -48,3 +48,10 @@ export function buildTree(files: readonly FileChange[]): TreeNode[] {
     .map((child) => (child.kind === "folder" ? compress(child) : child))
     .toSorted(byName);
 }
+
+// The changed files in the order the Files list shows them.
+export function fileOrder(files: readonly FileChange[]): string[] {
+  const walk = (nodes: TreeNode[]): string[] =>
+    nodes.flatMap((node) => (node.kind === "file" ? [node.file.path] : walk(node.children)));
+  return walk(buildTree(files));
+}

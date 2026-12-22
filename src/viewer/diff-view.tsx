@@ -26,10 +26,12 @@ export function DiffView({
   file,
   captures,
   clip,
+  clipOf = "contract",
 }: {
   file: FileChange;
   captures: readonly string[];
   clip?: Clip;
+  clipOf?: "contract" | "entity";
 }) {
   const lines = useMemo(() => fileLines(file), [file]);
   const startsOf = useMemo(
@@ -48,7 +50,7 @@ export function DiffView({
     <>
       {clipped ? (
         <p className="empty">
-          Only changes to the contract itself are shown. Other lines in the file are folded.
+          Only changes to the {clipOf} itself are shown. Other lines in the file are folded.
         </p>
       ) : null}
       <div className="diff-scroll">

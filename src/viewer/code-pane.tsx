@@ -1,4 +1,4 @@
-import type { ContractChange } from "../core/model/change-model.ts";
+import type { ContractChange, EntityChange } from "../core/model/change-model.ts";
 import { DiffView } from "./diff-view.tsx";
 import { fileNotes, fileTitle } from "./file-notes.ts";
 import { Row } from "./row.tsx";
@@ -45,7 +45,18 @@ function ContractDetails({ contract }: { contract: ContractChange }) {
   );
 }
 
-// What the pane shows for the selected file, or for the selected contract's lines in its file.
+const entityMarker = { new: "new", changed: "changed", removed: "removed" } as const;
+
+function EntityDetails({ entity }: { entity: EntityChange }) {
+  return (
+    <ul>
+      <Row status={entityMarker[entity.status]} name={entity.name} meta={`${entity.kind} · `} />
+    </ul>
+  );
+}
+
+// What the pane shows for the selection: a file's diff, the diff clipped to the selected contract
+// or entity, or, for an unchanged neighbour, only its name.
 export function CodePane({
   selected,
   captures,
@@ -57,16 +68,29 @@ export function CodePane({
     return (
       <section className="pane" aria-label="Code">
         <h2>Code</h2>
-        <p className="empty">Select a contract or a file to see its code.</p>
+        <p className="empty">Select a contract, a file or something on the map to see its code.</p>
       </section>
     );
   }
-  const { file, contract } = selected;
+  if (selected.kind === "neighbour") {
+    return (
+      <section className="pane" aria-label="Code">
+        <h2>Code</h2>
+        <ul>
+          <Row status="unchanged" name={selected.neighbour.path} meta="" />
+        </ul>
+        <p className="empty">Unchanged in this change.</p>
+      </section>
+    );
+  }
+  const { file, contract, entity } = selected;
   const withoutContent = file.kind === "lockfile" || file.kind === "binary";
+  const range = contract ?? entity;
   return (
     <section className="pane" aria-label="Code">
       <h2>Code</h2>
       {contract === undefined ? null : <ContractDetails contract={contract} />}
+      {contract === undefined && entity !== undefined ? <EntityDetails entity={entity} /> : null}
       <ul>
         <Row
           status={file.status}
@@ -93,9 +117,8 @@ export function CodePane({
         <DiffView
           file={file}
           captures={captures}
-          {...(contract === undefined
-            ? {}
-            : { clip: { base: contract.base, head: contract.head } })}
+          clipOf={contract === undefined ? "entity" : "contract"}
+          {...(range === undefined ? {} : { clip: { base: range.base, head: range.head } })}
         />
       )}
     </section>
