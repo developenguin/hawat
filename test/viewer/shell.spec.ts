@@ -5,8 +5,8 @@ import { reviewUrl, reviews } from "./reviews.ts";
 const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
   items.reduce((done, item) => done.then(() => step(item)), Promise.resolve());
 
-// Opens every list row, map node, entity row, code tab and folded gap, flips Base and Head and
-// opens the legend.
+// Opens every list row, then every map node and entity row at Base and at Head, each with its code
+// tabs and folded gaps, and opens the legend.
 async function visitEverything(page: Page) {
   await page.getByRole("button", { name: "Legend" }).click();
   await page.getByRole("button", { name: "Legend" }).click();
@@ -31,11 +31,11 @@ async function visitEverything(page: Page) {
     });
   };
   await visit(page.locator(".row-select"));
-  await visit(page.locator(".map-node-header"));
-  await visit(page.locator(".map-entity"));
-  await inOrder(["Base", "Head"], (name) =>
-    page.getByRole("button", { name, exact: true }).first().click(),
-  );
+  await inOrder(["Base", "Head"], async (name) => {
+    await page.getByRole("group", { name: "State" }).getByRole("button", { name }).click();
+    await visit(page.locator(".map-node-header"));
+    await visit(page.locator(".map-entity"));
+  });
 }
 
 test("Opens offline elsewhere: every view and drill-down makes no request but the review file", async ({
@@ -47,7 +47,7 @@ test("Opens offline elsewhere: every view and drill-down makes no request but th
   });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await inOrder(["map", "diff", "rich"] as const, async (name) => {
+  await inOrder(["pr", "map", "diff", "rich"] as const, async (name) => {
     await page.goto(reviewUrl(name));
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await visitEverything(page);

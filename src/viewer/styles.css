@@ -514,9 +514,13 @@ summary {
 }
 
 .code-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   gap: 4px;
-  margin: 8px 0;
+  padding: 8px 0;
+  background: var(--pane);
 }
 .code-tabs [aria-pressed="true"] {
   font-weight: 700;
@@ -527,8 +531,9 @@ summary {
   opacity: 0.55;
 }
 .diff-marked {
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  background: var(--marked-band);
 }
 .diff-marked .diff-number:first-child {
   border-left: 3px solid var(--text);
+  box-shadow: inset 3px 0 0 var(--text);
 }

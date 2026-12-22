@@ -59,7 +59,7 @@ function EntityDetails({ entity }: { entity: EntityChange }) {
 }
 
 // What the pane shows for the selection: a file's diff, the diff clipped to the selected contract
-// or entity, or, for an unchanged neighbour, only its name.
+// or entity, either side of the file in full, or, for an unchanged neighbour, its content at head.
 export function CodePane({
   selected,
   tab,

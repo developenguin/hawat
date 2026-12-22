@@ -103,3 +103,13 @@ test("changing the map state keeps the tab", async ({ page }) => {
   await page.getByRole("button", { name: "Base", exact: true }).first().click();
   await expect(tab(page, "Head")).toHaveAttribute("aria-pressed", "true");
 });
+
+test("the tabs stay in view while a long file is scrolled", async ({ page }) => {
+  await page.goto(reviewUrl("views"));
+  await page
+    .locator('g.map-node[aria-label^="src/long.ts,"] [aria-label="target, Changed"]')
+    .click();
+  await tab(page, "Head").click();
+  await expect(codePane(page).locator("tr[aria-current='true']").first()).toBeInViewport();
+  await expect(tab(page, "Base")).toBeInViewport();
+});

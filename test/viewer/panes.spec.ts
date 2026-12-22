@@ -72,3 +72,19 @@ test("shrinking the window after a drag keeps every pane at its minimum", async 
   expect(await width(page, 3)).toBeGreaterThanOrEqual(319);
   expect(await width(page, 1)).toBeGreaterThanOrEqual(219);
 });
+
+test("dragged widths come back when the window grows again", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.goto(reviewUrl("map"));
+  const border = page.getByRole("button", { name: /Resize the contracts and files pane/ });
+  const box = await border.boundingBox();
+  if (box === null) throw new Error("border not drawn");
+  await page.mouse.move(box.x, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + 200);
+  await page.mouse.up();
+  const dragged = await width(page, 1);
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await expect.poll(() => width(page, 1)).toBeCloseTo(dragged, 0);
+});

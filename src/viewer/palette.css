@@ -12,6 +12,7 @@
   --faint: #c4c4c4;
   --added-tint: #dfe6ed;
   --removed-tint: #f3eade;
+  --marked-band: #e6e6e6;
   --syntax-keyword: #7a2e8c;
   --syntax-string: #2d6a2d;
   --syntax-comment: #595959;
@@ -33,6 +34,7 @@
     --faint: #404040;
     --added-tint: #2e373d;
     --removed-tint: #362e21;
+    --marked-band: #323232;
     --syntax-keyword: #d7a6e3;
     --syntax-string: #9bd39b;
     --syntax-comment: #9e9e9e;

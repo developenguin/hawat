@@ -15,27 +15,25 @@ const move = (border: Border, total: number, current: Widths, x: number, edge: n
 export function usePaneWidths(container: RefObject<HTMLElement | null>) {
   const [widths, setWidths] = useState<Widths | undefined>(undefined);
 
+  // What the user dragged stays as it was; what is drawn is cut down to fit the window, and
+  // grows back when the window does.
   useEffect(() => {
     const element = container.current;
-    if (element === null) return;
-    if (widths === undefined) {
-      element.style.removeProperty("--left-width");
-      element.style.removeProperty("--right-width");
-    } else {
-      element.style.setProperty("--left-width", `${widths.left}px`);
-      element.style.setProperty("--right-width", `${widths.right}px`);
-    }
-  }, [container, widths]);
-
-  useEffect(() => {
-    const refit = () => {
-      const element = container.current;
-      if (element === null) return;
-      setWidths((old) => (old === undefined ? old : fitWidths(element.clientWidth, old)));
+    if (element === null) return undefined;
+    const apply = () => {
+      if (widths === undefined) {
+        element.style.removeProperty("--left-width");
+        element.style.removeProperty("--right-width");
+        return;
+      }
+      const fitted = fitWidths(element.clientWidth, widths);
+      element.style.setProperty("--left-width", `${fitted.left}px`);
+      element.style.setProperty("--right-width", `${fitted.right}px`);
     };
-    addEventListener("resize", refit);
-    return () => removeEventListener("resize", refit);
-  }, [container]);
+    apply();
+    addEventListener("resize", apply);
+    return () => removeEventListener("resize", apply);
+  }, [container, widths]);
 
   const measure = (): { total: number; current: Widths } | undefined => {
     const element = container.current;
@@ -67,11 +65,13 @@ export function usePaneWidths(container: RefObject<HTMLElement | null>) {
     },
     keys: (border: Border) => (event: KeyboardEvent) => {
       const start = measure();
-      if (start === undefined || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+      const plain = !(event.altKey || event.ctrlKey || event.metaKey);
+      if (!plain || start === undefined) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       const direction = event.key === "ArrowRight" ? 1 : -1;
       const grow = border === "left" ? direction : -direction;
-      const base = widths ?? start.current;
+      const base = start.current;
       setWidths(
         border === "left"
           ? dragLeft(start.total, base, base.left + grow * keyStep)

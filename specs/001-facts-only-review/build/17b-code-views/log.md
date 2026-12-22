@@ -11,3 +11,4 @@
 - **Tab order test** now includes the code tabs, and the borders at the end.
 - **Scenarios.** `@wip` removed from "Opens offline elsewhere". "From contract to code" and "Neighbour content" (drill-down.feature) are covered by `code-views.spec.ts` and `@wip` is removed from both.
 - Visual check pending: the tab buttons, the marked lines, the dimmed tabs, the border strips.
+- Round 1 of review and validation: see `review.md` and `validate.md`. Changes: the marked-line band is a palette colour with a contrast check; the bar is 6 px; the tabs are pinned while the file scrolls (my choice, so the user can switch from Head to Base without scrolling back); dragged widths are kept and come back; arrow keys with Alt, Ctrl or Cmd are left to the browser; the offline test also opens the pull request review and visits map nodes at both Base and Head.
