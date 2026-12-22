@@ -1,0 +1,104 @@
+import { expect, test } from "@playwright/test";
+import { reviewUrl, reviews } from "./reviews.ts";
+
+test("Opens offline elsewhere: the shell loads from a file with no network request", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (!request.url().startsWith("file:") && !request.url().startsWith("data:")) {
+      requests.push(request.url());
+    }
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(reviewUrl("pr"));
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(requests).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("PR header", async ({ page }) => {
+  const { base, head, fingerprint } = reviews.pr;
+  await page.goto(reviewUrl("pr"));
+  const link = page.getByRole("link", { name: /#42 Move cart pricing/ });
+  await expect(link).toHaveAttribute("href", "https://github.com/acme/shop/pull/42");
+  const header = page.getByRole("banner");
+  await expect(header.getByText(base.slice(0, 7))).toBeVisible();
+  await expect(header.getByText(head.slice(0, 7))).toBeVisible();
+  await expect(header.getByText(fingerprint)).toBeVisible();
+});
+
+test("Short SHAs and branch names", async ({ page }) => {
+  const { base, head } = reviews.range;
+  await page.goto(reviewUrl("range"));
+  const header = page.getByRole("banner");
+  await Promise.all(
+    (
+      [
+        ["master", base],
+        ["feature", head],
+      ] as const
+    ).map(async ([label, sha]) => {
+      const revision = header.locator(".revision", { hasText: label });
+      await expect(revision).toContainText(sha.slice(0, 7));
+      await expect(revision).toHaveAttribute("title", sha);
+    }),
+  );
+});
+
+const legendTexts: [string, string][] = [
+  ["Breaking", "A contract other code may depend on was removed or changed incompatibly."],
+  ["New", "Added in this change."],
+  ["Changed", "Exists on both sides and differs."],
+  ["Removed", "Deleted in this change."],
+  ["Renamed", "Moved or renamed with identical content."],
+  ["Unchanged", "Not changed, shown because it imports or is imported by a changed file."],
+  [
+    "Local · uncommitted work",
+    "Includes uncommitted work. Others can't reproduce this review from commit SHAs.",
+  ],
+  ["Fingerprint", "Reviews with the same fingerprint have identical content."],
+];
+
+test("Markers explained", async ({ page }) => {
+  await page.goto(reviewUrl("range"));
+  await expect(page.getByRole("region", { name: "Legend" })).toHaveCount(0);
+  const button = page.getByRole("button", { name: "Legend" });
+  await button.click();
+  const legend = page.getByRole("region", { name: "Legend" });
+  await Promise.all(
+    legendTexts.map(async ([label, meaning]) => {
+      const row = legend.locator(".legend-row", {
+        has: page.getByText(label, { exact: true }),
+      });
+      await expect(row).toHaveText(
+        new RegExp(`${label}.*${meaning.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")}`),
+      );
+    }),
+  );
+  await page.keyboard.press("Escape");
+  await expect(legend).toHaveCount(0);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+});
+
+test("Local review is marked", async ({ page }) => {
+  await page.goto(reviewUrl("local"));
+  await expect(page.getByRole("banner").getByText("◐ Local · uncommitted work")).toBeVisible();
+  await expect(page.getByRole("banner").getByText("working tree")).toBeVisible();
+  await page.goto(reviewUrl("range"));
+  await expect(page.getByText("Local · uncommitted work")).toHaveCount(0);
+});
+
+test("the palette follows the colour scheme and the font is inlined", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(reviewUrl("range"));
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(await background()).toBe("rgb(255, 255, 255)");
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect(await background()).toBe("rgb(31, 31, 31)");
+  const loaded = await page.evaluate(
+    async () => (await document.fonts.load('700 16px "JetBrains Mono"')).length,
+  );
+  expect(loaded).toBe(1);
+});

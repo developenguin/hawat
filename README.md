@@ -2,7 +2,7 @@
 
 Review a PR, a commit range or your current work as a map of contracts and relationships, with drill-down to the code. Local-first: reviews are static HTML files in your repository's `.hawat/` folder, git-ignored without touching your `.gitignore`.
 
-Early development: the viewer is a placeholder until the viewer chunks land.
+Early development: the viewer shows the header and legend; the panes fill in over the next chunks.
 
 ## Install
 
@@ -45,7 +45,8 @@ Read `CLAUDE.md` first: it points to the vision, constitution, project and code 
 | Command | Does |
 |---|---|
 | `pnpm install` | install dependencies and build the viewer bundle |
-| `pnpm check` | lint, format check, types and tests |
+| `pnpm check` | lint, format check, types, unit and integration tests, viewer tests |
+| `pnpm test:setup` | download Playwright's Chromium and Firefox (once) |
 | `pnpm check:fast` | lint and format check |
 | `pnpm format` | apply formatting |
 

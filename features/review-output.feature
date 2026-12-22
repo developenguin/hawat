@@ -23,7 +23,6 @@ Feature: Review output
     And both show the same fingerprint
 
   # Source: 001-facts-only-review — Scenario: Local review is marked
-  @wip
   Scenario: Local review is marked
     Given uncommitted changes
     When the user runs "hawat"
@@ -36,13 +35,11 @@ Feature: Review output
     Then their fingerprints differ
 
   # Source: 001-facts-only-review — Scenario: PR header
-  @wip
   Scenario: PR header
     When the user opens the review of PR 42
     Then it shows "#42", the PR title, a link to the PR, the base and head SHAs and the fingerprint
 
   # Source: 001-facts-only-review — Scenario: Markers explained
-  @wip
   Scenario: Markers explained
     When the user opens any review
     Then a legend explains new, changed, removed, renamed, breaking and local

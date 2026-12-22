@@ -88,7 +88,6 @@ Feature: Starting a review
     And no browser is opened
 
   # Source: 001-facts-only-review — design: Resolve — Scenario: Short SHAs and branch names
-  @wip
   Scenario: Short SHAs and branch names
     When the user runs "hawat master..feature"
     Then the review header shows the short SHAs of "master" and "feature" with those labels, and the full SHAs on hover

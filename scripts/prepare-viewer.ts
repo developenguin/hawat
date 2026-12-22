@@ -1,12 +1,12 @@
-import { cpSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { build } from "vite";
 
-const root = new URL("../", import.meta.url);
-const target = new URL("dist/viewer/", root);
-mkdirSync(fileURLToPath(target), { recursive: true });
-for (const name of ["viewer.js", "viewer.css"]) {
-  cpSync(
-    fileURLToPath(new URL(`src/viewer-placeholder/${name}`, root)),
-    fileURLToPath(new URL(name, target)),
-  );
+export async function buildViewer() {
+  await build({
+    configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
+    root: fileURLToPath(new URL("../src/viewer", import.meta.url)),
+    logLevel: "warn",
+  });
 }
+
+if (import.meta.main) await buildViewer();
