@@ -6,7 +6,7 @@ import { contractMarker } from "./statuses.ts";
 function Group({
   title,
   contracts,
-  selection,
+  selected,
   onSelect,
 }: { title: string; contracts: ContractChange[] } & Select) {
   if (contracts.length === 0) return null;
@@ -27,8 +27,8 @@ function Group({
                 prefix={contract.breaking ? "⚠ " : ""}
                 name={contract.name}
                 meta={`${contract.kind} · ${contract.breaking ? "Breaking · " : ""}`}
-                selected={selection?.kind === "contract" && selection.id === contract.id}
-                onSelect={() => onSelect({ kind: "contract", id: contract.id })}
+                selected={selected === contract.id}
+                onSelect={() => onSelect(contract.id)}
               />
             ))}
           </ul>

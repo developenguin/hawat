@@ -4,7 +4,7 @@ import { buildTree, type TreeNode } from "./file-tree.ts";
 import { Row } from "./row.tsx";
 import type { SelectProps as Select } from "./selection.ts";
 
-function FileRow({ file, selection, onSelect }: { file: FileChange } & Select) {
+function FileRow({ file, selected, onSelect }: { file: FileChange } & Select) {
   const notes = fileNotes(file);
   return (
     <Row
@@ -15,8 +15,8 @@ function FileRow({ file, selection, onSelect }: { file: FileChange } & Select) {
         </span>
       }
       meta={file.kind === "lockfile" ? `+${file.lines.added} −${file.lines.removed} · ` : ""}
-      selected={selection?.kind === "file" && selection.path === file.path}
-      onSelect={() => onSelect({ kind: "file", path: file.path })}
+      selected={selected === file.path}
+      onSelect={() => onSelect(file.path)}
     >
       {notes.map((note) => (
         <span key={note} className="note">

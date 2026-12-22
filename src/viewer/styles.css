@@ -451,3 +451,20 @@ summary {
 .syn-punctuation {
   color: var(--syntax-punctuation);
 }
+
+.map-node-header,
+.map-entity {
+  cursor: pointer;
+}
+.map-node rect.map-selected {
+  fill: var(--text);
+  stroke: none;
+}
+.map-node [aria-current="true"] .map-name,
+.map-entity[aria-current="true"] .map-name {
+  font-weight: 700;
+}
+.map-node.map-node rect.map-hit {
+  fill: transparent;
+  stroke: none;
+}

@@ -1,0 +1,172 @@
+import { expect, type Page, test } from "@playwright/test";
+import { reviewUrl } from "./reviews.ts";
+
+const codePane = (page: Page) => page.getByRole("region", { name: "Code", exact: true });
+const node = (page: Page, path: string) => page.locator(`g.map-node[aria-label^="${path}"]`);
+const list = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+test("selecting a file on the map shows its diff, marks the node and is kept in the link", async ({
+  page,
+}) => {
+  await page.goto(reviewUrl("map"));
+  await node(page, "src/cart.ts,").locator(".map-node-header").click();
+  await expect(node(page, "src/cart.ts,").locator(".map-selected")).toHaveCount(1);
+  await expect(codePane(page).locator(".diff-added")).toContainText("export const cart = 2;");
+  expect(new URL(page.url()).hash).toBe("#sel=src%2Fcart.ts&state=head");
+});
+
+test("selecting a contract marks its file and its entity on the map", async ({ page }) => {
+  await page.goto(reviewUrl("diff"));
+  await list(page, "CartRow").click();
+  const file = node(page, "src/cart.tsx,");
+  await expect(file.locator(".map-selected")).toHaveCount(2);
+  const row = file.locator('[aria-label="CartRow, Changed"]');
+  await expect(row).toHaveAttribute("aria-current", "true");
+  await expect(row.locator(".map-selected")).toHaveCount(1);
+});
+
+test("selecting an entity on the map shows the diff of that entity only", async ({ page }) => {
+  await page.goto(reviewUrl("diff"));
+  await node(page, "src/cart.tsx,").locator('[aria-label="CartRow, Changed"]').click();
+  const pane = codePane(page);
+  await expect(pane.getByText("component · Changed")).toBeVisible();
+  await expect(pane.locator(".diff-code", { hasText: "export const total = 1" })).toHaveCount(0);
+  await expect(pane.locator(".diff-added .diff-code").first()).toContainText("currency");
+});
+
+test("Removed file opens base: selecting a removed file switches the map to base", async ({
+  page,
+}) => {
+  await page.goto(reviewUrl("map"));
+  await expect(page.getByRole("button", { name: "Head" })).toHaveAttribute("aria-pressed", "true");
+  await list(page, "legacy.ts").click();
+  await expect(page.getByRole("button", { name: "Base" })).toHaveAttribute("aria-pressed", "true");
+  await expect(node(page, "src/legacy.ts,")).toHaveCount(1);
+  await expect(codePane(page).locator(".diff-added")).toHaveCount(0);
+  await expect(codePane(page).locator(".diff-removed")).toContainText("export const legacy = 1;");
+  expect(new URL(page.url()).hash).toBe("#sel=src%2Flegacy.ts&state=base");
+});
+
+test("selecting a new file while on base switches the map to head", async ({ page }) => {
+  await page.goto(reviewUrl("map"));
+  await page.getByRole("button", { name: "Base" }).click();
+  await list(page, "modern.ts").click();
+  await expect(page.getByRole("button", { name: "Head" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("switching the map keeps a selection that exists there and drops one that doesn't", async ({
+  page,
+}) => {
+  await page.goto(reviewUrl("map"));
+  await list(page, "cart.ts").click();
+  await page.getByRole("button", { name: "Base" }).click();
+  await expect(codePane(page).locator(".diff")).toHaveCount(1);
+  await list(page, "modern.ts").click();
+  await page.getByRole("button", { name: "Base" }).click();
+  await expect(codePane(page).getByText("Select a contract, a file")).toBeVisible();
+  expect(new URL(page.url()).hash).toBe("");
+});
+
+test("a link with a selection reopens it, and an unknown id is ignored", async ({ page }) => {
+  await page.goto(`${reviewUrl("diff")}#sel=src%2Fcart.tsx&state=head`);
+  await expect(codePane(page).locator(".diff-added").first()).toBeVisible();
+  await expect(node(page, "src/cart.tsx,").locator(".map-selected")).toHaveCount(1);
+  await page.goto(`${reviewUrl("diff")}#sel=nope&state=sideways`);
+  await expect(codePane(page).getByText("Select a contract, a file")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Head" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the map centres on a file picked in a list", async ({ page }) => {
+  await page.goto(reviewUrl("map"));
+  await list(page, "modern.ts").click();
+  const [target, area] = await Promise.all([
+    node(page, "src/modern.ts,").boundingBox(),
+    page.locator("svg.map").boundingBox(),
+  ]);
+  expect(target && area).toBeTruthy();
+  if (target === null || area === null) return;
+  expect(Math.abs(target.x + target.width / 2 - (area.x + area.width / 2))).toBeLessThan(3);
+  expect(Math.abs(target.y + target.height / 2 - (area.y + area.height / 2))).toBeLessThan(3);
+});
+
+test("selecting a file inside a collapsed folder opens the folders around it", async ({ page }) => {
+  await page.goto(`${reviewUrl("large")}#sel=pkg1%2Ffile1.ts&state=head`);
+  await expect(node(page, "pkg1/file1.ts,")).toHaveCount(1);
+  await expect(node(page, "pkg1/file1.ts,").locator(".map-selected")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "pkg0/, 40 changed files" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+});
+
+test("an unchanged neighbour can be selected on the map", async ({ page }) => {
+  await page.goto(reviewUrl("map"));
+  await node(page, "src/checkout.ts").locator(".map-node-header").click();
+  await expect(node(page, "src/checkout.ts").locator(".map-selected")).toHaveCount(1);
+  await expect(codePane(page).getByText("Unchanged in this change.")).toBeVisible();
+});
+
+// Where Tab goes next: a short name for the area the focus is in, until it leaves the page.
+async function tabStops(page: Page, limit: number): Promise<string[]> {
+  const stops: string[] = [];
+  const next = async (): Promise<void> => {
+    if (stops.length >= limit) return;
+    await page.keyboard.press("Tab");
+    const stop = await page.evaluate(() => {
+      const active = document.activeElement;
+      if (active === null || active === document.body) return "none";
+      // Firefox also stops on a pane that scrolls.
+      if (active.matches(".pane")) return "pane";
+      if (active.closest(".header")) return "header";
+      if (active.closest("section[aria-labelledby='contracts-heading']")) return "contracts";
+      if (active.closest("section[aria-labelledby='files-heading']")) return "files";
+      if (active.closest(".map-toolbar")) return "toolbar";
+      if (active.closest(".map-folder-header")) return "folder";
+      if (active.matches(".map-node-header")) return `node:${active.getAttribute("aria-label")}`;
+      if (active.matches(".map-entity")) return "entity";
+      return "other";
+    });
+    if (stop === "none") return;
+    if (stop !== "pane") stops.push(stop);
+    await next();
+  };
+  await next();
+  return stops;
+}
+
+test("the keyboard reaches contracts, files, the map and then the code, in that order", async ({
+  page,
+}) => {
+  await page.goto(reviewUrl("map"));
+  const stops = await tabStops(page, 80);
+  const areas = stops.map((stop) => stop.split(":")[0]);
+  const firstOfEach = areas.filter((area, index) => areas.indexOf(area) === index);
+  expect(firstOfEach).toEqual([
+    "header",
+    "contracts",
+    "files",
+    "toolbar",
+    "folder",
+    "node",
+    "entity",
+  ]);
+  const lastNode = areas.lastIndexOf("node");
+  const lastEntity = areas.lastIndexOf("entity");
+  expect(Math.max(lastNode, lastEntity)).toBe(areas.length - 1);
+  expect(stops.filter((stop) => stop.startsWith("node:")).map((stop) => stop.slice(5))).toEqual([
+    "src/app.ts, Changed",
+    "src/a.ts → src/b.ts, Renamed",
+    "src/cart.ts, Changed",
+    "src/modern.ts, New",
+    "README.md, Changed",
+    "config.yaml, Changed",
+    "src/checkout.ts, Unchanged",
+  ]);
+});
+
+test("Enter on a focused map node selects it", async ({ page }) => {
+  await page.goto(reviewUrl("map"));
+  await node(page, "src/cart.ts,").locator(".map-node-header").focus();
+  await page.keyboard.press("Enter");
+  await expect(codePane(page).locator(".diff")).toHaveCount(1);
+});

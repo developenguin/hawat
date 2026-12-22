@@ -128,8 +128,8 @@ async function checkNodes(page: Page, state: "Head" | "Base") {
   const nodes = await page.locator("g.map-node[aria-label]").evaluateAll((elements) =>
     elements.map((element) => ({
       name: element.getAttribute("aria-label") ?? "",
-      text: element.querySelector(":scope > .map-name")?.textContent ?? "",
-      label: element.querySelector(":scope > .map-label")?.textContent ?? "",
+      text: element.querySelector(".map-node-header .map-name")?.textContent ?? "",
+      label: element.querySelector(".map-node-header .map-label")?.textContent ?? "",
     })),
   );
   return nodes.map(({ name, text, label }) => {
