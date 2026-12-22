@@ -240,7 +240,7 @@ Scenario: Renamed file
 
 Scenario: CSS and HTML connections
   Given "index.html" links "styles/main.css" which imports "styles/tokens.css"
-  And the change modifies "styles/tokens.css"
+  And the change modifies "styles/main.css"
   Then the map connects "index.html" to "styles/main.css" and "styles/main.css" to "styles/tokens.css"
 
 Scenario: Entities inside a file

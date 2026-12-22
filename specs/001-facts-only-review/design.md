@@ -89,7 +89,7 @@ test/
 
 One tree-sitter `Parser` per grammar, loaded once from the pinned WASM files: `.ts` → `typescript`; `.tsx` → `tsx`; `.js`, `.jsx`, `.mjs`, `.cjs` → `javascript` (which parses JSX); `.html` → `html`; `.css` → `css`. Other extensions, `.mts` and `.cts` included, are other files (spec Definitions).
 
-A file whose tree on either side contains an `ERROR` or `MISSING` node is unparseable (R23): kind `other` with `parseError: true`, plain text on both sides, no entities, contracts or outgoing edges. Edges from other files into it stay.
+A file whose tree on either side contains an `ERROR` or `MISSING` node is unparseable (R23): kind `other` with `parseError: true`, plain text on both sides, no entities, contracts or outgoing edges. Edges from other files into it stay. HTML and CSS are the exception: entities, contracts and references come from tolerant parsers (parse5 for HTML, css-tree for CSS; ADR 0012) that recover from every input, so those files are never unparseable. The tree-sitter grammars still produce their highlights, from whatever tree they recognised.
 
 Extraction results are cached per blob id within one run, so unchanged files are parsed once.
 
@@ -158,7 +158,7 @@ Layout, interaction and visual rules: [interface-viewer.md](interface-viewer.md)
 | Decision | Chosen | Alternatives | ADR |
 |---|---|---|---|
 | Git access | Object store; no worktrees | Worktrees | 0007 |
-| Parsing | web-tree-sitter 0.27.3 with pinned grammar WASM | Babel, TypeScript parser, parse5, PostCSS | 0001 |
+| Parsing | web-tree-sitter 0.27.3 with pinned grammar WASM; parse5 8.1.1 and css-tree 3.2.1 for HTML and CSS facts | Babel, TypeScript parser, PostCSS; the HTML and CSS grammars alone (they report errors on valid input) | 0001, 0012 |
 | Line diffs | jsdiff 9.0.0; exact-content renames | `git diff` | 0009 |
 | Highlighting | tree-sitter highlight queries at generation | Shiki, Prism in the viewer | 0009 |
 | Viewer | React 19.3.1 + @dagrejs/dagre 3.1.5, built with Vite 8.4.4 | Preact, vanilla; ELK (license) | 0008 |
@@ -185,6 +185,8 @@ New dependencies (all asked and approved), pinned exactly:
 | tree-sitter-javascript | 0.25.0 | MIT | runtime (WASM, queries) |
 | tree-sitter-html | 0.23.2 | MIT | runtime (WASM, queries) |
 | tree-sitter-css | 0.25.0 | MIT | runtime (WASM, queries) |
+| parse5 | 8.1.1 | MIT; its dependency `entities` is BSD-2-Clause | runtime |
+| css-tree | 3.2.1 | MIT; its dependencies `mdn-data` (CC0-1.0) and `source-map-js` (BSD-3-Clause) | runtime |
 | diff | 9.0.0 | BSD-3-Clause | runtime |
 | react, react-dom | 19.3.1 | MIT | bundled into the viewer |
 | @dagrejs/dagre | 3.1.5 | MIT | bundled into the viewer |

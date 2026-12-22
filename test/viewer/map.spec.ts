@@ -53,6 +53,21 @@ test("Toggle keeps positions", async ({ page }) => {
   expect(await node(page, "src/cart.ts,").boundingBox()).toEqual(before);
 });
 
+test("CSS and HTML connections", async ({ page }) => {
+  await page.goto(reviewUrl("stylesheets"));
+  await expect(node(page, "styles/main.css,")).toHaveAttribute(
+    "aria-label",
+    "styles/main.css, Changed",
+  );
+  await expect(node(page, "index.html,")).toHaveAttribute("aria-label", "index.html, Unchanged");
+  await expect(node(page, "styles/tokens.css,")).toHaveAttribute(
+    "aria-label",
+    "styles/tokens.css, Unchanged",
+  );
+  await expect(edge(page, "index.html", "styles/main.css")).toHaveCount(1);
+  await expect(edge(page, "styles/main.css", "styles/tokens.css")).toHaveCount(1);
+});
+
 test("Entities inside a file", async ({ page }) => {
   await page.goto(reviewUrl("entities"));
   const file = node(page, "src/cart.tsx,");
