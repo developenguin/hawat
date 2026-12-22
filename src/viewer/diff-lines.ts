@@ -73,8 +73,8 @@ function inClip(line: DiffLine, clip: Clip): boolean {
 }
 
 // Hunk lines are shown; with a clip, only those inside it. A clip that holds no added or removed
-// line (the selection's own lines didn't change) is ignored, so the change that made the
-// selection a change is never folded away.
+// line (the selection's own lines didn't change) is ignored. Changes outside a clip that does hold
+// some stay folded, and their gap says how many lines changed.
 export function shownLines(lines: readonly DiffLine[], clip?: Clip): boolean[] {
   const inHunks = lines.map((line) => line.inHunk);
   if (clip === undefined) return inHunks;
