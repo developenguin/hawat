@@ -30,6 +30,7 @@ test("selecting an entity on the map shows the diff of that entity only", async 
   await node(page, "src/cart.tsx,").locator('[aria-label="CartRow, Changed"]').click();
   const pane = codePane(page);
   await expect(pane.getByText("component · Changed")).toBeVisible();
+  await expect(pane.getByText("Only changes to the entity itself are shown")).toBeVisible();
   await expect(pane.locator(".diff-code", { hasText: "export const total = 1" })).toHaveCount(0);
   await expect(pane.locator(".diff-added .diff-code").first()).toContainText("currency");
 });
@@ -99,6 +100,23 @@ test("a link pasted into an open review selects, opens the folders and centres",
   });
   await expect(node(page, "pkg1/file1.ts,").locator(".map-selected")).toHaveCount(1);
   await expect(codePane(page).locator(".diff")).toHaveCount(1);
+  const [target, area] = await Promise.all([
+    node(page, "pkg1/file1.ts,").boundingBox(),
+    page.locator("svg.map").boundingBox(),
+  ]);
+  if (target === null || area === null) throw new Error("map not drawn");
+  expect(Math.abs(target.x + target.width / 2 - (area.x + area.width / 2))).toBeLessThan(3);
+  expect(Math.abs(target.y + target.height / 2 - (area.y + area.height / 2))).toBeLessThan(3);
+});
+
+test("on a large map, folder boxes come before the file nodes in the tab order", async ({
+  page,
+}) => {
+  await page.goto(`${reviewUrl("large")}#sel=pkg1%2Ffile1.ts&state=head`);
+  const stops = await tabStops(page, 400);
+  const firstNode = stops.findIndex((stop) => stop.startsWith("node:"));
+  expect(firstNode).toBeGreaterThan(0);
+  expect(stops.slice(firstNode).includes("folder")).toBe(false);
 });
 
 test("a link to a removed file with the wrong state opens at base", async ({ page }) => {
@@ -152,7 +170,7 @@ async function tabStops(page: Page, limit: number): Promise<string[]> {
       if (active.closest("section[aria-labelledby='contracts-heading']")) return "contracts";
       if (active.closest("section[aria-labelledby='files-heading']")) return "files";
       if (active.closest(".map-toolbar")) return "toolbar";
-      if (active.closest(".map-folder-header")) return "folder";
+      if (active.closest(".map-folder-header, .map-collapsed")) return "folder";
       if (active.matches(".map-node-header")) return `node:${active.getAttribute("aria-label")}`;
       if (active.matches(".map-entity")) return "entity";
       return "other";

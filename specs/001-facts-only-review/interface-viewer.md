@@ -42,6 +42,7 @@ The review file's user interface. Layout A from shaping: three panes, everything
 | Legend | Opens a panel explaining each marker |
 | Select a removed file while on Head | Map switches to Base |
 | Select a new file while on Base | Map switches to Head |
+| Select a contract or entity that is removed (or new) while on Head (or Base) | Map switches to Base (or Head), as for files |
 
 The selected list row has a solid 6 px bar in the text colour in place of its left status border (the other three sides still show the status), a bold name and the page background. A selected file or neighbour on the map gets the same bar on its left edge and a bold name. When an entity (or a contract's entity) is selected, the bar covers only the file's header, and the entity's own row gets the bar and a bold name, so the row stands out.
 

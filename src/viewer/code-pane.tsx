@@ -117,6 +117,7 @@ export function CodePane({
         <DiffView
           file={file}
           captures={captures}
+          clipOf={contract === undefined ? "entity" : "contract"}
           {...(range === undefined ? {} : { clip: { base: range.base, head: range.head } })}
         />
       )}

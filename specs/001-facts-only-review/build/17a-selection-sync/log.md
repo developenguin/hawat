@@ -13,3 +13,4 @@
 - Visual check pending: the bar on a selected node and entity row, bold entity name, centring.
 - Review and validation round 1: see `review.md` and `validate.md`. The link now also keeps `#state=base` with nothing selected; it is followed on an open page with the same centring as a click, and sends a selection that exists only in the other state to that state. A neighbour counts as present in a map state only where it has an import connection (the map hides it otherwise). With an entity selected, the file's bar covers only its header, so the entity's own bar shows (a screenshot is in the PR).
 - Visual check pending, in the PR for the user: the bar on a selected node and entity row, the bold file and entity names, centring on selection.
+- Round 2: folder boxes are now drawn before the file nodes (Tab order); the clip note says "entity" for an entity; the design table lists the Base/Head switch for contracts and entities.

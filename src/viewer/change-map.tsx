@@ -268,26 +268,6 @@ export function ChangeMap({
               />
             );
           })}
-          {shown.nodes
-            .toSorted(
-              (first, second) =>
-                (order.get(first.id) ?? Number.MAX_SAFE_INTEGER) -
-                (order.get(second.id) ?? Number.MAX_SAFE_INTEGER),
-            )
-            .map((node) => {
-              const box =
-                layout.owner.get(node.id) === node.id ? layout.boxes.get(node.id) : undefined;
-              return box === undefined ? null : (
-                <Node
-                  key={node.id}
-                  node={node}
-                  box={box}
-                  state={state}
-                  highlight={highlight}
-                  onSelect={onSelect}
-                />
-              );
-            })}
           {[...layout.collapsed].map(([path, folder]) => {
             const box = layout.boxes.get(path);
             return box === undefined ? null : (
@@ -309,6 +289,26 @@ export function ChangeMap({
               </g>
             );
           })}
+          {shown.nodes
+            .toSorted(
+              (first, second) =>
+                (order.get(first.id) ?? Number.MAX_SAFE_INTEGER) -
+                (order.get(second.id) ?? Number.MAX_SAFE_INTEGER),
+            )
+            .map((node) => {
+              const box =
+                layout.owner.get(node.id) === node.id ? layout.boxes.get(node.id) : undefined;
+              return box === undefined ? null : (
+                <Node
+                  key={node.id}
+                  node={node}
+                  box={box}
+                  state={state}
+                  highlight={highlight}
+                  onSelect={onSelect}
+                />
+              );
+            })}
         </g>
       </svg>
     </section>
