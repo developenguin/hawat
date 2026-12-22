@@ -7,7 +7,8 @@ import { sourceLines } from "./source-lines.ts";
 const collapse = (text: string) => text.replaceAll(/\s+/g, " ").trim();
 const keyframesName = /^(?:-[a-z]+-)?keyframes$/i;
 
-const childrenOf = (node: CssNode | null | undefined): CssNode[] => node?.children?.toArray() ?? [];
+const childrenOf = (node: CssNode | null | undefined): CssNode[] =>
+  node && "children" in node ? (node.children?.toArray() ?? []) : [];
 
 // Rules named by their selector text, prefixed by the at-rules and rules around them
 // (`@media (…) .a`), and `@keyframes`; contracts are the class and id tokens of selectors,
@@ -21,7 +22,7 @@ export function analyseCss(text: string): {
   const contracts = new Map<string, ExtractedContract>();
   const positions = sourceLines(text);
   const range = (node: CssNode) =>
-    node.loc === null ? undefined : positions.trimmed(node.loc.start.offset, node.loc.end.offset);
+    node.loc ? positions.trimmed(node.loc.start.offset, node.loc.end.offset) : undefined;
   const source = (node: CssNode | null | undefined) =>
     node?.loc ? text.slice(node.loc.start.offset, node.loc.end.offset) : "";
   const entity = (kind: "rule" | "keyframes", name: string, node: CssNode) => {
@@ -38,7 +39,7 @@ export function analyseCss(text: string): {
   // declarations after it; parsed again as a stylesheet it gives the rules.
   const expand = (nodes: CssNode[]) =>
     nodes.flatMap((node) => {
-      if (node.type !== "Raw" || node.loc === null) return [node];
+      if (node.type !== "Raw" || !node.loc) return [node];
       const { start, end } = node.loc;
       const parsed = parse(text.slice(start.offset, end.offset), {
         positions: true,
@@ -56,7 +57,7 @@ export function analyseCss(text: string): {
         entity("rule", name, node);
         if (node.prelude) {
           walk(node.prelude, {
-            enter(token) {
+            enter(token: CssNode) {
               if (token.type === "ClassSelector" && token.name !== undefined) {
                 contract("css-class", `.${token.name}`, node);
               } else if (token.type === "IdSelector" && token.name !== undefined) {
@@ -68,7 +69,7 @@ export function analyseCss(text: string): {
         const inner = childrenOf(node.block);
         if (node.block) {
           walk(node.block, {
-            enter(declaration) {
+            enter(declaration: CssNode) {
               if (declaration.type === "Declaration" && declaration.property?.startsWith("--")) {
                 contract("css-custom-property", declaration.property, declaration);
               }
@@ -82,7 +83,12 @@ export function analyseCss(text: string): {
       } else if (node.type === "Atrule" && node.name !== undefined) {
         if (keyframesName.test(node.name)) {
           const identifier = childrenOf(node.prelude)[0];
-          const name = identifier?.name ?? identifier?.value;
+          const name =
+            identifier?.type === "Identifier" || identifier?.type === "String"
+              ? identifier.type === "Identifier"
+                ? identifier.name
+                : identifier.value
+              : undefined;
           if (name !== undefined) {
             entity("keyframes", name, node);
             contract("css-keyframes", name, node);
