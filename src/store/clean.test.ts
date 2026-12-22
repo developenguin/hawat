@@ -3,22 +3,22 @@ import { describeRemoved } from "./clean.ts";
 
 test.each([
   [[], "Nothing to clean."],
-  [[[0, "fetched ref", "fetched refs"]], "Nothing to clean."],
-  [[[1, "fetched ref", "fetched refs"]], "Removed 1 fetched ref."],
+  [[[0, "downloaded PR copy", "downloaded PR copies"]], "Nothing to clean."],
+  [[[1, "downloaded PR copy", "downloaded PR copies"]], "Removed 1 downloaded PR copy."],
   [
     [
       [3, "review file", "review files"],
-      [4, "fetched ref", "fetched refs"],
+      [4, "downloaded PR copy", "downloaded PR copies"],
     ],
-    "Removed 3 review files and 4 fetched refs.",
+    "Removed 3 review files and 4 downloaded PR copies.",
   ],
   [
     [
       [2, "review file", "review files"],
       [1, "exclude entry", "exclude entries"],
-      [1, "fetched ref", "fetched refs"],
+      [1, "downloaded PR copy", "downloaded PR copies"],
     ],
-    "Removed 2 review files, 1 exclude entry and 1 fetched ref.",
+    "Removed 2 review files, 1 exclude entry and 1 downloaded PR copy.",
   ],
 ] as const)("%j", (counts, expected) => {
   expect(describeRemoved(counts)).toBe(expected);
@@ -29,10 +29,12 @@ test("the exclude entry is named last, whatever its count", () => {
     describeRemoved(
       [
         [3, "review file", "review files"],
-        [4, "fetched ref", "fetched refs"],
+        [4, "downloaded PR copy", "downloaded PR copies"],
       ],
       true,
     ),
-  ).toBe("Removed 3 review files, 4 fetched refs and the .hawat exclude entry.");
-  expect(describeRemoved([], true)).toBe("Removed the .hawat exclude entry.");
+  ).toBe(
+    "Removed 3 review files, 4 downloaded PR copies and the .hawat entry in git's local ignore list.",
+  );
+  expect(describeRemoved([], true)).toBe("Removed the .hawat entry in git's local ignore list.");
 });

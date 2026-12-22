@@ -30,7 +30,7 @@ export async function clean(repository: GitRepository): Promise<string> {
   return describeRemoved(
     [
       [reviewFiles, "review file", "review files"],
-      [refs.length, "fetched ref", "fetched refs"],
+      [refs.length, "downloaded PR copy", "downloaded PR copies"],
     ],
     entries > 0,
   );
@@ -57,7 +57,7 @@ export function describeRemoved(counts: readonly RemovedCount[], excludeEntry = 
   const parts = counts
     .filter(([count]) => count > 0)
     .map(([count, singular, plural]) => `${count} ${count === 1 ? singular : plural}`);
-  if (excludeEntry) parts.push("the .hawat exclude entry");
+  if (excludeEntry) parts.push("the .hawat entry in git's local ignore list");
   if (parts.length === 0) return "Nothing to clean.";
   const last = parts.pop();
   return `Removed ${parts.length > 0 ? `${parts.join(", ")} and ${last}` : last}.`;

@@ -103,7 +103,7 @@ describe("current work comparison point", () => {
       exitCode: 1,
       output: "",
       error:
-        "Can't tell this repository's default branch: origin/HEAD isn't set. Run git remote set-head origin --auto, or give a range.\n",
+        "Can't tell which branch is this repository's main one, because origin/HEAD isn't set. Run git remote set-head origin --auto to set it, or give a range.\n",
     });
   });
 });

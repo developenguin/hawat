@@ -63,11 +63,11 @@ test("a missing viewer bundle stops with the viewer-not-built message", () => {
   const root = mkdtempSync(join(tmpdir(), "hawat-render-"));
   try {
     expect(() => loadBundle(root)).toThrow(
-      "Hawat's viewer isn't built. Run pnpm install in your Hawat clone.",
+      "Hawat's review page hasn't been built yet. Run pnpm install in your Hawat clone to build it.",
     );
     mkdirSync(join(root, "dist", "viewer"), { recursive: true });
     writeFileSync(join(root, "dist", "viewer", "viewer.js"), "1");
-    expect(() => loadBundle(root)).toThrow("viewer isn't built");
+    expect(() => loadBundle(root)).toThrow("review page hasn't been built");
     writeFileSync(join(root, "dist", "viewer", "viewer.css"), "2");
     expect(loadBundle(root)).toEqual({ css: "2", js: "1" });
   } finally {

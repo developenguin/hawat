@@ -188,7 +188,7 @@ describe("PR targets", () => {
     expect(await runCliWith(ghMissing, clone, "42")).toMatchObject({
       exitCode: 1,
       error: expect.stringContaining(
-        "PR targets need the GitHub CLI (gh). Install it from https://cli.github.com, or review a range instead: hawat <base>..<head>\n",
+        "To review a pull request by number, Hawat needs the GitHub command-line tool (gh). Install it from https://cli.github.com, or review a range of commits instead: hawat <base>..<head>\n",
       ),
     });
   });
