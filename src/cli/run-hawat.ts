@@ -1,28 +1,27 @@
-import { fileURLToPath } from "node:url";
 import type { FileSystem } from "../core/file-system.ts";
 import type { CommandRunner } from "../core/git/command-runner.ts";
 import { GitRepository } from "../core/git/git-repository.ts";
 import {
   InvalidArgumentsProblem,
   internalErrorMessage,
-  problems,
   UserFixableProblem,
 } from "../core/problems.ts";
 import { resolvePullRequest } from "../core/github/pull-request.ts";
 import { computeBuildHash } from "../core/model/build-hash.ts";
+import { loadBundle, render } from "../core/render/render.ts";
 import { createChangeModel, createLocalChangeModel } from "../core/model/create-model.ts";
 import { parseTarget } from "../core/target/parse-target.ts";
 import { resolveCurrentWork } from "../core/target/resolve-current-work.ts";
 import { resolveRange } from "../core/target/resolve-range.ts";
 import { clean } from "../store/clean.ts";
+import { writeReview } from "../store/store.ts";
 import { helpText, parseArguments } from "./parse-arguments.ts";
-
-const hawatRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 export type CliEnvironment = {
   argumentList: readonly string[];
   workingDirectory: string;
   hawatVersion: string;
+  hawatRoot: string;
   runCommand: CommandRunner;
   fileSystem: FileSystem;
   writeOutput: (text: string) => void;
@@ -48,30 +47,43 @@ export async function runHawat(environment: CliEnvironment): Promise<number> {
   }
 }
 
+const openRepository = (environment: CliEnvironment) =>
+  GitRepository.open(environment.runCommand, environment.workingDirectory);
+
 async function runCommandLine(environment: CliEnvironment): Promise<void> {
   const command = parseArguments(environment.argumentList);
   if (command.kind === "help") return environment.writeOutput(helpText);
   if (command.kind === "version") return environment.writeOutput(`${environment.hawatVersion}\n`);
-  const target = command.kind === "clean" ? undefined : parseTarget(command.target);
-  const repository = await GitRepository.open(environment.runCommand, environment.workingDirectory);
-  if (target === undefined) return environment.writeOutput(`${await clean(repository)}\n`);
-  const reportProgress = (line: string) => environment.writeError(`${line}\n`);
-  const build = { hawatVersion: environment.hawatVersion, buildHash: computeBuildHash(hawatRoot) };
-  if (target.kind === "current-work") {
-    const resolved = await resolveCurrentWork(repository);
-    await createLocalChangeModel(
-      repository,
-      environment.fileSystem,
-      resolved,
-      build,
-      reportProgress,
-    );
-  } else {
-    const resolved =
-      target.kind === "pull-request"
-        ? await resolvePullRequest(repository, environment.runCommand, target, reportProgress)
-        : await resolveRange(repository, target, reportProgress);
-    await createChangeModel(repository, resolved, build, reportProgress);
+  if (command.kind === "clean") {
+    const repository = await openRepository(environment);
+    return environment.writeOutput(`${await clean(repository)}\n`);
   }
-  throw problems.notBuiltYet("Writing review files");
+  const target = parseTarget(command.target);
+  const repository = await openRepository(environment);
+  const bundle = loadBundle(environment.hawatRoot);
+  const reportProgress = (line: string) => environment.writeError(`${line}\n`);
+  const build = {
+    hawatVersion: environment.hawatVersion,
+    buildHash: computeBuildHash(environment.hawatRoot),
+  };
+  const model =
+    target.kind === "current-work"
+      ? await createLocalChangeModel(
+          repository,
+          environment.fileSystem,
+          await resolveCurrentWork(repository),
+          build,
+          reportProgress,
+        )
+      : await createChangeModel(
+          repository,
+          target.kind === "pull-request"
+            ? await resolvePullRequest(repository, environment.runCommand, target, reportProgress)
+            : await resolveRange(repository, target, reportProgress),
+          build,
+          reportProgress,
+        );
+  reportProgress("Writing review …");
+  const path = await writeReview(repository, model, render(model, bundle));
+  environment.writeOutput(`${path}\n`);
 }

@@ -23,3 +23,16 @@ test.each([
 ] as const)("%j", (counts, expected) => {
   expect(describeRemoved(counts)).toBe(expected);
 });
+
+test("the exclude entry is named last, whatever its count", () => {
+  expect(
+    describeRemoved(
+      [
+        [3, "review file", "review files"],
+        [4, "fetched ref", "fetched refs"],
+      ],
+      true,
+    ),
+  ).toBe("Removed 3 review files, 4 fetched refs and the .hawat exclude entry.");
+  expect(describeRemoved([], true)).toBe("Removed the .hawat exclude entry.");
+});

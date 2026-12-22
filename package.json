@@ -12,6 +12,7 @@
   },
   "packageManager": "pnpm@11.20.0",
   "scripts": {
+    "prepare": "node scripts/prepare-viewer.ts",
     "lint": "oxlint --type-aware --deny-warnings",
     "format": "biome format --write .",
     "format:check": "biome format .",

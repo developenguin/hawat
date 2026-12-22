@@ -132,7 +132,7 @@ Highlighting: queries are composed per grammar from the pinned packages: `javasc
 
 ### Render
 
-`render(model, bundle)` fills `src/core/render/template.html`: inlined `viewer.css`, the model as `<script type="application/json" id="hawat-model">` (with `<` escaped as `\u003c`), and inlined `viewer.js`. In the inlined bundle, `</script` and `</style` (any case) become `<\/script` and `<\/style`. No other inputs. The bundle is built by `pnpm install` (`prepare` script) from pinned versions. A missing `dist/viewer/` stops with the "viewer not built" message.
+`render(model, bundle)` fills `src/core/render/template.html`: inlined `viewer.css`, the model as `<script type="application/json" id="hawat-model">` (with `<` escaped as `\u003c`), and inlined `viewer.js`. In the inlined bundle, `</script` and `</style` (any case) become `<\/script` and `<\/style`, and `<!--` in the script becomes `\x3C!--`, which keeps its meaning in strings, regular expressions and templates (so no `<!--<script` can leave the script data state). No other inputs. The bundle is built by `pnpm install` (`prepare` script) from pinned versions. A missing `dist/viewer/` stops with the "viewer not built" message.
 
 ### Store
 

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
 import {
@@ -11,7 +11,7 @@ import {
   git,
   removeTemporaryDirectories,
 } from "../fixtures/fixture-repository.ts";
-import { runCliWith } from "./run-cli.ts";
+import { embeddedModel, runCliWith } from "./run-cli.ts";
 
 afterAll(removeTemporaryDirectories);
 
@@ -53,6 +53,38 @@ function ghShowing(fields: Record<string, unknown>): CommandRunner {
   return withFakeGh({ "pr view": { exitCode: 0, stdout: pullRequest } });
 }
 
+// A fake gh that knows PRs 42 and 43 of acme/shop, both from the same branch.
+function pullRequests(baseRefOid: string, headRefOid: string): CommandRunner {
+  return async (request) => {
+    if (request.command !== "gh") return runCommand(request);
+    const number = Number(request.args[2]);
+    const stdout = JSON.stringify({
+      number,
+      title: `Add feature ${number}`,
+      url: `https://github.com/acme/shop/pull/${number}`,
+      state: "OPEN",
+      baseRefName: "master",
+      headRefName: "feature",
+      baseRefOid,
+      headRefOid,
+      mergeCommit: null,
+    });
+    return { exitCode: 0, stdout: Buffer.from(stdout), stderr: "" };
+  };
+}
+
+async function reviewsOf42And43(together: boolean) {
+  const { clone, base, head } = cloneWithoutPullRequestCommits();
+  const gh = pullRequests(base, head);
+  const run = (number: string) => runCliWith(gh, clone, number);
+  const results = together
+    ? await Promise.all([run("42"), run("43")])
+    : [await run("42"), await run("43")];
+  expect(results.map(({ exitCode }) => exitCode)).toEqual([0, 0]);
+  expect(git(clone, "rev-parse", "refs/hawat/pull/42/head").trim()).toBe(head);
+  return results.map(({ output }) => readFileSync(output.trimEnd()));
+}
+
 const prNotFound = {
   exitCode: 1,
   stderr: "GraphQL: Could not resolve to a PullRequest with the number of 99999.",
@@ -64,7 +96,7 @@ const ghMissing: CommandRunner = async (request) => {
 };
 
 describe("PR targets", () => {
-  test("fetches missing PR commits into refs/hawat only", async () => {
+  test("PR commits not yet local are fetched into refs/hawat only", async () => {
     const { clone, base, head } = cloneWithoutPullRequestCommits();
     // A second matching remote: origin still wins.
     git(clone, "remote", "add", "aaa", "git@github.com:ACME/shop");
@@ -73,8 +105,17 @@ describe("PR targets", () => {
     const movedBase = git(clone, "rev-parse", "HEAD").trim();
     const remoteRefsBefore = git(clone, "for-each-ref", "refs/remotes", "refs/heads");
     const gh = ghShowing({ baseRefOid: movedBase, headRefOid: head });
+    const userState = () =>
+      [
+        git(clone, "rev-parse", "HEAD"),
+        git(clone, "ls-files", "--stage"),
+        git(clone, "status", "--porcelain", "--ignored=no", "--untracked-files=all"),
+        git(clone, "stash", "list"),
+      ].join("\n--\n");
+    const before = userState();
 
     const result = await runCliWith(gh, clone, "42");
+    expect(userState()).toBe(before);
 
     expect(result.error).toBe(
       [
@@ -82,12 +123,52 @@ describe("PR targets", () => {
         "Fetching PR #42 from origin …",
         `Reading 1 files at ${base.slice(0, 7)} and 2 files at ${head.slice(0, 7)} …`,
         "Comparing 1 changed files …",
-        "Writing review files isn't available in this version of Hawat yet.\n",
+        "Writing review …\n",
       ].join("\n"),
     );
+    expect(result.exitCode).toBe(0);
+    expect(existsSync(result.output.trimEnd())).toBe(true);
     expect(git(clone, "rev-parse", "refs/hawat/pull/42/head").trim()).toBe(head);
     expect(git(clone, "for-each-ref", "refs/remotes", "refs/heads")).toBe(remoteRefsBefore);
     expect(existsSync(join(clone, ".git", "FETCH_HEAD"))).toBe(false);
+  });
+
+  test("PR URL target: the base branch's fork point is reviewed against the head", async () => {
+    const { clone, base, head } = cloneWithoutPullRequestCommits();
+    const gh = ghShowing({ baseRefOid: base, headRefOid: head });
+    const result = await runCliWith(gh, clone, "https://github.com/acme/shop/pull/42");
+    expect(result.exitCode).toBe(0);
+    expect(result.output).toMatch(/\/\.hawat\/reviews\/pr-42-[0-9a-f]{12}\.html\n$/);
+    const model = embeddedModel(result.output.trimEnd());
+    expect(model.target).toMatchObject({
+      kind: "pull-request",
+      number: 42,
+      title: "Add feature",
+      url: "https://github.com/acme/shop/pull/42",
+      base: { sha: base },
+      head: { sha: head },
+    });
+  });
+
+  test("Retitled PR gets a new fingerprint, and the same PR the same file", async () => {
+    const { clone, base, head } = cloneWithoutPullRequestCommits();
+    const review = async (title: string) => {
+      const gh = ghShowing({ baseRefOid: base, headRefOid: head, title });
+      const { output } = await runCliWith(gh, clone, "42");
+      return output.trimEnd();
+    };
+    const first = await review("Add feature");
+    const again = await review("Add feature");
+    const retitled = await review("Add a feature");
+    expect(again).toBe(first);
+    expect(retitled).not.toBe(first);
+    expect(embeddedModel(retitled).fingerprint).not.toBe(embeddedModel(first).fingerprint);
+    expect(existsSync(first) && existsSync(retitled)).toBe(true);
+  });
+
+  test("Two reviews at once: PRs 42 and 43 fetched together match each run alone", async () => {
+    const alone = await reviewsOf42And43(false);
+    expect(await reviewsOf42And43(true)).toEqual(alone);
   });
 
   test("Unknown PR", async () => {

@@ -79,17 +79,22 @@ describe("errors", () => {
     );
   });
 
-  test("A range reads both snapshots, then stops until review files are built", async () => {
+  test("A range reads both snapshots, writes the review and prints its path", async () => {
     const repository = buildFixtureRepository([
       { files: { "a.ts": "a" } },
       { files: { "b.ts": "b" } },
     ]);
     const short = (revision: string) => git(repository, "rev-parse", "--short=7", revision).trim();
-    expect(await runCli(repository, "HEAD~1..HEAD")).toEqual({
-      exitCode: 1,
-      output: "",
-      error: `Reading 1 files at ${short("HEAD~1")} and 2 files at ${short("HEAD")} …\nComparing 1 changed files …\nWriting review files isn't available in this version of Hawat yet.\n`,
-    });
+    const result = await runCli(repository, "HEAD~1..HEAD");
+    expect(result.exitCode).toBe(0);
+    expect(result.error).toBe(
+      `Reading 1 files at ${short("HEAD~1")} and 2 files at ${short("HEAD")} …\nComparing 1 changed files …\nWriting review …\n`,
+    );
+    expect(result.output).toMatch(
+      new RegExp(
+        `^${repository}/\\.hawat/reviews/range-${short("HEAD~1")}-${short("HEAD")}-[0-9a-f]{12}\\.html\\n$`,
+      ),
+    );
   });
 
   test("Range with no differences", async () => {
