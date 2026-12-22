@@ -115,28 +115,48 @@ test("a file with only a note says no lines changed", async ({ page }) => {
   await expect(pane).toContainText("No lines changed.");
 });
 
-test("Statuses never rely on colour alone", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
-  const nodes = page.locator("g.map-node[aria-label]");
-  const labels = await nodes.evaluateAll((elements) =>
+const statusSymbols: Record<string, string> = {
+  New: "+",
+  Changed: "~",
+  Removed: "−",
+  Renamed: "→",
+};
+
+// Checks the status of every map node shown in one state and returns the statuses it saw.
+async function checkNodes(page: Page, state: "Head" | "Base") {
+  await page.getByRole("button", { name: state, exact: true }).click();
+  const nodes = await page.locator("g.map-node[aria-label]").evaluateAll((elements) =>
     elements.map((element) => ({
       name: element.getAttribute("aria-label") ?? "",
-      text: element.textContent ?? "",
+      text: element.querySelector(":scope > .map-name")?.textContent ?? "",
+      label: element.querySelector(":scope > .map-label")?.textContent ?? "",
     })),
   );
-  expect(labels.length).toBeGreaterThan(5);
-  for (const { name, text } of labels) {
+  return nodes.map(({ name, text, label }) => {
     const status = name.split(", ").at(-1) ?? "";
-    expect(["New", "Changed", "Removed", "Renamed", "Unchanged"]).toContain(status);
-    expect(text).toContain(status);
-    if (status !== "Unchanged") expect(text).toMatch(/[+~−→]/);
-  }
-  const rows = page.locator(".row");
-  const rowTexts = await rows.allTextContents();
-  expect(rowTexts.length).toBeGreaterThan(5);
-  for (const text of rowTexts) {
-    expect(text).toMatch(/[+~−→]/);
-    expect(text).toMatch(/New|Changed|Removed|Renamed/);
+    expect(label).toBe(status);
+    if (status !== "Unchanged") {
+      expect(text.replace(/^⚠ /, "").startsWith(statusSymbols[status] ?? "?")).toBe(true);
+    }
+    return status;
+  });
+}
+
+test("Statuses never rely on colour alone", async ({ page }) => {
+  await page.goto(reviewUrl("map"));
+  const seen = new Set([...(await checkNodes(page, "Head")), ...(await checkNodes(page, "Base"))]);
+  expect([...seen].toSorted()).toEqual(["Changed", "New", "Removed", "Renamed", "Unchanged"]);
+  const rows = await page.locator(".row").evaluateAll((elements) =>
+    elements.map((element) => ({
+      symbol: element.querySelector(".symbol")?.textContent ?? "",
+      meta: element.querySelector(".meta")?.textContent ?? "",
+    })),
+  );
+  expect(rows.length).toBeGreaterThan(5);
+  for (const { symbol, meta } of rows) {
+    const status = Object.keys(statusSymbols).find((label) => meta.endsWith(label));
+    expect(status).toBeDefined();
+    expect(symbol.endsWith(statusSymbols[status ?? ""] ?? "?")).toBe(true);
   }
   await page.goto(reviewUrl("diff"));
   const breaking = page.locator('g.map-node[aria-label^="src/cart.tsx"]');

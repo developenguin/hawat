@@ -18,7 +18,7 @@ function ContractDetails({ contract }: { contract: ContractChange }) {
       </ul>
       {contract.breakingReasons.length === 0 ? null : (
         <ul className="reasons">
-          {contract.breakingReasons.map((reason) => (
+          {[...new Set(contract.breakingReasons)].map((reason) => (
             <li key={reason}>{reason}</li>
           ))}
         </ul>
