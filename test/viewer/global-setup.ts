@@ -12,7 +12,10 @@ import {
 } from "../fixtures/fixture-repository.ts";
 
 export type ReviewFixture = { path: string; base: string; head: string; fingerprint: string };
-export type Manifest = Record<"pr" | "range" | "local" | "rich" | "bodyOnly", ReviewFixture>;
+export type Manifest = Record<
+  "pr" | "range" | "local" | "rich" | "bodyOnly" | "map" | "stylesheets",
+  ReviewFixture
+>;
 
 const pullRequestTitle = "Move cart pricing to currency-aware API";
 
@@ -79,6 +82,8 @@ export default async function setup() {
     local: await keep("local", localRepository()),
     rich: await keep("rich", richRepository(), "master..feature"),
     bodyOnly: await keep("bodyOnly", bodyOnlyRepository(), "master..feature"),
+    map: await keep("map", mapRepository(), "master..feature"),
+    stylesheets: await keep("stylesheets", stylesheetsRepository(), "master..feature"),
   };
   writeFileSync(join(output, "manifest.json"), JSON.stringify(manifest));
   process.env["HAWAT_VIEWER_REVIEWS"] = output;
@@ -140,5 +145,57 @@ function bodyOnlyRepository() {
   return buildFixtureRepository([
     { files: { "src/a.ts": "export function a(): number {\n  return 1;\n}\n" } },
     { branch: "feature", files: { "src/a.ts": "export function a(): number {\n  return 2;\n}\n" } },
+  ]);
+}
+
+// A changed file with an unchanged importer, an import moved from a removed file to a new one,
+// a rename, and files without inner structure.
+function mapRepository() {
+  const renamed = "export const renamed = 'a long enough body so the move is a rename';\n";
+  return buildFixtureRepository([
+    {
+      files: {
+        "src/cart.ts": "export const cart = 1;\n",
+        "src/checkout.ts": 'import { cart } from "./cart.ts";\nexport const total = cart;\n',
+        "src/app.ts": 'import { legacy } from "./legacy.ts";\nexport const app = legacy;\n',
+        "src/legacy.ts": "export const legacy = 1;\n",
+        "src/a.ts": renamed,
+        "README.md": "# one\n",
+        "config.yaml": "a: 1\n",
+      },
+    },
+    {
+      branch: "feature",
+      files: {
+        "src/cart.ts": "export const cart = 2;\n",
+        "src/app.ts": 'import { modern } from "./modern.ts";\nexport const app = modern;\n',
+        "src/legacy.ts": null,
+        "src/modern.ts": "export const modern = 1;\n",
+        "src/a.ts": null,
+        "src/b.ts": renamed,
+        "README.md": "# two\n",
+        "config.yaml": "a: 2\n",
+      },
+    },
+  ]);
+}
+
+// A page links a stylesheet, which imports a second one; only the first stylesheet changes, so
+// the page and the second stylesheet are its neighbours.
+function stylesheetsRepository() {
+  return buildFixtureRepository([
+    {
+      files: {
+        "index.html": '<link rel="stylesheet" href="styles/main.css">\n<h1>Shop</h1>\n',
+        "styles/main.css": '@import "tokens.css";\n.shop { color: var(--ink); }\n',
+        "styles/tokens.css": ":root { --ink: #111; }\n",
+      },
+    },
+    {
+      branch: "feature",
+      files: {
+        "styles/main.css": '@import "tokens.css";\n.shop { color: var(--ink); margin: 0; }\n',
+      },
+    },
   ]);
 }

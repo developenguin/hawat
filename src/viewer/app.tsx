@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ChangeModel } from "../core/model/change-model.ts";
+import { ChangeMap } from "./change-map.tsx";
 import { ContractsList } from "./contracts-list.tsx";
 import { FilesList } from "./files-list.tsx";
 import { Header } from "./header.tsx";
@@ -31,9 +32,7 @@ export function App({ model }: { model: ChangeModel }) {
           <ContractsList contracts={model.contracts} />
           <FilesList files={model.files} />
         </nav>
-        <section className="pane" aria-label="Change map">
-          <h2>Map</h2>
-        </section>
+        <ChangeMap model={model} />
         <section className="pane" aria-label="Code">
           <h2>Code</h2>
         </section>

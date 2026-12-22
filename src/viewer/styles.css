@@ -230,3 +230,66 @@ summary {
 .row.status-renamed {
   border-left: 1px solid var(--faint);
 }
+
+.map-toolbar {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.map-toolbar [aria-pressed="true"] {
+  font-weight: 700;
+  border-color: var(--text);
+}
+.map {
+  width: 100%;
+  height: calc(100% - 40px);
+  min-height: 200px;
+  cursor: grab;
+  touch-action: none;
+}
+.map-node rect {
+  fill: var(--background);
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+.map-node.status-new rect {
+  stroke: var(--new);
+  stroke-width: 2;
+}
+.map-node.status-changed rect {
+  stroke: var(--changed);
+  stroke-width: 2;
+  stroke-dasharray: 6 3;
+}
+.map-node.status-removed rect {
+  stroke: var(--faint);
+  stroke-width: 2;
+  stroke-dasharray: 2 3;
+}
+.map-ring {
+  fill: none;
+  stroke: var(--breaking);
+  stroke-width: 3;
+}
+.map-node text {
+  fill: var(--text);
+  font-size: 13px;
+}
+.map-node.status-unchanged text,
+.map-label {
+  fill: var(--text-secondary);
+}
+.map-node.status-removed .map-name {
+  text-decoration: line-through;
+}
+.map-name {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.map-edge {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+}
+.map-arrow {
+  fill: var(--text-secondary);
+}

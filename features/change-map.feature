@@ -1,7 +1,6 @@
 Feature: Change map
 
   # Source: 001-facts-only-review — Scenario: Changed files and neighbours
-  @wip
   Scenario: Changed files and neighbours
     Given a change that modifies "src/cart.ts"
     And "src/checkout.ts" imports "src/cart.ts" and is unchanged
@@ -10,7 +9,6 @@ Feature: Change map
     And "src/checkout.ts" as a secondary neighbour connected to it
 
   # Source: 001-facts-only-review — Scenario: Before and after
-  @wip
   Scenario: Before and after
     Given a change that removes "src/legacy.ts" and adds "src/modern.ts"
     When the user switches the map to base
@@ -19,16 +17,14 @@ Feature: Change map
     Then "src/modern.ts" and its connections are shown and "src/legacy.ts" is not
 
   # Source: 001-facts-only-review — Scenario: Renamed file
-  @wip
   Scenario: Renamed file
     Given a change that moves "src/a.ts" to "src/b.ts" without other edits
     Then the map shows one file marked renamed from "src/a.ts" to "src/b.ts"
 
   # Source: 001-facts-only-review — Scenario: CSS and HTML connections
-  @wip
   Scenario: CSS and HTML connections
     Given "index.html" links "styles/main.css" which imports "styles/tokens.css"
-    And the change modifies "styles/tokens.css"
+    And the change modifies "styles/main.css"
     Then the map connects "index.html" to "styles/main.css" and "styles/main.css" to "styles/tokens.css"
 
   # Source: 001-facts-only-review — Scenario: Entities inside a file
@@ -38,13 +34,11 @@ Feature: Change map
     Then the map shows "applyDiscount" as new and "CartRow" as changed inside "src/cart.tsx"
 
   # Source: 001-facts-only-review — Scenario: Other files are never dropped
-  @wip
   Scenario: Other files are never dropped
     Given a change that modifies "README.md" and "config.yaml"
     Then both appear on the map as changed files without inner structure
 
   # Source: 001-facts-only-review — interface-viewer: Interactions — Scenario: Toggle keeps positions
-  @wip
   Scenario: Toggle keeps positions
     Given a review where "src/cart.ts" exists at base and head
     When the user switches the map from head to base

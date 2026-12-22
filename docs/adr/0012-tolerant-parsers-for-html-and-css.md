@@ -17,5 +17,5 @@ The pinned tree-sitter grammars report errors on valid input: a bare `&` or `<` 
 - Each HTML and CSS file is parsed twice, by the grammar and by the tolerant parser.
 - Line ranges come from the tolerant parser, highlights from the grammar; they can differ in a few recovery cases.
 - Parse errors the tolerant parsers recover from are not reported.
-- css-tree ships no types: `src/core/parsing/css-tree.d.ts` declares the few fields used.
+- css-tree ships no types: `@types/css-tree` (MIT, a development dependency) provides them.
 - TypeScript and JavaScript are unchanged: syntax errors still make a file unparseable.
