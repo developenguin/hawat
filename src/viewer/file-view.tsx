@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { FileContent, Range } from "../core/model/change-model.ts";
+import { textLines } from "./diff-lines.ts";
 import { highlightLine, lineStarts } from "./highlight.ts";
 import { Highlighted } from "./highlighted.tsx";
 
@@ -16,11 +17,7 @@ export function FileView({
   marked?: Range | undefined;
   label: string;
 }) {
-  const lines = useMemo(() => {
-    const all = content.text.split("\n");
-    if (all.at(-1) === "") all.pop();
-    return all;
-  }, [content]);
+  const lines = useMemo(() => textLines(content.text), [content]);
   const starts = useMemo(() => lineStarts(content.text), [content]);
   const firstMarked = useRef<HTMLTableRowElement>(null);
   useEffect(() => {

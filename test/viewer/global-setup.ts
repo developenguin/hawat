@@ -267,8 +267,14 @@ function diffRepository() {
   ]);
 }
 
-const longFile = (limit: number) =>
-  `${Array.from({ length: 139 }, (_, index) => `export const filler${index} = ${index};\n`).join("")}export function target(value: number) {\n  return value * ${limit};\n}\n${Array.from({ length: 20 }, (_, index) => `export const after${index} = ${index};\n`).join("")}`;
+const constants = (name: string, count: number) =>
+  Array.from({ length: count }, (_, index) => `export const ${name}${index} = ${index};\n`).join(
+    "",
+  );
+
+// The function sits on different lines at base and at head (30 lines are added above it).
+const longFile = (version: 1 | 2) =>
+  `${constants("filler", 139)}${version === 2 ? constants("added", 30) : ""}export function target(value: number) {\n  return value * ${version};\n}\n${constants("after", 200)}`;
 
 // A long file whose changed function is far below the first screen, to see that the Base and Head
 // views bring it into view.

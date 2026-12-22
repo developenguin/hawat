@@ -112,4 +112,9 @@ test("the tabs stay in view while a long file is scrolled", async ({ page }) => 
   await tab(page, "Head").click();
   await expect(codePane(page).locator("tr[aria-current='true']").first()).toBeInViewport();
   await expect(tab(page, "Base")).toBeInViewport();
+  const [tabs, pane] = await Promise.all([
+    page.getByRole("group", { name: "Code view" }).boundingBox(),
+    codePane(page).boundingBox(),
+  ]);
+  expect(Math.abs((tabs?.y ?? 0) - (pane?.y ?? 100))).toBeLessThan(1.5);
 });

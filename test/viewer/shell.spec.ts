@@ -7,7 +7,7 @@ const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
 
 // Opens every list row, then every map node and entity row at Base and at Head, each with its code
 // tabs and folded gaps, and opens the legend.
-async function visitEverything(page: Page) {
+async function visitEverything(page: Page): Promise<number> {
   await page.getByRole("button", { name: "Legend" }).click();
   await page.getByRole("button", { name: "Legend" }).click();
   const tabs = page.getByRole("group", { name: "Code view" }).getByRole("button");
@@ -17,17 +17,21 @@ async function visitEverything(page: Page) {
       if (await button.isEnabled()) await button.click();
     });
   };
-  const gaps = async () => {
-    const buttons = await page.locator(".diff-gap button").all();
-    await inOrder(buttons, (button) => button.click());
+  // Opening a gap moves the others, so the first is opened again until none is left.
+  const gaps = async (): Promise<number> => {
+    const gap = page.locator(".diff-gap button").first();
+    if ((await gap.count()) === 0) return 0;
+    await gap.click();
+    return 1 + (await gaps());
   };
   // Selecting centres the map, which can push other nodes out of sight; Fit brings them back.
+  let opened = 0;
   const visit = async (targets: Locator) => {
     await inOrder(await targets.all(), async (target) => {
       await page.getByRole("button", { name: "Fit" }).click();
       await target.click();
+      opened += await gaps();
       await openTabs();
-      await gaps();
     });
   };
   await visit(page.locator(".row-select"));
@@ -36,6 +40,7 @@ async function visitEverything(page: Page) {
     await visit(page.locator(".map-node-header"));
     await visit(page.locator(".map-entity"));
   });
+  return opened;
 }
 
 test("Opens offline elsewhere: every view and drill-down makes no request but the review file", async ({
@@ -47,14 +52,16 @@ test("Opens offline elsewhere: every view and drill-down makes no request but th
   });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  let gapsOpened = 0;
   await inOrder(["pr", "map", "diff", "rich"] as const, async (name) => {
     await page.goto(reviewUrl(name));
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await visitEverything(page);
+    gapsOpened += await visitEverything(page);
     await page.waitForLoadState("networkidle");
     expect(requests.filter((url) => url !== reviewUrl(name))).toEqual([]);
     requests.length = 0;
   });
+  expect(gapsOpened).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 

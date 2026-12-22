@@ -166,7 +166,7 @@ h1 a {
 .resizer::before {
   content: "";
   position: absolute;
-  inset: 0 -4px;
+  inset: 0 -7px 0 -1px;
 }
 .resizer:hover::before,
 .resizer:focus-visible::before {
@@ -515,7 +515,7 @@ summary {
 
 .code-tabs {
   position: sticky;
-  top: 0;
+  top: -8px;
   z-index: 2;
   display: flex;
   gap: 4px;
