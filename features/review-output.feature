@@ -45,7 +45,6 @@ Feature: Review output
     Then a legend explains new, changed, removed, renamed, breaking and local
 
   # Source: 001-facts-only-review — Constitution 14 — Scenario: Statuses never rely on colour alone
-  @wip
   Scenario: Statuses never rely on colour alone
     Given a review with new, changed, removed, renamed and breaking items
     Then every changed map node and list row shows a symbol and a visible label, every diff line a symbol with its status in the accessible name, and every neighbour the label "Unchanged"
