@@ -13,7 +13,7 @@ import {
 
 export type ReviewFixture = { path: string; base: string; head: string; fingerprint: string };
 export type Manifest = Record<
-  "pr" | "range" | "local" | "rich" | "bodyOnly" | "map",
+  "pr" | "range" | "local" | "rich" | "bodyOnly" | "map" | "stylesheets",
   ReviewFixture
 >;
 
@@ -83,6 +83,7 @@ export default async function setup() {
     rich: await keep("rich", richRepository(), "master..feature"),
     bodyOnly: await keep("bodyOnly", bodyOnlyRepository(), "master..feature"),
     map: await keep("map", mapRepository(), "master..feature"),
+    stylesheets: await keep("stylesheets", stylesheetsRepository(), "master..feature"),
   };
   writeFileSync(join(output, "manifest.json"), JSON.stringify(manifest));
   process.env["HAWAT_VIEWER_REVIEWS"] = output;
@@ -174,6 +175,26 @@ function mapRepository() {
         "src/b.ts": renamed,
         "README.md": "# two\n",
         "config.yaml": "a: 2\n",
+      },
+    },
+  ]);
+}
+
+// A page links a stylesheet, which imports a second one; only the first stylesheet changes, so
+// the page and the second stylesheet are its neighbours.
+function stylesheetsRepository() {
+  return buildFixtureRepository([
+    {
+      files: {
+        "index.html": '<link rel="stylesheet" href="styles/main.css">\n<h1>Shop</h1>\n',
+        "styles/main.css": '@import "tokens.css";\n.shop { color: var(--ink); }\n',
+        "styles/tokens.css": ":root { --ink: #111; }\n",
+      },
+    },
+    {
+      branch: "feature",
+      files: {
+        "styles/main.css": '@import "tokens.css";\n.shop { color: var(--ink); margin: 0; }\n',
       },
     },
   ]);

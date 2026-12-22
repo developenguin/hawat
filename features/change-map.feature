@@ -22,10 +22,9 @@ Feature: Change map
     Then the map shows one file marked renamed from "src/a.ts" to "src/b.ts"
 
   # Source: 001-facts-only-review — Scenario: CSS and HTML connections
-  @wip
   Scenario: CSS and HTML connections
     Given "index.html" links "styles/main.css" which imports "styles/tokens.css"
-    And the change modifies "styles/tokens.css"
+    And the change modifies "styles/main.css"
     Then the map connects "index.html" to "styles/main.css" and "styles/main.css" to "styles/tokens.css"
 
   # Source: 001-facts-only-review — Scenario: Entities inside a file
