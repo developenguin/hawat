@@ -43,11 +43,11 @@ The review file's user interface. Layout A from shaping: three panes, everything
 | Select a removed file while on Head | Map switches to Base |
 | Select a new file while on Base | Map switches to Head |
 
-The selected list row has a solid 6 px bar in the text colour in place of its left status border (the other three sides still show the status), a bold name and the page background.
+The selected list row has a solid 6 px bar in the text colour in place of its left status border (the other three sides still show the status), a bold name and the page background. A selected file or neighbour on the map, and the entity row of a selected entity or contract, get the same bar on their left edge, and the selected entity's name is bold.
 
 Selecting a file, list row or map node opens the Diff tab; for a removed file it shows every line as removed.
 
-Selection is stored in the URL hash (`#sel=<id>&state=head&tab=diff`, each value `encodeURIComponent`-encoded), so a link to a file plus hash reopens the same view. Unknown ids are ignored.
+Selection is stored in the URL hash (`#sel=<id>&state=head&tab=diff`, each value `encodeURIComponent`-encoded; `<id>` is a changed file's path, a contract id, an entity id or a neighbour's path), so a link to a file plus hash reopens the same view. Unknown ids are ignored.
 
 Entity rows: a file node shows the rows present in the selected state; its height is fixed on the union of both states, so positions don't move (R15).
 

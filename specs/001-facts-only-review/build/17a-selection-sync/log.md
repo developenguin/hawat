@@ -1,0 +1,13 @@
+# 17a log
+
+- Based on master (chunks 15, 16a and 16b are merged). No new dependencies. Chunk 17 is split into 17a (this one: selection kept in step across panes) and 17b (the code views), to stay within the PR line limit; the build plan is updated.
+- One id for a selection: a changed file's path, a contract id, an entity id or an unchanged neighbour's path (`selection.ts`). `resolveSelection` turns an id into the file, entity, contract or neighbour; an id the model doesn't hold selects nothing. `mapTarget` says which map node and entity row to mark.
+- `view-state.ts` (pure, unit-tested): the selection and the map's state (Base or Head). Selecting something that exists in only one state switches the map to that state (a removed file opens Base, a new file opens Head, as does a new entity). Switching the map state drops a selection that doesn't exist there; one that does is kept.
+- URL hash: `#sel=<id>&state=<base|head>`, values encoded. It is rewritten (not added to the history) on every change, read at the start, and followed when the hash changes by hand. An unknown id or state is ignored. `tab` joins it in 17b with the tabs.
+- Map: file names and entity rows are buttons (mouse, Enter, Space). A node's group keeps its name and status label; the button is the header inside it. Selecting a file marks its node with the same solid left bar as a selected list row; a selected entity (or a contract's entity) marks its row and shows its name in bold. The click targets are transparent rectangles with their own class: they first took on the node's dashed status border, which showed up in a screenshot, not in a test.
+- Centring: selecting from a list, or a file or neighbour on the map, centres the map on that node (interface-viewer.md); selecting an entity on the map doesn't move it. Once per request, after the layout that has the node open.
+- Folders: a request to focus a node opens every folder on its path, so a file inside a collapsed folder (large map) shows. The folder's own click still collapses it afterwards.
+- Code pane: an entity selected on the map shows its row and the diff clipped to its lines (same as a contract). An unchanged neighbour shows its name and "Unchanged in this change."; its content is 17b.
+- Tab order: contracts, files, the map toolbar (Base, Head, Fit), folder boxes, then the file nodes with their entity rows in the Files list's order (changed files), then neighbours by path. The legend button in the header comes first. The test also tolerates Firefox stopping on a scrolling pane. The code tabs join the test in 17b.
+- Scenarios: `@wip` removed from "Removed file opens base".
+- Visual check pending: the bar on a selected node and entity row, bold entity name, centring.
