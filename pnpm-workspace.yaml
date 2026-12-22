@@ -1,5 +1,7 @@
 saveExact: true
 engineStrict: true
 allowBuilds:
+  tree-sitter-css: false
+  tree-sitter-html: false
   tree-sitter-javascript: false
   tree-sitter-typescript: false

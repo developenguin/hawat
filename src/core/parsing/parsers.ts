@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { Language as TreeSitterLanguage, type Node, Parser, Query } from "web-tree-sitter";
 import { type ExtractedEntity, extractEntities } from "./extract-entities.ts";
 import { extractContracts, type ExtractedContract } from "./extract-contracts.ts";
+import { analyseCss, cssImports } from "./extract-css.ts";
+import { analyseHtml, htmlImports } from "./extract-html.ts";
 import { extractImports } from "./extract-imports.ts";
 import type { Language } from "../model/change-model.ts";
 import { compareUtf8 } from "../sorting.ts";
@@ -12,9 +14,10 @@ export type Parsers = {
   captures: string[];
   hasGrammar(language: string): boolean;
   // `highlights` are flat [start, end, captureIndex, …] triples, UTF-16 offsets into `text`,
-  // sorted by start. Undefined when the text has a syntax error (an ERROR or MISSING node).
+  // sorted by start. Undefined when TypeScript or JavaScript text has a syntax error (an ERROR or
+  // MISSING node); HTML and CSS are always analysed.
   analyse(language: Language, text: string): Analysis | undefined;
-  // Literal module specifiers (R14), or undefined for a syntax error.
+  // Literal module specifiers or referenced files (R14); undefined for TS/JS with a syntax error.
   imports(language: Language, text: string): string[] | undefined;
 };
 
@@ -30,7 +33,7 @@ const javascriptQueries = ["tree-sitter-javascript/queries/highlights.scm"];
 const jsxQuery = "tree-sitter-javascript/queries/highlights-jsx.scm";
 const typescriptQuery = "tree-sitter-typescript/queries/highlights.scm";
 
-// Grammars by file language; html and css have none yet and stay unparsed.
+// Grammars by file language.
 const grammars: Partial<Record<Language, Grammar>> = {
   javascript: {
     wasm: "tree-sitter-javascript/tree-sitter-javascript.wasm",
@@ -43,6 +46,14 @@ const grammars: Partial<Record<Language, Grammar>> = {
   tsx: {
     wasm: "tree-sitter-typescript/tree-sitter-tsx.wasm",
     highlightQueries: [...javascriptQueries, typescriptQuery, jsxQuery],
+  },
+  html: {
+    wasm: "tree-sitter-html/tree-sitter-html.wasm",
+    highlightQueries: ["tree-sitter-html/queries/highlights.scm"],
+  },
+  css: {
+    wasm: "tree-sitter-css/tree-sitter-css.wasm",
+    highlightQueries: ["tree-sitter-css/queries/highlights.scm"],
   },
 };
 
@@ -75,8 +86,10 @@ async function load(): Promise<Parsers> {
   const captures = [
     ...new Set([...ready.values()].flatMap(({ highlights }) => highlights.captureNames)),
   ].toSorted(compareUtf8);
+  const tolerant = new Set(["html", "css"]);
   const captureIndex = new Map(captures.map((name, position) => [name, position]));
-  // Runs `use` on the syntax tree of error-free text, then frees the tree.
+  // Runs `use` on the syntax tree, then frees it. TS/JS text with an error has no result; HTML and
+  // CSS highlight whatever the grammar recognised.
   const withTree = <Result>(
     language: string,
     text: string,
@@ -86,7 +99,9 @@ async function load(): Promise<Parsers> {
     const tree = grammar?.parser.parse(text);
     if (grammar === undefined || tree === null || tree === undefined) return undefined;
     try {
-      return tree.rootNode.hasError ? undefined : use(tree.rootNode, grammar);
+      return tree.rootNode.hasError && !tolerant.has(language)
+        ? undefined
+        : use(tree.rootNode, grammar);
     } finally {
       tree.delete();
     }
@@ -105,15 +120,23 @@ async function load(): Promise<Parsers> {
             found.end,
             captureIndex.get(found.capture) ?? 0,
           ]),
-          ...extracted(root, text),
+          ...extracted(language, root, text),
         })),
       ),
     imports: (language, text) =>
-      cached(imports, language, text, () => withTree(language, text, extractImports)),
+      cached(imports, language, text, () =>
+        language === "html"
+          ? htmlImports(text)
+          : language === "css"
+            ? cssImports(text)
+            : withTree(language, text, extractImports),
+      ),
   };
 }
 
-function extracted(root: Node, text: string) {
+function extracted(language: string, root: Node, text: string) {
+  if (language === "html") return analyseHtml(text);
+  if (language === "css") return analyseCss(text);
   const entities = extractEntities(root, text);
   const components = new Set(
     entities.filter((entity) => entity.kind === "component").map((entity) => entity.name),
