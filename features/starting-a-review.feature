@@ -74,7 +74,6 @@ Feature: Starting a review
     And each is byte-identical to the review produced by running it alone
 
   # Source: 001-facts-only-review — design: Store — Scenario: No browser over SSH
-  @wip
   Scenario: No browser over SSH
     Given SSH_CONNECTION is set
     When the user runs "hawat 42"
@@ -83,7 +82,6 @@ Feature: Starting a review
     And stderr says "Not opening a browser here (SSH session). Open the file above."
 
   # Source: 001-facts-only-review — design: Store — Scenario: No browser on request
-  @wip
   Scenario: No browser on request
     When the user runs "hawat 42 --no-open"
     Then the review is written and its path printed

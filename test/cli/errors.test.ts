@@ -88,7 +88,7 @@ describe("errors", () => {
     const result = await runCli(repository, "HEAD~1..HEAD");
     expect(result.exitCode).toBe(0);
     expect(result.error).toBe(
-      `Reading 1 files at ${short("HEAD~1")} and 2 files at ${short("HEAD")} …\nComparing 1 changed files …\nWriting review …\n`,
+      `Reading 1 files at ${short("HEAD~1")} and 2 files at ${short("HEAD")} …\nComparing 1 changed files …\nWriting review …\nNot opening a browser here (no display). Open the file above.\n`,
     );
     expect(result.output).toMatch(
       new RegExp(
