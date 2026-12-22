@@ -18,7 +18,17 @@ const model = {
     file("src/both.ts", "changed"),
   ],
   contracts: [],
-  neighbours: [{ path: "src/near.ts", kind: "supported" as const }],
+  neighbours: [
+    { path: "src/near.ts", kind: "supported" as const },
+    { path: "src/before-only.ts", kind: "supported" as const },
+  ],
+  graph: {
+    base: [
+      { from: "src/both.ts", to: "src/near.ts" },
+      { from: "src/both.ts", to: "src/before-only.ts" },
+    ],
+    head: [{ from: "src/both.ts", to: "src/near.ts" }],
+  },
 };
 
 test("the hash holds the selection and the map state, each value encoded", () => {
@@ -26,6 +36,15 @@ test("the hash holds the selection and the map state, each value encoded", () =>
   expect(formatHash(view)).toBe("#sel=src%2Fboth.ts&state=base");
   expect(parseHash(model, formatHash(view))).toEqual(view);
   expect(formatHash(initialView)).toBe("");
+  expect(formatHash({ selected: undefined, map: "base" })).toBe("#state=base");
+});
+
+test("a link to something that only exists at base opens at base", () => {
+  expect(parseHash(model, "#sel=src%2Fgone.ts&state=head")).toEqual({
+    selected: "src/gone.ts",
+    map: "base",
+  });
+  expect(parseHash(model, "#sel=src%2Fmade.ts")).toEqual({ selected: "src/made.ts", map: "head" });
 });
 
 test("an unknown id or state in the hash is ignored", () => {
@@ -43,7 +62,16 @@ test("selecting a removed file while on head shows base, a new file while on bas
     map: "head",
   });
   expect(select(model, { selected: undefined, map: "base" }, "src/both.ts").map).toBe("base");
-  expect(select(model, { selected: undefined, map: "base" }, "src/near.ts").map).toBe("base");
+  expect(select(model, { selected: undefined, map: "head" }, "src/near.ts").map).toBe("head");
+});
+
+test("a neighbour is kept only in the states where it has a connection", () => {
+  const view = { selected: "src/before-only.ts", map: "base" as const };
+  expect(setMapState(model, view, "head")).toEqual({ selected: undefined, map: "head" });
+  expect(select(model, initialView, "src/before-only.ts").map).toBe("base");
+  expect(setMapState(model, { selected: "src/near.ts", map: "head" }, "base").selected).toBe(
+    "src/near.ts",
+  );
 });
 
 test("selecting an unknown id changes nothing", () => {

@@ -64,7 +64,7 @@ test("switching the map keeps a selection that exists there and drops one that d
   await list(page, "modern.ts").click();
   await page.getByRole("button", { name: "Base" }).click();
   await expect(codePane(page).getByText("Select a contract, a file")).toBeVisible();
-  expect(new URL(page.url()).hash).toBe("");
+  expect(new URL(page.url()).hash).toBe("#state=base");
 });
 
 test("a link with a selection reopens it, and an unknown id is ignored", async ({ page }) => {
@@ -74,6 +74,37 @@ test("a link with a selection reopens it, and an unknown id is ignored", async (
   await page.goto(`${reviewUrl("diff")}#sel=nope&state=sideways`);
   await expect(codePane(page).getByText("Select a contract, a file")).toBeVisible();
   await expect(page.getByRole("button", { name: "Head" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a selected entity's own row carries the bar; the file's bar covers only its header", async ({
+  page,
+}) => {
+  await page.goto(reviewUrl("diff"));
+  await node(page, "src/cart.tsx,").locator('[aria-label="CartRow, Changed"]').click();
+  const bars = node(page, "src/cart.tsx,").locator(".map-selected");
+  await expect(bars).toHaveCount(2);
+  const heights = await bars.evaluateAll((elements) =>
+    elements.map((element) => element.getAttribute("height")),
+  );
+  expect(heights.map(Number).toSorted((a, b) => a - b)).toEqual([20, 32]);
+});
+
+test("a link pasted into an open review selects, opens the folders and centres", async ({
+  page,
+}) => {
+  await page.goto(reviewUrl("large"));
+  await expect(node(page, "pkg1/file1.ts,")).toHaveCount(0);
+  await page.evaluate(() => {
+    location.hash = "#sel=pkg1%2Ffile1.ts&state=head";
+  });
+  await expect(node(page, "pkg1/file1.ts,").locator(".map-selected")).toHaveCount(1);
+  await expect(codePane(page).locator(".diff")).toHaveCount(1);
+});
+
+test("a link to a removed file with the wrong state opens at base", async ({ page }) => {
+  await page.goto(`${reviewUrl("map")}#sel=src%2Flegacy.ts&state=head`);
+  await expect(page.getByRole("button", { name: "Base" })).toHaveAttribute("aria-pressed", "true");
+  await expect(node(page, "src/legacy.ts,").locator(".map-selected")).toHaveCount(1);
 });
 
 test("the map centres on a file picked in a list", async ({ page }) => {

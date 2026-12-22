@@ -43,7 +43,7 @@ The review file's user interface. Layout A from shaping: three panes, everything
 | Select a removed file while on Head | Map switches to Base |
 | Select a new file while on Base | Map switches to Head |
 
-The selected list row has a solid 6 px bar in the text colour in place of its left status border (the other three sides still show the status), a bold name and the page background. A selected file or neighbour on the map, and the entity row of a selected entity or contract, get the same bar on their left edge, and the selected entity's name is bold.
+The selected list row has a solid 6 px bar in the text colour in place of its left status border (the other three sides still show the status), a bold name and the page background. A selected file or neighbour on the map gets the same bar on its left edge and a bold name. When an entity (or a contract's entity) is selected, the bar covers only the file's header, and the entity's own row gets the bar and a bold name, so the row stands out.
 
 Selecting a file, list row or map node opens the Diff tab; for a removed file it shows every line as removed.
 
@@ -124,7 +124,7 @@ The Legend panel lists each marker with its symbol, line sample and this text:
 ## Accessibility (best effort, CODE-STANDARDS)
 
 - Lists and tabs are keyboard-operable with visible focus.
-- Tab order: contracts, files, map nodes (changed files in Files-list order, then neighbours by path), code tabs. Enter selects. Chunk 17 has one Playwright test for this order; the rest is best effort.
+- Tab order: the Legend button in the header, contracts, files, the map's own controls (Base, Head, Fit, folder boxes), map nodes (changed files in Files-list order, each followed by its entity rows, then neighbours by path), code tabs. Enter selects. Chunk 17 has one Playwright test for this order; the rest is best effort.
 
 ## Visual check pending
 

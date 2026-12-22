@@ -9,14 +9,25 @@ import { Legend } from "./legend.tsx";
 import { mapTarget, resolveSelection } from "./selection.ts";
 import { formatHash, parseHash, select, setMapState, type ViewState } from "./view-state.ts";
 
+// A request to centre the map on what is selected; a new one every time.
+function focusOn(
+  model: ChangeModel,
+  id: string | undefined,
+  old: MapFocus | undefined,
+): MapFocus | undefined {
+  const selected = resolveSelection(model, id);
+  return selected === undefined
+    ? undefined
+    : { node: mapTarget(selected).node, seq: (old?.seq ?? -1) + 1 };
+}
+
 export function App({ model }: { model: ChangeModel }) {
   const [legendOpen, setLegendOpen] = useState(false);
   const [view, setView] = useState<ViewState>(() => parseHash(model, location.hash));
   // Asks the map to centre on a node; every selection from a list or a file on the map asks again.
-  const [focus, setFocus] = useState<MapFocus | undefined>(() => {
-    const selected = resolveSelection(model, view.selected);
-    return selected === undefined ? undefined : { node: mapTarget(selected).node, seq: 0 };
-  });
+  const [focus, setFocus] = useState<MapFocus | undefined>(() =>
+    focusOn(model, view.selected, undefined),
+  );
   useEffect(() => {
     document.title = `Hawat review ${model.fingerprint}`;
   }, [model.fingerprint]);
@@ -27,7 +38,11 @@ export function App({ model }: { model: ChangeModel }) {
     }
   }, [view]);
   useEffect(() => {
-    const follow = () => setView(parseHash(model, location.hash));
+    const follow = () => {
+      const next = parseHash(model, location.hash);
+      setView(next);
+      setFocus((old) => focusOn(model, next.selected, old) ?? old);
+    };
     addEventListener("hashchange", follow);
     return () => removeEventListener("hashchange", follow);
   }, [model]);
@@ -41,13 +56,14 @@ export function App({ model }: { model: ChangeModel }) {
   }, [legendOpen]);
   const selected = useMemo(() => resolveSelection(model, view.selected), [model, view.selected]);
   const target = selected === undefined ? undefined : mapTarget(selected);
-  const choose = (id: string, centre: boolean) => {
+  // `fromMap`: picked on the map, where an entity is picked without moving the map.
+  const choose = (id: string, fromMap: boolean) => {
     const next = select(model, view, id);
     setView(next);
-    const chosen = resolveSelection(model, next.selected);
-    if (centre && chosen !== undefined) {
-      setFocus((old) => ({ node: mapTarget(chosen).node, seq: (old?.seq ?? 0) + 1 }));
-    }
+    const picked = resolveSelection(model, id);
+    const pickedEntity =
+      picked?.kind === "file" && picked.entity !== undefined && picked.contract === undefined;
+    if (!(fromMap && pickedEntity)) setFocus((old) => focusOn(model, next.selected, old) ?? old);
   };
   return (
     <>
@@ -62,12 +78,12 @@ export function App({ model }: { model: ChangeModel }) {
           <ContractsList
             contracts={model.contracts}
             selected={view.selected}
-            onSelect={(id) => choose(id, true)}
+            onSelect={(id) => choose(id, false)}
           />
           <FilesList
             files={model.files}
             selected={view.selected}
-            onSelect={(id) => choose(id, true)}
+            onSelect={(id) => choose(id, false)}
           />
         </nav>
         <ChangeMap
@@ -76,7 +92,7 @@ export function App({ model }: { model: ChangeModel }) {
           onState={(map) => setView(setMapState(model, view, map))}
           highlight={{ node: target?.node, entity: target?.entity }}
           focus={focus}
-          onSelect={(id) => choose(id, !id.includes("#"))}
+          onSelect={(id) => choose(id, true)}
         />
         <CodePane key={view.selected ?? ""} selected={selected} captures={model.captures} />
       </main>

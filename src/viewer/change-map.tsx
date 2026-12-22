@@ -60,7 +60,11 @@ function Node({
       ) : null}
       <rect width={box.width} height={box.height} rx={4} />
       {highlight.node === node.id ? (
-        <rect className="map-selected" width={6} height={box.height} />
+        <rect
+          className="map-selected"
+          width={6}
+          height={highlight.entity === undefined ? box.height : headerHeight}
+        />
       ) : null}
       <g
         className="map-node-header"
