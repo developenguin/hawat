@@ -9,3 +9,5 @@
 - Split from chunk 11 after its review (line limit); stacked on chunk 11a. `--no-open` and the skip reasons are tested here; the two scenarios "No browser over SSH" and "No browser on request" lose `@wip` here.
 - The reviewer's blocking finding on the opener (waiting for the browser through the pipes of `runCommand`) is fixed by `launchDetached`.
 - The two scenarios are proven end to end through `runHawat` on a fixture repository with a range target: skipping and `--no-open` don't depend on the target. The test harness stubs `/.dockerenv`, so no test depends on the machine it runs on.
+- Windows: `cmd /c start` parses its arguments, so a path with `& | < > ^ % "` could run part of itself or expand a variable. On Windows such a path is skipped with the reason "path has a character cmd.exe acts on" and the usual "Open the file above" line. No Windows machine was available: the check is a unit test of the guard, and the opener itself is still unrun on Windows and macOS.
+- `windowsHide: true` on the detached opener: Node gives a detached child its own console window on Windows (documented), which would flash up.
