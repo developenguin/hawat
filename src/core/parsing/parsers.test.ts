@@ -59,13 +59,10 @@ test("a syntax error, or a missing token, is unparseable", () => {
 });
 
 test("only the parsed languages have a grammar", () => {
-  expect(["typescript", "tsx", "javascript"].map((l) => parsers.hasGrammar(l))).toEqual([
-    true,
-    true,
-    true,
-  ]);
-  expect(parsers.hasGrammar("html")).toBe(false);
-  expect(parsers.hasGrammar("css")).toBe(false);
+  expect(
+    ["typescript", "tsx", "javascript", "html", "css"].map((l) => parsers.hasGrammar(l)),
+  ).toEqual([true, true, true, true, true]);
+  expect(parsers.hasGrammar("markdown")).toBe(false);
 });
 
 test("equal text is analysed once", () => {

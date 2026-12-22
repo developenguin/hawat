@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { resolveFile, resolveImport } from "./resolve-import.ts";
+import { resolveAsset, resolveFile, resolveImport } from "./resolve-import.ts";
 
 const files = new Set([
   "src/app.tsx",
@@ -92,4 +92,17 @@ describe("paths and baseUrl", () => {
   test("without configuration a bare specifier has no edge", () => {
     expect(resolve("cart")).toBeUndefined();
   });
+});
+
+test.each([
+  ["a.css", "web/index.html", true, "web/a.css"],
+  ["/main.ts", "web/index.html", true, "web/main.ts"],
+  ["./a.css?v=1#x", "web/index.html", true, "web/a.css"],
+  ["/main.ts", "web/index.css", false, undefined],
+  ["//cdn.example/a.css", "web/index.html", true, undefined],
+  ["https://cdn.example/a.css", "web/index.html", true, undefined],
+  ["../a.css", "web/styles/b.css", false, "web/a.css"],
+])("asset %s from %s (rooted is relative: %s) is %s", (specifier, importer, rooted, expected) => {
+  const present = new Set(["web/a.css", "web/main.ts"]);
+  expect(resolveAsset(specifier, importer, present, rooted)).toBe(expected);
 });

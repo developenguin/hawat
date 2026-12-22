@@ -2,6 +2,7 @@ import type { Node } from "web-tree-sitter";
 import type { ContractKind } from "../model/change-model.ts";
 import { compareUtf8 } from "../sorting.ts";
 import { boundNames, type Field, signatureOf, type Signature, typeOf } from "./contract-parts.ts";
+import { extractEndpointContracts } from "./extract-endpoint-contracts.ts";
 import { unwrap } from "./extract-entities.ts";
 import {
   classParts,
@@ -152,7 +153,7 @@ export function extractContracts(
         results.push(reExport(exportedName, `from "${from}"`, specifier));
     }
   }
-  return [...results, ...reExports.values()];
+  return [...results, ...reExports.values(), ...extractEndpointContracts(root)];
 
   function emit(name: string, draft: Draft): ExtractedContract {
     const signatures =
