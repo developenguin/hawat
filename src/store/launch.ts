@@ -7,10 +7,11 @@ export type Launch = (command: string, args: readonly string[]) => Promise<strin
 const gracePeriodMilliseconds = 3000;
 
 // The program runs detached with no pipes: a browser that `xdg-open` starts keeps the pipes of
-// whoever started it, so waiting for them would wait for the browser to close.
+// whoever started it, so waiting for them would wait for the browser to close. On Windows a
+// detached child gets its own console window, which `windowsHide` keeps from flashing up.
 export const launchDetached: Launch = (command, args) =>
   new Promise((resolve) => {
-    const child = spawn(command, args, { detached: true, stdio: "ignore" });
+    const child = spawn(command, args, { detached: true, stdio: "ignore", windowsHide: true });
     const timer = setTimeout(() => {
       child.unref();
       resolve(undefined);

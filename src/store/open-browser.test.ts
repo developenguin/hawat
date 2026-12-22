@@ -55,6 +55,27 @@ test("each platform has its opener; macOS and Windows need no display", async ()
   expect(windows.calls).toEqual([["cmd", "/c", "start", "", "C:\\r.html"]]);
 });
 
+test.each([
+  "C:\\a&b\\r.html",
+  "C:\\a|b\\r.html",
+  "C:\\100%\\r.html",
+  "C:\\a^b\\r.html",
+  "C:\\a<b>\\r.html",
+])("Windows skips %s, which cmd would act on", async (path) => {
+  const windows = environment({ platform: "win32", environmentVariables: {} });
+  expect(await openInBrowser(path, windows.result)).toBe(
+    "Not opening a browser here (path has a character cmd.exe acts on). Open the file above.",
+  );
+  expect(windows.calls).toEqual([]);
+});
+
+test("those characters are fine for the other platforms, and spaces are fine on Windows", async () => {
+  const mac = environment({ platform: "darwin", environmentVariables: {} });
+  expect(await openInBrowser("/a&b/r.html", mac.result)).toBeUndefined();
+  const windows = environment({ platform: "win32", environmentVariables: {} });
+  expect(await openInBrowser("C:\\My Reviews (1)\\r.html", windows.result)).toBeUndefined();
+});
+
 test("a failing or missing opener is reported", async () => {
   const failing = environment({ launch: async () => "3" });
   expect(await openInBrowser("/r.html", failing.result)).toBe(
