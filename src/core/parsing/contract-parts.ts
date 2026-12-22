@@ -110,6 +110,17 @@ export function contractOf(
   node: Node,
   extra: Partial<ExtractedContract> = {},
 ): ExtractedContract {
+  return contractAt(kind, name, form, node.startPosition.row + 1, node.endPosition.row + 1, extra);
+}
+
+export function contractAt(
+  kind: ContractKind,
+  name: string,
+  form: string,
+  startLine: number,
+  endLine: number,
+  extra: Partial<ExtractedContract> = {},
+): ExtractedContract {
   return {
     kind,
     name,
@@ -119,8 +130,8 @@ export function contractOf(
     type: undefined,
     members: [],
     fields: [],
-    startLine: node.startPosition.row + 1,
-    endLine: node.endPosition.row + 1,
+    startLine,
+    endLine,
     ...extra,
   };
 }

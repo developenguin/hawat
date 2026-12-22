@@ -14,9 +14,10 @@ export type Parsers = {
   captures: string[];
   hasGrammar(language: string): boolean;
   // `highlights` are flat [start, end, captureIndex, …] triples, UTF-16 offsets into `text`,
-  // sorted by start. Undefined when the text has a syntax error (an ERROR or MISSING node).
+  // sorted by start. Undefined when TypeScript or JavaScript text has a syntax error (an ERROR or
+  // MISSING node); HTML and CSS are always analysed.
   analyse(language: Language, text: string): Analysis | undefined;
-  // Literal module specifiers (R14), or undefined for a syntax error.
+  // Literal module specifiers or referenced files (R14); undefined for TS/JS with a syntax error.
   imports(language: Language, text: string): string[] | undefined;
 };
 
@@ -85,8 +86,10 @@ async function load(): Promise<Parsers> {
   const captures = [
     ...new Set([...ready.values()].flatMap(({ highlights }) => highlights.captureNames)),
   ].toSorted(compareUtf8);
+  const tolerant = new Set(["html", "css"]);
   const captureIndex = new Map(captures.map((name, position) => [name, position]));
-  // Runs `use` on the syntax tree of error-free text, then frees the tree.
+  // Runs `use` on the syntax tree, then frees it. TS/JS text with an error has no result; HTML and
+  // CSS highlight whatever the grammar recognised.
   const withTree = <Result>(
     language: string,
     text: string,
@@ -96,7 +99,9 @@ async function load(): Promise<Parsers> {
     const tree = grammar?.parser.parse(text);
     if (grammar === undefined || tree === null || tree === undefined) return undefined;
     try {
-      return tree.rootNode.hasError ? undefined : use(tree.rootNode, grammar);
+      return tree.rootNode.hasError && !tolerant.has(language)
+        ? undefined
+        : use(tree.rootNode, grammar);
     } finally {
       tree.delete();
     }
@@ -120,18 +125,18 @@ async function load(): Promise<Parsers> {
       ),
     imports: (language, text) =>
       cached(imports, language, text, () =>
-        withTree(
-          language,
-          text,
-          language === "html" ? htmlImports : language === "css" ? cssImports : extractImports,
-        ),
+        language === "html"
+          ? htmlImports(text)
+          : language === "css"
+            ? cssImports(text)
+            : withTree(language, text, extractImports),
       ),
   };
 }
 
 function extracted(language: string, root: Node, text: string) {
-  if (language === "html") return analyseHtml(root);
-  if (language === "css") return analyseCss(root);
+  if (language === "html") return analyseHtml(text);
+  if (language === "css") return analyseCss(text);
   const entities = extractEntities(root, text);
   const components = new Set(
     entities.filter((entity) => entity.kind === "component").map((entity) => entity.name),
