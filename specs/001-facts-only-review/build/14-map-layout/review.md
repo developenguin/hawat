@@ -4,7 +4,7 @@
 |---|---|
 | R1 (block): a renamed node showed only the new name | Fixed: `old → new`, shared `displayName` |
 | R2: the rename test didn't check the visible name | Fixed: checks `a.ts → b.ts` and that no `b.ts` node exists |
-| R3: pinch zoom dropped | Fixed: `use-pan-zoom.ts`: non-passive wheel (trackpad pinch) and two-pointer pinch |
+| R3: pinch zoom dropped | Fixed: non-passive wheel in `use-pan-zoom.ts` (a trackpad pinch is a wheel event); touch gestures are out by decision |
 | R4: names overlapped the status label | Fixed: width counts the symbol and label; long names are clipped with an ellipsis |
 | R5: pan used pixels as SVG units; no pointer cancel | Fixed |
 | R6: edge keys without a separator | Fixed: `\0`, UTF-8 order |
