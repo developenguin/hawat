@@ -315,3 +315,137 @@ summary {
   stroke-width: 3;
   stroke-dasharray: none;
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.row-select {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  word-break: inherit;
+}
+.row-select:hover {
+  text-decoration: underline;
+}
+.row.selected {
+  background: var(--background);
+}
+.row.selected .row-select {
+  font-weight: 700;
+}
+
+.reasons {
+  margin: 0 0 8px;
+  padding-left: 2.2em;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+.pane .reasons {
+  list-style: disc;
+}
+.forms {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0 0 8px;
+}
+.forms dt {
+  color: var(--text-secondary);
+}
+.forms code {
+  white-space: pre;
+}
+.forms dd {
+  margin: 0;
+  overflow-x: auto;
+}
+
+.diff-scroll {
+  position: relative;
+  overflow-x: auto;
+  background: var(--background);
+  border: 1px solid var(--separator);
+}
+.diff {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.diff-gap td {
+  padding: 0;
+}
+.diff-number,
+.diff-sign {
+  user-select: none;
+}
+.diff-number {
+  min-width: 3.5ch;
+  padding: 0 6px;
+  text-align: right;
+  color: var(--text-secondary);
+}
+.diff-sign {
+  width: 2ch;
+  padding: 0 8px 0 4px;
+  text-align: center;
+}
+.diff-code {
+  padding: 0 12px 0 0;
+  white-space: pre;
+}
+.diff-added {
+  background: var(--added-tint);
+}
+.diff-added .diff-number:first-child {
+  border-left: 3px solid var(--new);
+}
+.diff-removed {
+  background: var(--removed-tint);
+}
+.diff-removed .diff-number:first-child {
+  border-left: 3px dotted var(--changed);
+}
+.diff-context .diff-number:first-child {
+  border-left: 3px solid transparent;
+}
+.diff-gap button {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--pane);
+  color: var(--text-secondary);
+  text-align: left;
+  padding: 2px 8px;
+  font: inherit;
+}
+.syn-keyword {
+  color: var(--syntax-keyword);
+}
+.syn-string {
+  color: var(--syntax-string);
+}
+.syn-comment {
+  color: var(--syntax-comment);
+}
+.syn-type {
+  color: var(--syntax-type);
+}
+.syn-function {
+  color: var(--syntax-function);
+}
+.syn-number {
+  color: var(--syntax-number);
+}
+.syn-punctuation {
+  color: var(--syntax-punctuation);
+}

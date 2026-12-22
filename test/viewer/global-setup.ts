@@ -13,7 +13,16 @@ import {
 
 export type ReviewFixture = { path: string; base: string; head: string; fingerprint: string };
 export type Manifest = Record<
-  "pr" | "range" | "local" | "rich" | "bodyOnly" | "map" | "stylesheets" | "entities" | "large",
+  | "pr"
+  | "range"
+  | "local"
+  | "rich"
+  | "bodyOnly"
+  | "map"
+  | "stylesheets"
+  | "entities"
+  | "large"
+  | "diff",
   ReviewFixture
 >;
 
@@ -86,6 +95,7 @@ export default async function setup() {
     stylesheets: await keep("stylesheets", stylesheetsRepository(), "master..feature"),
     entities: await keep("entities", entitiesRepository(), "master..feature"),
     large: await keep("large", largeRepository(), "master..feature"),
+    diff: await keep("diff", diffRepository(), "master..feature"),
   };
   writeFileSync(join(output, "manifest.json"), JSON.stringify(manifest));
   process.env["HAWAT_VIEWER_REVIEWS"] = output;
@@ -235,5 +245,22 @@ function largeRepository() {
   return buildFixtureRepository([
     { files: manyFiles(0) },
     { branch: "feature", files: manyFiles(1) },
+  ]);
+}
+
+const filler = Array.from(
+  { length: 12 },
+  (_, index) => `export const filler${index} = ${index};\n`,
+).join("");
+
+const cartFile = (props: string, total: number) =>
+  `// Cart rows\nexport function CartRow({ id${props} }: { id: string${props.replace(",", ";")} }) {\n  return <li>{id}</li>;\n}\n${filler}export const total = ${total};\n`;
+
+// One component whose props change and a line far below it, so the file diff has two hunks with
+// unchanged lines between them and the component's own diff folds the second hunk away.
+function diffRepository() {
+  return buildFixtureRepository([
+    { files: { "src/cart.tsx": cartFile("", 0) } },
+    { branch: "feature", files: { "src/cart.tsx": cartFile(", currency", 1) } },
   ]);
 }

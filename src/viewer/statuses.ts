@@ -33,6 +33,9 @@ export const markers: readonly Marker[] = [
   },
 ];
 
+// A contract's status as the marker that shows it.
+export const contractMarker = { added: "new", removed: "removed", changed: "changed" } as const;
+
 const byId = new Map(markers.map((entry) => [entry.id, entry]));
 
 export function marker(id: MarkerId): Marker {

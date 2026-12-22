@@ -26,7 +26,6 @@ Feature: Code drill-down
     Then "logo.png" is listed as changed without content
 
   # Source: 001-facts-only-review — Scenario: Unparseable file
-  @wip
   Scenario: Unparseable file
     Given "src/broken.ts" at head contains a syntax error
     Then "src/broken.ts" appears without inner structure, with a note that it could not be parsed
