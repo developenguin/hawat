@@ -4,7 +4,7 @@ Hawat helps you review a pull request, a range of commits or your own unfinished
 
 Everything stays on your computer. Each review is a single web page saved in a `.hawat/` folder inside your repository. Git ignores that folder, and your `.gitignore` file stays unchanged.
 
-Hawat is in early development. The review page shows a header, a legend, lists of changed contracts and files, and a map of the changed files. The view of the code itself is still to come.
+Hawat is in early development. The review page shows a header, a legend, lists of changed contracts and files, a map of the changed files, and the code of whatever you select.
 
 ## Install
 

@@ -537,3 +537,25 @@ summary {
   border-left: 3px solid var(--text);
   box-shadow: inset 3px 0 0 var(--text);
 }
+
+.load-failure {
+  max-width: 40rem;
+  margin: 20vh auto 0;
+  padding: 0 1rem;
+}
+.load-failure pre {
+  border: 1px solid var(--separator);
+  padding: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.875rem;
+}
+.load-failure blockquote {
+  margin: 3rem 0 0;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+.load-failure footer {
+  font-style: normal;
+}

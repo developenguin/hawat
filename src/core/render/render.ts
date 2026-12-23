@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { canonicalJson } from "../model/canonical-json.ts";
 import type { ChangeModel } from "../model/change-model.ts";
 import { problems } from "../problems.ts";
@@ -22,11 +23,13 @@ export function loadBundle(hawatRoot: string): Bundle {
 }
 
 // Fills the template with the bundle and the model. Nothing in either can end the element that
-// holds it: `<` is escaped in the model, `</script` and `</style` in the bundle, `<!--` in its script.
+// holds it: the model is gzip in base64, `</script` and `</style` are escaped in the bundle and
+// `<!--` in its script. Node builds may compress the same model into different bytes; what it
+// unpacks to is the same (ADR 0014).
 export function render(model: ChangeModel, bundle: Bundle): string {
   const values: Record<string, string> = {
     css: bundle.css.replaceAll(/<\/style/gi, "<\\/style"),
-    model: canonicalJson(model).replaceAll("<", "\\u003c"),
+    model: gzipSync(canonicalJson(model)).toString("base64"),
     js: bundle.js.replaceAll(/<\/script/gi, "<\\/script").replaceAll("<!--", "\\x3C!--"),
   };
   return template.replaceAll(

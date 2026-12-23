@@ -20,6 +20,7 @@
     "test": "vitest run --passWithNoTests",
     "check:fast": "pnpm lint && pnpm format:check",
     "check": "pnpm check:fast && pnpm typecheck && pnpm test && pnpm test:viewer",
+    "test:perf": "node test/perf/run.ts",
     "test:viewer": "playwright test",
     "test:setup": "playwright install chromium firefox"
   },

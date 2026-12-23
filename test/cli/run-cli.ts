@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { expect } from "vitest";
 import { nodeFileSystem } from "../../src/core/file-system.ts";
 import { type CommandRunner, runCommand } from "../../src/core/git/command-runner.ts";
 import type { Launch } from "../../src/store/launch.ts";
 import type { ChangeModel } from "../../src/core/model/change-model.ts";
 import { runHawat } from "../../src/cli/run-hawat.ts";
+import { embeddedModel as modelIn } from "../fixtures/embedded-model.ts";
 
 export const hawatRoot = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -30,12 +32,25 @@ export function runCliWith(
   return runCliWithOptions({ runner }, workingDirectory, ...argumentList);
 }
 
-// Without a display and without options, no run opens a browser.
+// The same review made again, without a browser, is the same file (CODE-STANDARDS: determinism).
 export async function runCliWithOptions(
   options: CliOptions,
   workingDirectory: string,
   ...argumentList: string[]
 ) {
+  const first = await runOnce(options, workingDirectory, ...argumentList);
+  const review = first.output.trimEnd().split("\n").at(-1) ?? "";
+  if (first.exitCode === 0 && review.endsWith(".html")) {
+    const written = readFileSync(review);
+    const again = await runOnce(options, workingDirectory, ...argumentList, "--no-open");
+    expect(again.output.trimEnd().split("\n").at(-1)).toBe(review);
+    expect(readFileSync(review).equals(written)).toBe(true);
+  }
+  return first;
+}
+
+// Without a display and without options, no run opens a browser.
+async function runOnce(options: CliOptions, workingDirectory: string, ...argumentList: string[]) {
   let output = "";
   let error = "";
   const exitCode = await runHawat({
@@ -70,9 +85,5 @@ export async function runCliWithOptions(
 
 // The model embedded in a written review.
 export function embeddedModel(reviewPath: string): ChangeModel {
-  const html = readFileSync(reviewPath, "utf8");
-  const json = /<script type="application\/json" id="hawat-model">(.*?)<\/script>/s.exec(html)?.[1];
-  if (json === undefined) throw new Error(`No model in ${reviewPath}`);
-  const model: ChangeModel = JSON.parse(json);
-  return model;
+  return modelIn(readFileSync(reviewPath, "utf8"));
 }

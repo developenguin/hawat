@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { reviewUrl } from "./reviews.ts";
+import { expect, type Page } from "@playwright/test";
+import { reviewUrl, test } from "./reviews.ts";
 
 const codePane = (page: Page) => page.getByRole("region", { name: "Code", exact: true });
 const node = (page: Page, path: string) => page.locator(`g.map-node[aria-label^="${path}"]`);
@@ -208,7 +208,7 @@ test("the keyboard reaches contracts, files, the map and then the code, in that 
   expect(areas.slice(-2)).toEqual(["border", "border"]);
   expect(stops.filter((stop) => stop.startsWith("node:")).map((stop) => stop.slice(5))).toEqual([
     "src/app.ts, Changed",
-    "src/a.ts → src/b.ts, Renamed",
+    "src/a.ts → src/b.ts, Breaking, Renamed",
     "src/cart.ts, Changed",
     "src/modern.ts, New",
     "README.md, Changed",

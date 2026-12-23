@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { reviewUrl } from "./reviews.ts";
+import { expect, type Page } from "@playwright/test";
+import { reviewUrl, test } from "./reviews.ts";
 
 const codePane = (page: Page) => page.getByRole("region", { name: "Code", exact: true });
 const select = (page: Page, name: string) =>

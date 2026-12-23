@@ -78,3 +78,23 @@ test("the order of the model's files and edges doesn't change the map", () => {
     ),
   );
 });
+
+test("a renamed file that drops an export is marked as breaking", () => {
+  const map = buildMap(
+    model({
+      files: [file("b.ts", "renamed", "a.ts")],
+      contracts: [
+        {
+          id: "a.ts#contract:variable:price",
+          path: "a.ts",
+          kind: "variable",
+          name: "price",
+          status: "removed",
+          breaking: true,
+          breakingReasons: ["removed"],
+        },
+      ],
+    }),
+  );
+  expect(map.nodes.map((node) => node.breaking)).toEqual([true]);
+});

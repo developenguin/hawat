@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { reviewUrl } from "./reviews.ts";
+import { expect, type Page } from "@playwright/test";
+import { reviewUrl, test } from "./reviews.ts";
 
 const node = (page: Page, path: string) => page.locator(`g.map-node[aria-label^="${path}"]`);
 const edge = (page: Page, from: string, to: string) =>

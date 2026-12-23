@@ -46,8 +46,8 @@ This spec delivers Hawat's deterministic core end to end: one change in, one sel
 ### Output
 
 - R7: The review is one HTML file in `.hawat/reviews/` in the repository. `.hawat/` is excluded from git without editing any tracked file.
-- R8: The review opens and works fully offline in a current Chrome, Firefox or Safari, without Hawat, git or the repository present.
-- R9: For a PR or SHA-range target, identical inputs (base and head commits, PR number, title and URL for a PR, the Hawat build, and Hawat configuration in the repository if any) produce a byte-identical review file on any machine. A repeated run overwrites the file with identical content.
+- R8: The review opens and works fully offline in a current Chrome or Firefox, without Hawat, git or the repository present. Safari is wanted too, but nothing tests it yet, so it isn't promised; how to test it is for a separate spec.
+- R9: For a PR or SHA-range target, identical inputs (base and head commits, PR number, title and URL for a PR, the Hawat build, and Hawat configuration in the repository if any) produce the same review on any machine: the same change model and fingerprint. The review file holds the model compressed, so its bytes may differ between machines whose Node builds compress differently; on one machine they are identical. A repeated run overwrites the file with identical content.
 - R10: For the current work, identical commits and identical file contents produce an identical review. The review marks itself as **local**: it covers uncommitted work and cannot be reproduced from commit SHAs.
 - R11: The review shows its fingerprint, the base and head commits, and for a PR its number, title and link. Two reviews with the same fingerprint have identical content.
 - R12: The review explains its own markers (new, changed, removed, renamed, breaking, local) in a legend.
@@ -191,7 +191,7 @@ Scenario: Opens offline elsewhere
 Scenario: Two machines, same review
   Given two clones of the same repository on different operating systems
   When both run "hawat a1b2c3d..e4f5a6b" with the same Hawat version
-  Then the review files are byte-identical
+  Then the reviews have identical content
   And both show the same fingerprint
 
 Scenario: Local review is marked

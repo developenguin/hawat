@@ -18,7 +18,7 @@ Feature: Review output
   Scenario: Two machines, same review
     Given two clones of the same repository on different operating systems
     When both run "hawat a1b2c3d..e4f5a6b" with the same Hawat version
-    Then the review files are byte-identical
+    Then the reviews have identical content
     And both show the same fingerprint
 
   # Source: 001-facts-only-review — Scenario: Local review is marked

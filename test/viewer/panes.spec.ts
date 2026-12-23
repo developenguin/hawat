@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { reviewUrl } from "./reviews.ts";
+import { expect, type Page } from "@playwright/test";
+import { reviewUrl, test } from "./reviews.ts";
 
 const width = async (page: Page, child: number) =>
   (await page.locator(`.panes > :nth-child(${child})`).boundingBox())?.width ?? 0;

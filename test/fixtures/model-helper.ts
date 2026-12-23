@@ -11,34 +11,39 @@ import { createChangeModel, createLocalChangeModel } from "../../src/core/model/
 import { parseTarget } from "../../src/core/target/parse-target.ts";
 import { resolveCurrentWork } from "../../src/core/target/resolve-current-work.ts";
 import { resolveRange } from "../../src/core/target/resolve-range.ts";
+import { inAnotherPlace } from "./varied-environment.ts";
 
 const goldenFolder = join(dirname(fileURLToPath(import.meta.url)), "..", "golden");
 const fixedBuild = { hawatVersion: "0.0.0", buildHash: "000000000000" };
 
-// Builds the model of a range twice and requires identical bytes (CODE-STANDARDS: determinism).
-export async function modelOf(directory: string, range: string): Promise<ChangeModel> {
-  const target = parseTarget(range);
-  if (target.kind !== "range") throw new Error("expected a range");
-  const build = async () => {
-    const repository = await GitRepository.open(runCommand, directory);
-    const resolved = await resolveRange(repository, target, () => {});
-    return createChangeModel(repository, resolved, fixedBuild, () => {});
-  };
-  const first = await build();
-  expect(canonicalJson(await build())).toBe(canonicalJson(first));
+type Build = (directory: string) => Promise<ChangeModel>;
+
+// Builds the model twice where it is and once as another machine would, and requires identical
+// bytes (CODE-STANDARDS: determinism).
+async function deterministic(directory: string, build: Build): Promise<ChangeModel> {
+  const first = await build(directory);
+  expect(canonicalJson(await build(directory))).toBe(canonicalJson(first));
+  expect(canonicalJson(await inAnotherPlace(directory, build))).toBe(canonicalJson(first));
   return first;
 }
 
-// The model of the current work, built twice like modelOf.
-export async function localModelOf(directory: string): Promise<ChangeModel> {
-  const build = async () => {
-    const repository = await GitRepository.open(runCommand, directory);
+export function modelOf(directory: string, range: string): Promise<ChangeModel> {
+  const target = parseTarget(range);
+  if (target.kind !== "range") throw new Error("expected a range");
+  return deterministic(directory, async (at) => {
+    const repository = await GitRepository.open(runCommand, at);
+    const resolved = await resolveRange(repository, target, () => {});
+    return createChangeModel(repository, resolved, fixedBuild, () => {});
+  });
+}
+
+// The model of the current work, checked like modelOf.
+export function localModelOf(directory: string): Promise<ChangeModel> {
+  return deterministic(directory, async (at) => {
+    const repository = await GitRepository.open(runCommand, at);
     const resolved = await resolveCurrentWork(repository);
     return createLocalChangeModel(repository, nodeFileSystem, resolved, fixedBuild, () => {});
-  };
-  const first = await build();
-  expect(canonicalJson(await build())).toBe(canonicalJson(first));
-  return first;
+  });
 }
 
 // The golden model to compare with. Golden files change only with an explanation in the PR;

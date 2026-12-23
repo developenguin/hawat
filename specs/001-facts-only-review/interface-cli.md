@@ -35,7 +35,7 @@ Writing review …
 /home/dev/shop/.hawat/reviews/pr-42-7c41e09a2d3b.html
 ```
 
-When the browser is skipped for an environment reason, stderr adds `Not opening a browser here (<reason>). Open the file above.` with reason `SSH session`, `container`, `cloud session` or `no display`. When opening fails, stderr adds `Couldn't open a browser (<opener> <exit code or "not found">). Open the file above.`; the exit code stays 0.
+When the browser is skipped for an environment reason, stderr adds `Not opening a browser here (<reason>). Open the file above.` with reason `SSH session`, `container`, `cloud session`, `no display` or, on Windows, `path has a character cmd.exe acts on`. When opening fails, stderr adds `Couldn't open a browser (<opener> <exit code or "not found">). Open the file above.`; the exit code stays 0.
 
 `hawat clean` prints what it removed:
 

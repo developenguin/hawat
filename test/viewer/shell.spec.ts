@@ -1,5 +1,7 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import { reviewUrl, reviews } from "./reviews.ts";
+import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { reviewUrl, reviews, test } from "./reviews.ts";
 
 // Runs `step` on each item, one after the other.
 const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
@@ -148,4 +150,39 @@ test("the palette follows the colour scheme and the font is inlined", async ({ p
     async () => (await document.fonts.load('700 16px "JetBrains Mono"')).length,
   );
   expect(loaded).toBe(1);
+});
+
+const unopenable = "This review can't be opened";
+
+// The data is gzip in base64: a stray character breaks the base64, changed ones break the gzip.
+// Each case names the browser's own reason, which the page shows.
+const damages = [
+  ["text", /(id="hawat-model">.{100})/, "$1!", /InvalidCharacterError/],
+  ["compressed data", /(id="hawat-model">.{100}).{8}/, "$1AAAAAAAA", /compressed data|input data/],
+] as const;
+
+// Everything on the page: the message, the browser's reason and the line from Hawat.
+const expectFailure = (page: Page, reason: RegExp) =>
+  expect(page.getByRole("main")).toHaveText(
+    new RegExp(
+      `^${unopenable}The file may be damaged, or this browser may be too old\\.Try a current version of Chrome or Firefox, or make the review again with hawat\\..*(?:${reason.source}).*“You do not withhold information or computation lines from a Mentat\\.”Thufir Hawat, in Frank Herbert’s Dune$`,
+    ),
+  );
+
+for (const [what, place, damage, reason] of damages) {
+  test(`a review with damaged ${what} says it can't be opened, and why`, async ({
+    page,
+  }, testInfo) => {
+    const damaged = testInfo.outputPath("damaged.html");
+    const html = readFileSync(reviews.range.path, "utf8");
+    writeFileSync(damaged, html.replace(place, damage));
+    await page.goto(pathToFileURL(damaged).href);
+    await expectFailure(page, reason);
+  });
+}
+
+test("a browser that can't unpack the data says the review can't be opened", async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(globalThis, "DecompressionStream"));
+  await page.goto(reviewUrl("range"));
+  await expectFailure(page, /DecompressionStream/);
 });

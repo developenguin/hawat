@@ -6,6 +6,7 @@ import { expect, test } from "vitest";
 import { buildChangeModel } from "../model/build-model.ts";
 import type { ChangeModel, Target } from "../model/change-model.ts";
 import { loadBundle, render } from "./render.ts";
+import { embeddedModel } from "../../../test/fixtures/embedded-model.ts";
 
 const pullRequest: Target = {
   kind: "pull-request",
@@ -28,11 +29,6 @@ const modelOf = (target: Target): ChangeModel =>
     graph: { base: [], head: [] },
     contracts: [],
   });
-
-const embeddedModel = (html: string): unknown => {
-  const match = /<script type="application\/json" id="hawat-model">(.*?)<\/script>/s.exec(html);
-  return JSON.parse(match?.[1] ?? "null");
-};
 
 test("the model survives a title that tries to end the script element", () => {
   const model = modelOf(pullRequest);
