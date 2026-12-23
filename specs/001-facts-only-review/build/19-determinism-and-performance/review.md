@@ -31,5 +31,5 @@ R1 to R8 of round 1 are closed.
 | # | Severity | Finding | Outcome |
 |---|---|---|---|
 | R1 | fix | No test checked the "may be damaged" sentence | Fixed: the whole page's text is checked in all three cases |
-| R2 | note | R8 still names Safari, the message doesn't | Open: asked of the user |
+| R2 | note | R8 still names Safari, the message doesn't | R8 now names Chrome and Firefox (user, 2026-12-23) |
 | R3 | note | Font list without `ui-monospace` | Fixed |

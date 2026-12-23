@@ -45,3 +45,4 @@ The page draws after unpacking, so `goto` in the browser tests now returns only 
 - The user agreed with the decisions listed in the PR, and chose to keep the performance fixture close to real code.
 - The message shows the browser's own error and a line from Thufir Hawat, and no longer names Safari (user, 2026-12-23). Reading the unpacked data through `new Response` turned every reason into "Failed to fetch" (Chromium) or "The operation was aborted" (Firefox), so it is read piece by piece.
 - The quote was checked on a reader-highlights page (goodreads.com/notes/43419431-dune), not against the novel.
+- R8 no longer promises Safari (user, 2026-12-23). Safari is still wanted: whether it can be tested from Linux is to be a separate spec.
