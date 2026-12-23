@@ -15,3 +15,9 @@ Not proven here, left for acceptance: the five `@wip @acceptance` scenarios, Saf
 
 ## Round 2
 All fixes are met. Still open: file names that aren't UTF-8 (separate spec).
+
+## Round 3
+| Finding | Outcome |
+|---|---|
+| A cut-off file shows a blank page although the interface promised the message | The interface names the exception |
+| No test for broken compressed data or for the full text | Added |

@@ -19,3 +19,10 @@
 | R2 | note | A page that can't unpack stays blank (round 1's R9) | Not changed; in the PR |
 
 R1 to R8 of round 1 are closed.
+
+## Round 3 (the message for a review that can't be opened)
+| # | Severity | Finding | Outcome |
+|---|---|---|---|
+| R1 | fix | interface-viewer promised the message for a cut-off file too | Fixed: the exception is named |
+| R2 | note | An error while drawing, after unpacking, still leaves a blank page | Not changed: only unpacking was asked; current browsers (R8) are not affected |
+| R3 | note | Rounds 1 and 2 record the blank page as not changed | Changed since, on the user's request |
