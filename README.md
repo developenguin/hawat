@@ -101,7 +101,7 @@ Hawat is new. Known limits:
 
 ## Contribute
 
-Read `CLAUDE.md` first. It links to the vision, the rules every change must follow, the project overview and the coding standards.
+Read `CLAUDE.md` first. It links to the vision, the rules every change must follow, the project overview, the coding standards and how work is done.
 
 | Command | What it does |
 |---|---|

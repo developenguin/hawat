@@ -1,6 +1,6 @@
 # 001: Release
 
-Version: 0.0.0 → 0.1.0, the first usable version (CODE-STANDARDS, Release). Below 1.0 because the acceptance scenarios and the visual check are still open and testing on real projects starts now.
+Version: 0.0.0 → 0.1.0, the first usable version (PROCESS, Release). Below 1.0 because the acceptance scenarios and the visual check are still open and testing on real projects starts now.
 
 ## Release notes
 
@@ -30,14 +30,14 @@ Nothing to migrate. Install from source; the README has the steps.
 
 | Proposed governance change | Document | Accepted |
 |---|---|---|
-| Before a release, run the README's install and update steps in an empty home folder | CODE-STANDARDS, Process | Yes |
-| See a new test fail once before trusting it | CODE-STANDARDS, Process | Yes |
-| Try a library or tool on real input before the design that uses it is approved | CODE-STANDARDS, Process | Yes |
-| Measure a size or speed budget in the first chunk that produces the thing | CODE-STANDARDS, Process | Yes |
-| A known limit goes into the PR's "Decisions made without you", not only the build log | CODE-STANDARDS, Process | Yes |
+| Before a release, run the README's install and update steps in an empty home folder | PROCESS, Working rules | Yes |
+| See a new test fail once before trusting it | PROCESS, Working rules | Yes |
+| Try a library or tool on real input before the design that uses it is approved | PROCESS, Working rules | Yes |
+| Measure a size or speed budget in the first chunk that produces the thing | PROCESS, Working rules | Yes |
+| A known limit goes into the PR's "Decisions made without you", not only the build log | PROCESS, Working rules | Yes |
 
 ## Lessons about hex
-- Foundations gives process rules no document of their own, so they end up in CODE-STANDARDS.
+- Process rules had no document of their own and ended up in CODE-STANDARDS. Fixed: hex now has `PROCESS.md`.
 - Shaping could plan budget measurements into the first chunk that can take them.
 - The build loop could require every "known limit" in a log to appear in the PR.
 - The release stage could run the project's install steps in an empty home folder.
