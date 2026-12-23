@@ -12,3 +12,6 @@
 | Performance fixture comment wrong | Fixed: the change now covers every kind of file |
 
 Not proven here, left for acceptance: the five `@wip @acceptance` scenarios, Safari, a second operating system, 30 s on the 4-core laptop.
+
+## Round 2
+All fixes are met. Still open: file names that aren't UTF-8 (separate spec).

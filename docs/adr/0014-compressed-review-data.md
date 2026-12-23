@@ -10,7 +10,7 @@ A change of 100 files gave an 11.66 MB review file against a 5 MB budget: the fi
 - What must be the same on every machine is the review: the change model and its fingerprint (Constitution 1). The compressed bytes may differ between machines; on one machine the file is identical from run to run.
 
 ## Consequences
-- The 100-file review is about 3.7 MB and draws in about 0.2 s.
+- The 100-file review is about 3.2 MB and draws in about 0.2 s.
 - No new dependency.
 - Two review files are compared by fingerprint, not by their bytes, across machines.
 - The model is not readable in the file's source.

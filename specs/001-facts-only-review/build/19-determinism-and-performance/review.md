@@ -11,3 +11,11 @@
 | R7 | fix | A temporary folder stayed behind | Fixed |
 | R8 | fix | The performance test hid error output | Fixed |
 | R9 | note | A page that can't unpack stays blank | Not changed: a message would be new design |
+
+## Round 2
+| # | Severity | Finding | Outcome |
+|---|---|---|---|
+| R1 | note | ADR 0014 gave the file size from before the fixture changed | Fixed |
+| R2 | note | A page that can't unpack stays blank (round 1's R9) | Not changed; in the PR |
+
+R1 to R8 of round 1 are closed.
