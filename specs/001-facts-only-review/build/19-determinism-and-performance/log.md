@@ -43,3 +43,5 @@ The page draws after unpacking, so `goto` in the browser tests now returns only 
 - A review whose data can't be unpacked now says so (asked by the user; interface-viewer). The wording and layout are mine. A file cut off partway still shows a blank page: the viewer's own script comes after the data, so nothing runs.
 - Limited to 4 cores (`taskset -c 0-3`): `pnpm test:perf` 2.6 s and 3.22 MB, no process above 0.4 GB; `pnpm check` passes. This limits the number of cores, not their speed.
 - The user agreed with the decisions listed in the PR, and chose to keep the performance fixture close to real code.
+- The message shows the browser's own error and a line from Thufir Hawat, and no longer names Safari (user, 2026-12-23). Reading the unpacked data through `new Response` turned every reason into "Failed to fetch" (Chromium) or "The operation was aborted" (Firefox), so it is read piece by piece.
+- The quote was checked on a reader-highlights page (goodreads.com/notes/43419431-dune), not against the novel.

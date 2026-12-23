@@ -155,20 +155,28 @@ test("the palette follows the colour scheme and the font is inlined", async ({ p
 const unopenable = "This review can't be opened";
 
 // The data is gzip in base64: a stray character breaks the base64, changed ones break the gzip.
+// Each case names the browser's own reason, which the page shows.
 const damages = [
-  ["text", /(id="hawat-model">.{100})/, "$1!"],
-  ["compressed data", /(id="hawat-model">.{100}).{8}/, "$1AAAAAAAA"],
+  ["text", /(id="hawat-model">.{100})/, "$1!", /InvalidCharacterError/],
+  ["compressed data", /(id="hawat-model">.{100}).{8}/, "$1AAAAAAAA", /compressed data|input data/],
 ] as const;
 
-for (const [what, place, damage] of damages) {
-  test(`a review with damaged ${what} says it can't be opened`, async ({ page }, testInfo) => {
+const failure = (page: Page) => page.getByRole("main");
+
+for (const [what, place, damage, reason] of damages) {
+  test(`a review with damaged ${what} says it can't be opened, and why`, async ({
+    page,
+  }, testInfo) => {
     const damaged = testInfo.outputPath("damaged.html");
     const html = readFileSync(reviews.range.path, "utf8");
     writeFileSync(damaged, html.replace(place, damage));
     await page.goto(pathToFileURL(damaged).href);
-    await expect(page.getByRole("main")).toHaveText(
-      `${unopenable}The file may be damaged, or this browser may be too old.Try a current version of Chrome, Firefox or Safari, or make the review again with hawat.`,
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(unopenable);
+    await expect(failure(page)).toContainText(
+      "Try a current version of Chrome or Firefox, or make the review again with hawat.",
     );
+    await expect(failure(page).locator("pre")).toContainText(reason);
+    await expect(failure(page).locator("blockquote")).toContainText("Thufir Hawat");
   });
 }
 
@@ -176,4 +184,5 @@ test("a browser that can't unpack the data says the review can't be opened", asy
   await page.addInitScript(() => Reflect.deleteProperty(globalThis, "DecompressionStream"));
   await page.goto(reviewUrl("range"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(unopenable);
+  await expect(failure(page).locator("pre")).toContainText("DecompressionStream");
 });
