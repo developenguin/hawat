@@ -30,13 +30,14 @@ Nothing to migrate. Install from source; the README has the steps.
 
 | Proposed governance change | Document | Accepted |
 |---|---|---|
-| Before a release, run the README's install and update steps in an empty home folder | CODE-STANDARDS, Release | |
-| See a new test fail once before trusting it | CODE-STANDARDS, Testing | |
-| Try a library or tool on real input before the design that uses it is approved | CODE-STANDARDS, Principles | |
-| Measure a size or speed budget in the first chunk that produces the thing | CODE-STANDARDS, Testing | |
-| A known limit goes into the PR's "Decisions made without you", not only the build log | CODE-STANDARDS, Git | |
+| Before a release, run the README's install and update steps in an empty home folder | CODE-STANDARDS, Process | Yes |
+| See a new test fail once before trusting it | CODE-STANDARDS, Process | Yes |
+| Try a library or tool on real input before the design that uses it is approved | CODE-STANDARDS, Process | Yes |
+| Measure a size or speed budget in the first chunk that produces the thing | CODE-STANDARDS, Process | Yes |
+| A known limit goes into the PR's "Decisions made without you", not only the build log | CODE-STANDARDS, Process | Yes |
 
 ## Lessons about hex
+- Foundations gives process rules no document of their own, so they end up in CODE-STANDARDS.
 - Shaping could plan budget measurements into the first chunk that can take them.
 - The build loop could require every "known limit" in a log to appear in the PR.
 - The release stage could run the project's install steps in an empty home folder.

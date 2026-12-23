@@ -49,6 +49,14 @@ Even where governance bounds a choice, these are always asked:
 - Adding any dependency, dev dependencies included. The proposal names the license of the package and of the runtime dependencies it pulls in, and whether it is compatible with Hawat's MIT license.
 - Visual or interaction design beyond the approved design.
 
+## Process
+
+- A library or tool is tried on real input before a design that uses it is approved.
+- A size or speed budget is measured as soon as something can be measured against it.
+- A new test is seen to fail once before it is trusted.
+- Every known limit is listed in the PR's "Decisions made without you", not only in the build log.
+- Before a release, the README's install and update steps are run in an empty home folder.
+
 ## Git
 
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
