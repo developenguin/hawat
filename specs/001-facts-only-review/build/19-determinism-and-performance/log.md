@@ -16,3 +16,6 @@ The review file is 11.66 MB; the design budget is 5 MB. The change touches 100 f
 
 ## Scenarios
 "Two machines, same review" and "100-file change" are `@acceptance`: they stay `@wip` until the user confirms them.
+
+## Slow test
+"A file with too many edits" (`describe-change.test.ts`) takes 4.5 s on its own, also before this chunk, against Vitest's 5 s default, and timed out once in a full run. It has its own 30 s limit now; what it checks is unchanged.

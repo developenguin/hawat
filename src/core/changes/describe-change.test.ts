@@ -112,7 +112,10 @@ test.each(["link.ts", "yarn.lock"])("a symlink or submodule named %s is an other
 const manyLines = (prefix: string) =>
   ["shared", ...Array.from({ length: 6000 }, (_, index) => `${prefix}${index}`)].join("\n");
 
-test("a file with too many edits is shown as removed and added in full", () => {
+// Giving up on 10,000 edits takes seconds, twice here: close to the default time limit.
+test("a file with too many edits is shown as removed and added in full", {
+  timeout: 30_000,
+}, () => {
   const change = changed("big.txt", manyLines("a"), manyLines("b"));
   expect(change.lines).toEqual({ added: 6001, removed: 6001 });
   expect(change.hunks).toHaveLength(1);
