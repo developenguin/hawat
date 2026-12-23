@@ -6,7 +6,7 @@
 git clone https://github.com/developenguin/hawat.git
 cd hawat
 pnpm install
-pnpm link --global
+pnpm add --global .
 ```
 
 In Claude Code:
@@ -35,7 +35,7 @@ plugin/skills/hawat/SKILL.md        the skill
   2. Run it with Bash. Do not pass `--no-open`; Hawat decides itself whether a browser can open.
   3. On exit 0, reply with stdout (the review path, or the summary of `hawat clean`), and stderr's "Not opening a browser here" or "Couldn't open a browser" line if present. Nothing else: no summary of the change (this feature has no AI annotations).
   4. On any other exit code, relay the message as-is.
-  5. When `hawat` is not found, tell the user to run `pnpm link --global` in their Hawat clone.
+  5. When `hawat` is not found, tell the user to run `pnpm add --global .` in their Hawat clone.
 - Allowed tools: `Bash(hawat:*)`.
 
 The skill holds no logic beyond mapping words to a target; the CLI does everything (Constitution 9, ADR 0004).
