@@ -11,8 +11,12 @@
 - The design gives no line content; the fixture puts most lines inside a few exported functions, as real code does.
 - On this machine (16 cores, not the 4-core laptop of R25): 2.4 s.
 
-## Open question for the user
-The review file is 11.66 MB; the design budget is 5 MB. The change touches 100 files, and they import or are imported by 534 unchanged files, whose full content the file holds. Parts: highlighting positions 6.4 MB, source text 4.0 MB. Compressing the data inside the file gives about 3.7 MB in total. `pnpm test:perf` fails on the size until this is decided.
+## File size
+- The first run gave 11.66 MB against the design's 5 MB: the change's 100 files import or are imported by 534 unchanged files, whose full content the file holds (highlighting positions 6.4 MB, source text 4.0 MB).
+- **Decided by the user (2026-12-23):** compress the data, with Node's gzip and no new dependency; compressed bytes may differ between machines as long as the review is the same (ADR 0014). R9 and the "Two machines" scenario are reworded to match.
+- After: 3.68 MB. The file draws after about 0.2 s in Chromium and Firefox.
+- The viewer now draws once the data is unpacked, so the tab-order test waits for the page before pressing Tab.
+- The test that a lockfile's content is not in the review unpacks the data before searching it; searching the file's text would have passed whatever it held.
 
 ## Scenarios
 "Two machines, same review" and "100-file change" are `@acceptance`: they stay `@wip` until the user confirms them.

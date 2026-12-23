@@ -159,6 +159,8 @@ test("an unchanged neighbour can be selected on the map", async ({ page }) => {
 
 // Where Tab goes next: a short name for the area the focus is in, until it leaves the page.
 async function tabStops(page: Page, limit: number): Promise<string[]> {
+  // The page draws once its data is unpacked; Tab before that goes nowhere.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const stops: string[] = [];
   const next = async (): Promise<void> => {
     if (stops.length >= limit) return;

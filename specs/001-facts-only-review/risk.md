@@ -9,7 +9,7 @@
 | Concurrent runs corrupt output or refs | Low | Temp file + rename; separate refs per PR; ref-lock retry | "Two reviews at once" |
 | Grammar WASM incompatible with web-tree-sitter | Low | Versions pinned; checked during shaping (ABI 14 and 15 load in 0.27.3) | Parsing unit tests in chunk 05 |
 | Contract or breaking detection wrong (false "safe") | Medium | Rules defined in interface-change-model.md; syntax-only rules; unknown types reported as `unspecified`, never as unchanged | Unit tests per rule; contract scenarios |
-| Review file too large for big changes | Medium | Lockfiles and binaries not inlined; only touched files and neighbours inlined; highlights stored as flat number arrays with a shared capture table | `pnpm test:perf` asserts ≤ 5 MB for the 100-file fixture |
+| Review file too large for big changes | Medium | Model compressed (ADR 0014); lockfiles and binaries not inlined; only touched files and neighbours inlined; highlights stored as flat number arrays with a shared capture table | `pnpm test:perf` asserts ≤ 5 MB for the 100-file fixture |
 | Generation too slow (R25) | Medium | Parse once per blob; single `cat-file --batch` process | `pnpm test:perf` |
 | Source code leaks via the review file | Medium | Files under `.hawat/`, git-excluded; nothing sent anywhere (Constitution 11) | "Review is git-ignored without touching .gitignore"; offline scenario asserts no network |
 | Script injection through file content or PR title in the HTML | Medium | Model embedded as JSON with `<` escaped; React renders text, never `dangerouslySetInnerHTML` | Unit test with `</script>` in content and title; lint rule `react/no-danger` |

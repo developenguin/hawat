@@ -5,6 +5,7 @@ import { type CommandRunner, runCommand } from "../../src/core/git/command-runne
 import type { Launch } from "../../src/store/launch.ts";
 import type { ChangeModel } from "../../src/core/model/change-model.ts";
 import { runHawat } from "../../src/cli/run-hawat.ts";
+import { embeddedModel as modelIn } from "../fixtures/embedded-model.ts";
 
 export const hawatRoot = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -70,9 +71,5 @@ export async function runCliWithOptions(
 
 // The model embedded in a written review.
 export function embeddedModel(reviewPath: string): ChangeModel {
-  const html = readFileSync(reviewPath, "utf8");
-  const json = /<script type="application\/json" id="hawat-model">(.*?)<\/script>/s.exec(html)?.[1];
-  if (json === undefined) throw new Error(`No model in ${reviewPath}`);
-  const model: ChangeModel = JSON.parse(json);
-  return model;
+  return modelIn(readFileSync(reviewPath, "utf8"));
 }

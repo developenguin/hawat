@@ -1,3 +1,4 @@
+import { embeddedModel } from "../fixtures/embedded-model.ts";
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { reviews, reviewUrl } from "./reviews.ts";
@@ -35,7 +36,9 @@ test("Lockfile not inlined: listed with its counts, no content", async ({ page }
   const row = page.locator(".row", { hasText: "pnpm-lock.yaml" });
   await expect(row).toContainText("+812 −40");
   await expect(row).toContainText("Changed");
-  expect(readFileSync(reviews.rich.path, "utf8")).not.toContain("head-811");
+  const model = embeddedModel(readFileSync(reviews.rich.path, "utf8"));
+  expect(JSON.stringify(model)).toContain("pnpm-lock.yaml");
+  expect(JSON.stringify(model)).not.toContain("head-811");
 });
 
 test("Binary file: listed as changed without content", async ({ page }) => {
