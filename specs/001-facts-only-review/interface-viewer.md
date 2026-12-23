@@ -29,6 +29,8 @@ The review file's user interface. Layout A from shaping: three panes, everything
 - **Center, Change map**: nested folder boxes; a folder with a single subfolder and no files merges into it (`src/cart/` rather than `src/` › `cart/`). Files are nodes inside their folder, entities are rows inside changed supported files, import edges are arrows (importer → imported). Base/Head toggle (default Head). Fit button. Pan by dragging, zoom with the wheel or a trackpad pinch; no touch gestures.
 - **Right pane, Code**: tabs Diff, Base, Head for the selection. Diff shows hunks with 3 context lines; collapsed gaps expand on click. For an entity or contract, Diff shows the file's hunks clipped to its base and head line ranges, the rest collapsed. Changes just outside those ranges stay in the collapsed part (the gap says how many lines changed) and open on a click; a selection whose own lines have no change shows the whole diff. Base/Head show the full file with the selection's lines highlighted (a grey band, `--marked-band` in the palette and checked for text contrast, and the same 6 px solid bar as a selected row, so it doesn't depend on colour) and scrolled into view. A contract selection also shows `before → after` and its breaking reasons.
 
+A review whose data can't be unpacked (damaged, or a browser without `DecompressionStream`) shows only "This review can't be opened", that the file may be damaged or the browser too old, and to try a current Chrome, Firefox or Safari or make the review again.
+
 ## Interactions
 
 | Action | Result |

@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { reviewUrl, reviews, test } from "./reviews.ts";
 
@@ -148,4 +150,21 @@ test("the palette follows the colour scheme and the font is inlined", async ({ p
     async () => (await document.fonts.load('700 16px "JetBrains Mono"')).length,
   );
   expect(loaded).toBe(1);
+});
+
+const unopenable = "This review can't be opened";
+
+test("a damaged review says it can't be opened", async ({ page }, testInfo) => {
+  const damaged = testInfo.outputPath("damaged.html");
+  const html = readFileSync(reviews.range.path, "utf8");
+  writeFileSync(damaged, html.replace(/(id="hawat-model">.{100})/, "$1!"));
+  await page.goto(pathToFileURL(damaged).href);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(unopenable);
+  await expect(page.getByRole("main")).toContainText("damaged");
+});
+
+test("a browser that can't unpack the data says the review can't be opened", async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(globalThis, "DecompressionStream"));
+  await page.goto(reviewUrl("range"));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(unopenable);
 });

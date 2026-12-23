@@ -537,3 +537,9 @@ summary {
   border-left: 3px solid var(--text);
   box-shadow: inset 3px 0 0 var(--text);
 }
+
+.load-failure {
+  max-width: 32rem;
+  margin: 20vh auto 0;
+  padding: 0 1rem;
+}
