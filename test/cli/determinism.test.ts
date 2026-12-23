@@ -8,6 +8,7 @@ import {
   git,
   removeTemporaryDirectories,
 } from "../fixtures/fixture-repository.ts";
+import { withEnvironment } from "../fixtures/varied-environment.ts";
 import { runCli } from "./run-cli.ts";
 
 afterAll(removeTemporaryDirectories);
@@ -43,21 +44,11 @@ const repository = (order: (files: Record<string, string>) => Record<string, str
   buildFixtureRepository([{ files: order(base) }, { branch: "feature", files: order(head) }]);
 
 // Runs the CLI with some environment variables changed and returns the review file's bytes.
-async function reviewWith(directory: string, environment: Record<string, string> = {}) {
-  const saved = Object.fromEntries(
-    Object.keys(environment).map((name) => [name, process.env[name]]),
-  );
-  Object.assign(process.env, environment);
-  try {
+const reviewWith = (directory: string, environment: Record<string, string> = {}) =>
+  withEnvironment(environment, async () => {
     const { output } = await runCli(directory, "master..feature");
     return readFileSync(output.trimEnd());
-  } finally {
-    for (const [name, value] of Object.entries(saved)) {
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    }
-  }
-}
+  });
 
 describe("The review file doesn't depend on the machine", () => {
   const original = repository((files) => files);
