@@ -1,6 +1,6 @@
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, test } from "vitest";
 import {
   buildFixtureRepository,
@@ -8,8 +8,6 @@ import {
   git,
   removeTemporaryDirectories,
 } from "../fixtures/fixture-repository.ts";
-import { withEnvironment } from "../fixtures/varied-environment.ts";
-import { runCli } from "./run-cli.ts";
 
 afterAll(removeTemporaryDirectories);
 
@@ -43,48 +41,61 @@ const reversed = (files: Record<string, string>) =>
 const repository = (order: (files: Record<string, string>) => Record<string, string>) =>
   buildFixtureRepository([{ files: order(base) }, { branch: "feature", files: order(head) }]);
 
-// Runs the CLI with some environment variables changed and returns the review file's bytes.
-const reviewWith = (directory: string, environment: Record<string, string> = {}) =>
-  withEnvironment(environment, async () => {
-    const { output } = await runCli(directory, "master..feature");
-    return readFileSync(output.trimEnd());
+const cli = fileURLToPath(new URL("../../src/cli/hawat.ts", import.meta.url));
+
+// Runs the program as its own process, since Node reads the language only when it starts, and
+// returns the review file's bytes.
+function reviewWith(directory: string, environment: Record<string, string> = {}) {
+  const output = execFileSync(process.execPath, [cli, "master..feature", "--no-open"], {
+    cwd: directory,
+    env: { ...process.env, ...environment },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
   });
+  return readFileSync(output.trimEnd().split("\n").at(-1) ?? "");
+}
 
-describe("The review file doesn't depend on the machine", () => {
+describe("The review file doesn't depend on the machine", { timeout: 30_000 }, () => {
   const original = repository((files) => files);
-  const emptyHome = mkdtempSync(join(tmpdir(), "hawat-home-"));
-  const baseline = reviewWith(original);
+  const baseline = reviewWith(original, { TZ: "UTC", LANG: "en_US.UTF-8", LC_ALL: "en_US.UTF-8" });
 
-  test("a different time zone and language", async () => {
-    const changed = await reviewWith(original, {
+  test("a different time zone and language", () => {
+    const environment = {
       TZ: "Pacific/Kiritimati",
       LANG: "tr_TR.UTF-8",
       LC_ALL: "tr_TR.UTF-8",
-    });
-    expect(changed).toEqual(await baseline);
+    };
+    // Guards the test itself: the variables must reach the program's language and clock.
+    const seen = execFileSync(
+      process.execPath,
+      ["-p", "const o = Intl.DateTimeFormat().resolvedOptions(); `${o.locale} ${o.timeZone}`"],
+      { env: { ...process.env, ...environment }, encoding: "utf8" },
+    );
+    expect(seen.trim()).toBe("tr-TR Pacific/Kiritimati");
+    expect(reviewWith(original, environment)).toEqual(baseline);
   });
 
-  test("a different folder to work in", async () => {
+  test("a different folder to work in", () => {
     const clone = createTemporaryDirectory();
     git(clone, "clone", "--quiet", original, ".");
     git(clone, "branch", "--quiet", "master", "origin/master");
-    expect(await reviewWith(clone)).toEqual(await baseline);
+    expect(reviewWith(clone)).toEqual(baseline);
   });
 
-  test("line-ending conversion turned on in a clone", async () => {
+  test("line-ending conversion turned on in a clone", () => {
     const clone = createTemporaryDirectory();
     git(clone, "-c", "core.autocrlf=true", "clone", "--quiet", original, ".");
     git(clone, "branch", "--quiet", "master", "origin/master");
     git(clone, "config", "core.autocrlf", "true");
-    expect(await reviewWith(clone)).toEqual(await baseline);
+    expect(reviewWith(clone)).toEqual(baseline);
   });
 
-  test("an empty home folder", async () => {
-    const changed = await reviewWith(original, { HOME: emptyHome, XDG_CONFIG_HOME: emptyHome });
-    expect(changed).toEqual(await baseline);
+  test("an empty home folder", () => {
+    const home = createTemporaryDirectory();
+    expect(reviewWith(original, { HOME: home, XDG_CONFIG_HOME: home })).toEqual(baseline);
   });
 
-  test("files written in the opposite order", async () => {
-    expect(await reviewWith(repository(reversed))).toEqual(await baseline);
+  test("files written in the opposite order", () => {
+    expect(reviewWith(repository(reversed))).toEqual(baseline);
   });
 });

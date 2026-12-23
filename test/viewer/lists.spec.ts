@@ -1,7 +1,7 @@
 import { embeddedModel } from "../fixtures/embedded-model.ts";
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
-import { reviews, reviewUrl } from "./reviews.ts";
+import { expect } from "@playwright/test";
+import { reviews, reviewUrl, test } from "./reviews.ts";
 
 const contractsPane = (page: import("@playwright/test").Page) =>
   page.getByRole("region", { name: "Contracts" });

@@ -80,19 +80,21 @@ export function largeChangeRepository(): string {
   for (const path of paths) base[path] = contentOf(path, 1, random);
   base[lockfile] = `${repeat(2000, (index) => `package-${index}: 1.0.0`)}\n`;
 
-  // Every 19th file, so the change is spread over all kinds.
-  const picked = paths.filter((_, index) => index % 19 === 0).slice(0, 99);
+  // Every 25th file, with removals and renames mixed in, so each kind of change is spread
+  // over the kinds of file.
+  const picked = paths.filter((_, index) => index % 25 === 0).slice(0, 79);
   const head: Record<string, string | null> = {};
-  for (const path of picked.slice(0, 59)) head[path] = contentOf(path, 2, random);
+  for (const [position, path] of picked.entries()) {
+    if (position % 8 === 1) head[path] = null;
+    else if (position % 8 === 5) {
+      head[path] = null;
+      head[path.replace("src/", "src/moved/")] = base[path] ?? "";
+    } else head[path] = contentOf(path, 2, random);
+  }
   head[lockfile] = `${base[lockfile]}package-new: 2.0.0\n`;
   for (let index = 0; index < 20; index += 1) {
     const path = `src/added/file${index}.tsx`;
     head[path] = contentOf(path, 2, random);
-  }
-  for (const path of picked.slice(59, 69)) head[path] = null;
-  for (const path of picked.slice(69, 79)) {
-    head[path] = null;
-    head[path.replace("src/", "src/moved/")] = base[path] ?? "";
   }
 
   return buildFixtureRepository([{ files: base }, { branch: "feature", files: head }]);

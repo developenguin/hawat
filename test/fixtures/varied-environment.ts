@@ -19,7 +19,8 @@ export async function withEnvironment<T>(
 }
 
 // Runs `run` on a copy of the repository in another folder, as another machine might: a different
-// time zone and language, an empty home folder and line-ending conversion turned on.
+// time zone, an empty home folder and line-ending conversion turned on. Another language needs a
+// new process; test/cli/determinism.test.ts covers it.
 export function inAnotherPlace<T>(
   directory: string,
   run: (copy: string) => Promise<T>,
@@ -30,7 +31,6 @@ export function inAnotherPlace<T>(
   return withEnvironment(
     {
       TZ: "Pacific/Kiritimati",
-      LANG: "tr_TR.UTF-8",
       HOME: home,
       XDG_CONFIG_HOME: home,
       GIT_CONFIG_COUNT: "2",

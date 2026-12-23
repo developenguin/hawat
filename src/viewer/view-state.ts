@@ -15,8 +15,8 @@ function presentIn(model: Model, selected: Selected, map: MapState): boolean {
     const { path } = selected.neighbour;
     return model.graph[map].some((edge) => edge.from === path || edge.to === path);
   }
-  const status = selected.entity?.status ?? selected.file.status;
-  return map === "base" ? status !== "new" : status !== "removed";
+  const status = selected.contract?.status ?? selected.entity?.status ?? selected.file.status;
+  return map === "base" ? status !== "new" && status !== "added" : status !== "removed";
 }
 
 // `#sel=<id>&state=head&tab=diff`. An id the model doesn't hold, or a state that isn't one, is ignored; a

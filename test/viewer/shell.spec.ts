@@ -1,5 +1,5 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import { reviewUrl, reviews } from "./reviews.ts";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { reviewUrl, reviews, test } from "./reviews.ts";
 
 // Runs `step` on each item, one after the other.
 const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>

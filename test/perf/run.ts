@@ -23,7 +23,7 @@ try {
   const output = execFileSync(process.execPath, [cli, "master..feature", "--no-open"], {
     cwd: repository,
     encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
+    stdio: ["ignore", "pipe", "inherit"],
   });
   const took = (performance.now() - started) / 1000;
   const size = statSync(output.trimEnd().split("\n").at(-1) ?? "").size;

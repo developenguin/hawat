@@ -93,3 +93,27 @@ test("switching the map state keeps a selection that exists there and drops one 
   const onNew = { ...initialView, selected: "src/made.ts" };
   expect(setMapState(model, onNew, "base")).toEqual({ ...initialView, map: "base" });
 });
+
+test.each([
+  ["removed", "head", "base"],
+  ["added", "base", "head"],
+] as const)(
+  "a %s contract of a file in both states shows the state that has it",
+  (status, from, to) => {
+    const contract = {
+      id: "src/both.ts#contract:css-class:row",
+      path: "src/both.ts",
+      kind: "css-class" as const,
+      name: "row",
+      status,
+      breaking: status === "removed",
+      breakingReasons: [],
+    };
+    const shown = select(
+      { ...model, contracts: [contract] },
+      { ...initialView, map: from },
+      contract.id,
+    );
+    expect(shown.map).toBe(to);
+  },
+);

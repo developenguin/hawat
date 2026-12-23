@@ -1,7 +1,9 @@
 # 19 log
 
 ## Determinism (R9, ADR 0011)
-- The design asks for every integration case to run again in a varied environment. The shared helper behind the golden-model tests (`test/fixtures/model-helper.ts`) now builds each model twice in place and once on a copy of the repository in another folder, with another time zone and language, an empty home folder and `core.autocrlf` and `core.quotepath` set through the environment. Not every command-line test is repeated: they call the whole program and would triple in time.
+- Each command-line review is made twice and must be the same file (`test/cli/run-cli.ts`, CODE-STANDARDS).
+- The helper behind the golden-model tests (`test/fixtures/model-helper.ts`) builds each model twice in place and once on a copy of the repository in another folder, with another time zone, an empty home folder and `core.autocrlf` and `core.quotepath` set through the environment.
+- Another language reaches Node only when it starts, so `test/cli/determinism.test.ts` runs the program as its own process for it, and first checks that the language and time zone arrive.
 - Reversed file creation order can't be done on a copy, so `test/cli/determinism.test.ts` covers it, together with the other variations, on the review file itself.
 - Bundle: `test/setup/bundle.test.ts` builds the viewer in two folders and compares bytes (risk.md).
 - **Found and fixed:** with `NODE_ENV` set to `test` or `development`, the viewer build was 11 KB larger and held the folder it was built in, so two installs could give different review files. `scripts/prepare-viewer.ts` now sets `production` for the build.
@@ -23,3 +25,12 @@
 
 ## Slow test
 "A file with too many edits" (`describe-change.test.ts`) takes 4.5 s on its own, also before this chunk, against Vitest's 5 s default, and timed out once in a full run. It has its own 30 s limit now; what it checks is unchanged.
+
+## Faults from earlier chunks, found by validating the whole feature
+- A renamed file that dropped or changed exports had no breaking mark on the map. The keyboard-order test expected the unmarked label; it now expects "Breaking" (interface-change-model: a contract in another file is a removal and an addition).
+- Selecting a removed contract in a file that still exists left the map on Head; a new one left it on Base (interface-viewer).
+- The performance fixture changed only TypeScript and the lockfile; changes are now spread over every kind of file. Result: 2.3 s, 3.21 MB.
+- Stale text fixed: README (code view), risk.md (how the data is embedded), interface-viewer (the two file notes), interface-cli (the Windows skip reason).
+
+## Browser tests
+The page draws after unpacking, so `goto` in the browser tests now returns only once it has (`test/viewer/reviews.ts`).

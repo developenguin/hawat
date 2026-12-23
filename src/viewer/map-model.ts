@@ -31,13 +31,16 @@ const byId = <T extends { id: string }>(first: T, second: T) => compareUtf8(firs
 // The union of both states: a renamed file is one node, whose edges at base are mapped from its
 // old path. Sorted, so the layout doesn't depend on the model's order.
 export function buildMap(model: ChangeModel): MapData {
-  const breaking = new Set(
-    model.contracts.filter((contract) => contract.breaking).map((contract) => contract.path),
-  );
   const renamed = new Map(
     model.files.flatMap((file) =>
       file.previousPath === undefined ? [] : [[file.previousPath, file.path] as const],
     ),
+  );
+  // A renamed file's removed contracts are listed under its old path.
+  const breaking = new Set(
+    model.contracts
+      .filter((contract) => contract.breaking)
+      .map((contract) => renamed.get(contract.path) ?? contract.path),
   );
   const nodes: MapNode[] = [
     ...model.files.map((file) => ({
