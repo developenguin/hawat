@@ -1,12 +1,18 @@
-# 19 log (in progress)
+# 19 log
 
-Started before a shutdown; only the first piece is built.
+## Determinism (R9, ADR 0011)
+- The design asks for every integration case to run again in a varied environment. The shared helper behind the golden-model tests (`test/fixtures/model-helper.ts`) now builds each model twice in place and once on a copy of the repository in another folder, with another time zone and language, an empty home folder and `core.autocrlf` and `core.quotepath` set through the environment. Not every command-line test is repeated: they call the whole program and would triple in time.
+- Reversed file creation order can't be done on a copy, so `test/cli/determinism.test.ts` covers it, together with the other variations, on the review file itself.
+- Bundle: `test/setup/bundle.test.ts` builds the viewer in two folders and compares bytes (risk.md).
+- **Found and fixed:** with `NODE_ENV` set to `test` or `development`, the viewer build was 11 KB larger and held the folder it was built in, so two installs could give different review files. `scripts/prepare-viewer.ts` now sets `production` for the build.
 
-## Done
-- `test/cli/determinism.test.ts`: the CLI runs on the same history and the review file must be byte-identical when the time zone and language change, when the work is done in a clone in another folder, when line-ending conversion is on in the clone, when the home folder is empty, and when the files were written in the opposite order. Environment variables are changed in the test's own process and restored afterwards.
+## Performance (R25)
+- `pnpm test:perf` (`test/perf/`): generates the design's repository with a fixed seed, runs the program once, and checks 30 seconds and 5 MB. Not part of `pnpm check`.
+- The design gives no line content; the fixture puts most lines inside a few exported functions, as real code does.
+- On this machine (16 cores, not the 4-core laptop of R25): 2.4 s.
 
-## Left to do (build-plan row 19)
-- More variation from the design's list: a different `git` configuration beyond the empty home folder, other fixture shapes (rename, symlink, submodule, a lockfile, a file that doesn't parse), and the working-tree (local) review, which is not covered by R9.
-- Viewer bundle reproducibility: build the bundle twice in different folders and compare bytes (risk.md).
-- `pnpm test:perf`: the generated 2,000-file repository (fixed seed; 1,300 `.ts`/`.tsx`, 200 `.js`, 150 `.css`, 50 `.html`, 300 other; ~120 lines each; 3 imports per TS/JS file; 100 changed: 60 changed, 20 new, 10 removed, 10 renamed, at least one lockfile). Assert the review is written within 30 seconds and is at most 5 MB. A separate script, not in `checks.full`.
-- Remove `@wip` from nothing yet: "Two machines, same review" and "100-file change" are `@acceptance` and stay `@wip` until the user confirms them.
+## Open question for the user
+The review file is 11.66 MB; the design budget is 5 MB. The change touches 100 files, and they import or are imported by 534 unchanged files, whose full content the file holds. Parts: highlighting positions 6.4 MB, source text 4.0 MB. Compressing the data inside the file gives about 3.7 MB in total. `pnpm test:perf` fails on the size until this is decided.
+
+## Scenarios
+"Two machines, same review" and "100-file change" are `@acceptance`: they stay `@wip` until the user confirms them.
