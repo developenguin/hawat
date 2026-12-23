@@ -1,46 +1,103 @@
 # Hawat
 
-Hawat helps you review a pull request, a range of commits or your own unfinished work. It shows what the change means rather than a wall of changed lines: which promises the code makes to other code have changed (such as what a function accepts or returns), how the files connect, and it lets you click through to the actual code.
+**See what a change means, not just which lines moved.**
 
-Everything stays on your computer. Each review is a single web page saved in a `.hawat/` folder inside your repository. Git ignores that folder, and your `.gitignore` file stays unchanged.
+A diff shows you lines, file by file. It doesn't tell you that a component now needs a new prop, that a function other files use is gone, or how the changed files hang together. In a big pull request, you have to piece that together yourself.
 
-Hawat is in early development. The review page shows a header, a legend, lists of changed contracts and files, a map of the changed files, and the code of whatever you select.
+Hawat does that part for you. Point it at a pull request, a range of commits or your unfinished work, and it makes one web page that shows:
 
-## Install
+- **What breaks.** Changed and removed promises to other code (props, function signatures, types, endpoints, routes, CSS classes), with the breaking ones first.
+- **How it fits together.** A map of the changed files, what they import and what imports them.
+- **The code.** One click from anything in a list or on the map to its diff, before and after.
 
-You need Node 26 or newer, pnpm, git 2.30 or newer, and the GitHub command-line tool (`gh`) if you want to review pull requests.
+![A Hawat review: changed contracts on the left, a map of the files in the middle, the selected component's change on the right](docs/images/review.png)
+
+![The map: changed, new and unchanged files and how they import each other](docs/images/map.png)
+
+## Why use it
+
+- **You get the overview first**, then read only the code you care about.
+- **It states facts.** No AI, no guesses: the same change and Hawat version give the same review.
+- **It stays on your computer.** The review is a single file that works offline. Nothing is uploaded.
+- **It isn't a gate.** Comments and approvals stay where they are, on GitHub.
+
+Hawat reads TypeScript and JavaScript (React included), HTML and CSS. Other files are listed with a plain diff.
+
+## Getting started
+
+You need:
+
+- Node 26 or newer
+- pnpm
+- git 2.30 or newer
+- the GitHub command-line tool (`gh`), signed in, if you want to review pull requests
+
+**1. Install**
 
 ```bash
 git clone https://github.com/developenguin/hawat.git
 cd hawat
 pnpm install
-pnpm link --global
+pnpm add --global .
 ```
 
-The last command makes the `hawat` command available in every folder.
+The last command makes `hawat` available in every folder. If pnpm says its global folder isn't in your `PATH`, run `pnpm setup`, open a new terminal and try again.
 
-To use Hawat from Claude Code, add the plugin from your copy of the code:
+**2. Make your first review**
+
+In any git repository:
+
+```bash
+hawat 42                   # pull request 42
+hawat main..my-branch      # the difference between two branches or commits
+hawat                      # your current work, committed or not
+```
+
+The review opens in your browser. It is saved in `.hawat/` inside the repository, which git ignores without you touching `.gitignore`.
+
+**3. Or ask Claude Code**
+
+Run these once, inside Claude Code:
 
 ```
-/plugin marketplace add <path to the clone>
+/plugin marketplace add <path to your hawat folder>
 /plugin install hawat@hawat
 ```
 
-## Use
+Then type `/hawat:hawat 42`, or ask for "a Hawat review of my branch".
 
-In Claude Code, type `/hawat:hawat 42`, `/hawat:hawat main..my-branch` or `/hawat:hawat clean`, or ask for a Hawat review in your own words.
+### Update
 
-In a terminal:
+In your `hawat` folder:
 
-| Command | What it reviews |
+```bash
+git pull
+pnpm install
+pnpm run prepare
+```
+
+The last command rebuilds the review page; `pnpm install` alone skips it when no dependency changed.
+
+## Commands
+
+| Command | What it does |
 |---|---|
-| `hawat` | your current work, compared with the repository's main branch |
-| `hawat 42` or `hawat https://github.com/<owner>/<repo>/pull/42` | pull request 42 |
-| `hawat <a>..<b>` | the changes from `<a>` to `<b>`; each can be a branch, tag or commit |
-| `hawat <a>...<b>` | the changes on `<b>` since it split off from `<a>` |
-| `hawat clean` | removes everything Hawat added: saved reviews, commits it downloaded, and its entry in git's local ignore list |
+| `hawat` | reviews your current work against the repository's main branch |
+| `hawat 42`, `hawat <pull request link>` | reviews a pull request |
+| `hawat <a>..<b>` | reviews the changes from `<a>` to `<b>` (branches, tags or commits) |
+| `hawat <a>...<b>` | reviews the changes on `<b>` since it split off from `<a>` |
+| `hawat clean` | removes what Hawat added to the repository |
+| `hawat --help` | lists every option, such as `--no-open` |
 
-`--no-open` makes the review without opening a browser. `hawat --help` lists every option.
+## Early version: what to expect
+
+Hawat is new. Known limits:
+
+- Tested on Linux, with Chrome (as Chromium) and Firefox. Not yet tested on macOS, Windows or Safari.
+- "Breaking" is judged from the code's shape, not from who uses it. A function nobody calls still counts.
+- Imports through a workspace package name don't show on the map.
+- A TypeScript or JavaScript file with a syntax error is shown as plain text.
+- In a review of current work, a file whose name isn't valid UTF-8 is left out.
 
 ## Contribute
 
@@ -49,8 +106,8 @@ Read `CLAUDE.md` first. It links to the vision, the rules every change must foll
 | Command | What it does |
 |---|---|
 | `pnpm install` | installs the dependencies and builds the code of the review page |
+| `pnpm test:setup` | downloads the browsers (Chromium and Firefox) for the browser tests; needed once |
 | `pnpm check` | runs every check: code style, types, tests of the code, and tests of the review page in a browser |
-| `pnpm test:setup` | downloads the browsers (Chromium and Firefox) for those browser tests; needed once |
 | `pnpm check:fast` | runs only the code style checks |
 | `pnpm format` | fixes the formatting |
 
