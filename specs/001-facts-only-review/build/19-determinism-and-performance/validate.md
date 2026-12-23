@@ -5,8 +5,8 @@
 |---|---|
 | Renamed file without a breaking mark on the map | Fixed, with a test |
 | Removed or new contract doesn't switch the map state | Fixed, with a test |
-| A current-work file whose name isn't UTF-8 is missing from the review (R17) | Open: asked of the user |
-| Command-line cases ran once | Fixed: they run twice; the varied run is R5 in review.md |
+| A current-work file whose name isn't UTF-8 is missing from the review (R17) | Not fixed here: to be a separate spec (user, 2026-12-23) |
+| Command-line cases ran once | Fixed: they run twice; the design row about the varied run is reworded (R5 in review.md) |
 | Language variation proved nothing | Fixed |
 | README out of date | Fixed |
 | Performance fixture comment wrong | Fixed: the change now covers every kind of file |

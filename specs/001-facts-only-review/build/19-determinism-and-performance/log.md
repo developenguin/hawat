@@ -34,3 +34,7 @@
 
 ## Browser tests
 The page draws after unpacking, so `goto` in the browser tests now returns only once it has (`test/viewer/reviews.ts`).
+
+## Decided by the user (2026-12-23)
+- A current-work file whose name isn't valid UTF-8 is left out of the review (R17 not met for it). To be improved as a separate spec.
+- The design's determinism row is reworded to what the tests do, instead of repeating every command-line test in a varied setting.
