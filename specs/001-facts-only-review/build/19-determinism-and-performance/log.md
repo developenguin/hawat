@@ -38,3 +38,8 @@ The page draws after unpacking, so `goto` in the browser tests now returns only 
 ## Decided by the user (2026-12-23)
 - A current-work file whose name isn't valid UTF-8 is left out of the review (R17 not met for it). To be improved as a separate spec.
 - The design's determinism row is reworded to what the tests do, instead of repeating every command-line test in a varied setting.
+
+## After the user's review of the PR (2026-12-23)
+- A review whose data can't be unpacked now says so (asked by the user; interface-viewer). The wording and layout are mine. A file cut off partway still shows a blank page: the viewer's own script comes after the data, so nothing runs.
+- Limited to 4 cores (`taskset -c 0-3`): `pnpm test:perf` 2.6 s and 3.22 MB, no process above 0.4 GB; `pnpm check` passes. This limits the number of cores, not their speed.
+- The user agreed with the decisions listed in the PR, and chose to keep the performance fixture close to real code.
