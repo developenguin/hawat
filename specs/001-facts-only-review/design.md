@@ -166,7 +166,7 @@ Layout, interaction and visual rules: [interface-viewer.md](interface-viewer.md)
 | Status markers | Symbol + line style + label + lightness-separated colours | Colour only; hue-only palettes | Constitution 14 |
 | PR comparison | Merge-base of base tip and head | Base tip | spec R3 |
 | Imports | Relative + tsconfig/jsconfig paths | + workspaces; relative only | — |
-| Install | Clone, `pnpm install`, `pnpm link --global`; repo is a plugin marketplace | Plugin calls source directly | 0010 |
+| Install | Clone, `pnpm install`, `pnpm add --global .`; repo is a plugin marketplace | Plugin calls source directly | 0010 |
 | CLI runtime | Node 26 type stripping, no CLI build | tsc/Vite build | 0010 |
 | Testing | Vitest + Playwright, environment-variation determinism, no CI | + CI matrix | 0011 |
 | Fingerprint | SHA-256 of canonical model (incl. build hash), 12 hex | Hash of HTML | — |

@@ -19,4 +19,4 @@ Run the `hawat` command and report what it says. It does all the work.
 2. Run it with Bash. Do not add `--no-open`: Hawat decides itself whether a browser can open.
 3. If it finishes without a problem (exit code 0): reply with what it printed (the path of the review, or the summary of `hawat clean`). If it also printed a line starting "Not opening a browser here" or "Couldn't open a browser", include that line. Add nothing else, and do not summarise the change.
 4. If it ends with any other exit code: repeat its message exactly as it is.
-5. If the `hawat` command isn't found: tell the user to run `pnpm link --global` in their copy of Hawat.
+5. If the `hawat` command isn't found: tell the user to run `pnpm add --global .` in their copy of Hawat.

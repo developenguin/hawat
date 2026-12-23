@@ -49,6 +49,6 @@ describe("the Claude Code plugin", () => {
     expect(body).toContain("any other exit code");
     expect(body).toContain("Couldn't open a browser");
     expect(body).toContain("$ARGUMENTS");
-    expect(body).toContain("pnpm link --global");
+    expect(body).toContain("pnpm add --global .");
   });
 });

@@ -34,7 +34,7 @@ test/viewer/    Playwright tests (*.spec.ts)
 | Command | Does |
 |---|---|
 | `pnpm install` | Install dependencies and build the viewer bundle |
-| `pnpm link --global` | Put `hawat` on PATH |
+| `pnpm add --global .` | Put `hawat` on PATH |
 | `pnpm test:setup` | Install Playwright browsers (contributors) |
 | `pnpm check:fast` | Lint and format check |
 | `pnpm check` | Lint, format check, types, unit, integration and viewer tests |
