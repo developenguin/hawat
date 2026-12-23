@@ -21,3 +21,6 @@ All fixes are met. Still open: file names that aren't UTF-8 (separate spec).
 |---|---|
 | A cut-off file shows a blank page although the interface promised the message | The interface names the exception |
 | No test for broken compressed data or for the full text | Added |
+
+## Round 4
+Nothing differs from interface-viewer.md. Not proven: the quote's wording against the novel, and the blank page for a cut-off file.

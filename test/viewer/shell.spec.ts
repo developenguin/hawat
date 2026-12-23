@@ -161,7 +161,13 @@ const damages = [
   ["compressed data", /(id="hawat-model">.{100}).{8}/, "$1AAAAAAAA", /compressed data|input data/],
 ] as const;
 
-const failure = (page: Page) => page.getByRole("main");
+// Everything on the page: the message, the browser's reason and the line from Hawat.
+const expectFailure = (page: Page, reason: RegExp) =>
+  expect(page.getByRole("main")).toHaveText(
+    new RegExp(
+      `^${unopenable}The file may be damaged, or this browser may be too old\\.Try a current version of Chrome or Firefox, or make the review again with hawat\\..*(?:${reason.source}).*“You do not withhold information or computation lines from a Mentat\\.”Thufir Hawat, in Frank Herbert’s Dune$`,
+    ),
+  );
 
 for (const [what, place, damage, reason] of damages) {
   test(`a review with damaged ${what} says it can't be opened, and why`, async ({
@@ -171,18 +177,12 @@ for (const [what, place, damage, reason] of damages) {
     const html = readFileSync(reviews.range.path, "utf8");
     writeFileSync(damaged, html.replace(place, damage));
     await page.goto(pathToFileURL(damaged).href);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(unopenable);
-    await expect(failure(page)).toContainText(
-      "Try a current version of Chrome or Firefox, or make the review again with hawat.",
-    );
-    await expect(failure(page).locator("pre")).toContainText(reason);
-    await expect(failure(page).locator("blockquote")).toContainText("Thufir Hawat");
+    await expectFailure(page, reason);
   });
 }
 
 test("a browser that can't unpack the data says the review can't be opened", async ({ page }) => {
   await page.addInitScript(() => Reflect.deleteProperty(globalThis, "DecompressionStream"));
   await page.goto(reviewUrl("range"));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(unopenable);
-  await expect(failure(page).locator("pre")).toContainText("DecompressionStream");
+  await expectFailure(page, /DecompressionStream/);
 });

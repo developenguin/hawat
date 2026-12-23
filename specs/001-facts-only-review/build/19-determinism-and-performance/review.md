@@ -26,3 +26,10 @@ R1 to R8 of round 1 are closed.
 | R1 | fix | interface-viewer promised the message for a cut-off file too | Fixed: the exception is named |
 | R2 | note | An error while drawing, after unpacking, still leaves a blank page | Not changed: only unpacking was asked; current browsers (R8) are not affected |
 | R3 | note | Rounds 1 and 2 record the blank page as not changed | Changed since, on the user's request |
+
+## Round 4 (the browser's error and the Hawat line)
+| # | Severity | Finding | Outcome |
+|---|---|---|---|
+| R1 | fix | No test checked the "may be damaged" sentence | Fixed: the whole page's text is checked in all three cases |
+| R2 | note | R8 still names Safari, the message doesn't | Open: asked of the user |
+| R3 | note | Font list without `ui-monospace` | Fixed |

@@ -548,7 +548,7 @@ summary {
   padding: 0.75rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-family: "JetBrains Mono", monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.875rem;
 }
 .load-failure blockquote {
