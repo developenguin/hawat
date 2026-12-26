@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { allFolderPaths, buildFolders, descendantPaths } from "./map-folders.ts";
 import { type Box, folderHeader, headerHeight, layoutMap, rowHeight } from "./map-layout.ts";
@@ -126,6 +126,15 @@ function edgePath(from: Box, to: Box) {
   return `M${startX},${startY} C${middle},${startY} ${middle},${endY} ${endX},${endY}`;
 }
 
+// Where a folder's box starts, open or closed; the drawing's corner without one.
+function cornerOf(layout: ReturnType<typeof layoutMap>, path: string | undefined) {
+  const box =
+    path === undefined
+      ? undefined
+      : (layout.boxes.get(path) ?? layout.folders.find((folder) => folder.path === path)?.box);
+  return box ?? { x: 0, y: 0 };
+}
+
 export type MapFocus = { node: string; seq: number };
 
 export function ChangeMap({
@@ -153,7 +162,16 @@ export function ChangeMap({
     map.nodes.length > collapseAbove ? new Set() : new Set(allFolderPaths(root)),
   );
   const layout = useMemo(() => layoutMap(map, root, expanded), [map, root, expanded]);
-  const { view, fit, center, svg, handlers } = usePanZoom();
+  const { view, fit, center, keepInPlace, svg, handlers } = usePanZoom();
+  const drawn = useRef(layout);
+  // The last folder opened or closed, which stays put.
+  const [toggled, setToggled] = useState<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const before = drawn.current;
+    drawn.current = layout;
+    if (before === layout) return;
+    keepInPlace(before, layout, cornerOf(before, toggled), cornerOf(layout, toggled));
+  }, [layout, toggled, keepInPlace]);
   const shown = visibleIn(map, state);
   const centred = useRef<number | undefined>(undefined);
   // A new request opens the folders around its node (adjusted while rendering, so the first
@@ -180,7 +198,8 @@ export function ChangeMap({
         : [[`${from}\0${to}`, { from, to }] as const];
     }),
   );
-  const toggle = (path: string) =>
+  const toggle = (path: string) => {
+    setToggled(path);
     setExpanded((current) => {
       const next = new Set(current);
       if (current.has(path))
@@ -188,6 +207,7 @@ export function ChangeMap({
       else next.add(path);
       return next;
     });
+  };
   const activate = (path: string) => ({
     onClick: () => toggle(path),
     onKeyDown: activateWith(() => toggle(path)),

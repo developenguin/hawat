@@ -134,24 +134,59 @@ test("dragging moves the map as far as the pointer", async ({ page }) => {
   expect(after.y - before.y).toBeCloseTo(60, 0);
 });
 
-test("zooming goes past readable size and stays under the pointer", async ({ page }) => {
-  await page.setViewportSize(shortWindow);
-  await page.goto(reviewUrl("map"));
-  const before = await boxOf(page, "src/cart.ts,");
-  const pointer = { x: before.x + before.width / 2, y: before.y + before.height / 2 };
+const onScreenScale = (page: Page) =>
+  page
+    .locator("g.map-node")
+    .first()
+    .evaluate((element: SVGGElement) => element.getScreenCTM()?.a ?? 0);
+
+const zoomInFully = async (page: Page, pointer: { x: number; y: number }) => {
   await page.locator("svg.map").evaluate((svg, { x, y }) => {
     const wheel = () => new WheelEvent("wheel", { deltaY: -100, clientX: x, clientY: y });
-    for (let step = 0; step < 60; step += 1) svg.dispatchEvent(wheel());
+    for (let step = 0; step < 100; step += 1) svg.dispatchEvent(wheel());
   }, pointer);
-  const scale = () =>
-    page
-      .locator("g.map-node")
-      .first()
-      .evaluate((element: SVGGElement) => {
-        return element.getScreenCTM()?.a ?? 0;
-      });
-  await expect.poll(scale).toBeGreaterThanOrEqual(2);
-  const after = await boxOf(page, "src/cart.ts,");
-  expect(after.x + after.width / 2).toBeCloseTo(pointer.x, -1);
-  expect(after.y + after.height / 2).toBeCloseTo(pointer.y, -1);
+};
+
+// The drawing point under a screen position.
+const under = (page: Page, pointer: { x: number; y: number }) =>
+  page
+    .locator("g.map-node")
+    .first()
+    .evaluate((element: SVGGElement, { x, y }) => {
+      const point = new DOMPoint(x, y).matrixTransform(element.getScreenCTM()?.inverse());
+      return { x: point.x, y: point.y };
+    }, pointer);
+
+// A large map is fitted far below readable size, so only a high enough limit gets there.
+test("zooming goes past readable size and stays under the pointer", async ({ page }) => {
+  await page.setViewportSize(shortWindow);
+  await page.goto(reviewUrl("large"));
+  await page.getByRole("button", { name: "pkg0/, 40 changed files" }).click();
+  const box = await boxOf(page, "pkg0/file0.ts,");
+  // Whole pixels: a wheel event drops fractions.
+  const pointer = { x: Math.round(box.x), y: Math.round(box.y) };
+  const before = await under(page, pointer);
+  await zoomInFully(page, pointer);
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(3, 1);
+  const after = await under(page, pointer);
+  expect(after.x).toBeCloseTo(before.x, 0);
+  expect(after.y).toBeCloseTo(before.y, 0);
+});
+
+test("closing a folder while zoomed in keeps its size and place", async ({ page }) => {
+  await page.setViewportSize(shortWindow);
+  await page.goto(reviewUrl("large"));
+  await page.getByRole("button", { name: "pkg0/, 40 changed files" }).click();
+  const header = page.getByRole("button", { name: "pkg0/, 40 changed files" });
+  const corner = await header.boundingBox();
+  if (corner === null) throw new Error("no folder header");
+  await zoomInFully(page, { x: corner.x, y: corner.y });
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(3, 1);
+  const zoomed = await header.boundingBox();
+  await header.dispatchEvent("click");
+  await expect(header).toHaveAttribute("aria-expanded", "false");
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(3, 1);
+  const closed = await header.boundingBox();
+  expect(closed?.x).toBeCloseTo(zoomed?.x ?? 0, -1);
+  expect(closed?.y).toBeCloseTo(zoomed?.y ?? 0, -1);
 });

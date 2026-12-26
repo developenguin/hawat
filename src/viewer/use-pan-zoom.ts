@@ -8,6 +8,8 @@ const largestOnScreen = 3;
 // A press that moves less than this is a click, and still reaches what was clicked.
 const dragDistance = 3;
 
+type Point = { x: number; y: number };
+type Size = { width: number; height: number };
 type Drag = { x: number; y: number; startX: number; startY: number; captured: boolean };
 
 // Drag to pan, wheel (or trackpad pinch) to zoom towards the pointer.
@@ -78,5 +80,30 @@ export function usePanZoom() {
     },
     [],
   );
-  return { view, fit: () => setView(fitted), center, svg, handlers };
+  // A drawing of another size is fitted at another scale. This keeps a zoomed or moved map at its
+  // size on screen, with the drawing point `from` staying where it was, now at `to`.
+  const keepInPlace = useCallback((before: Size, after: Size, from: Point, to: Point) => {
+    const element = svg.current;
+    if (element === null) return;
+    const pane = element.getBoundingClientRect();
+    const fitOf = ({ width: across, height: down }: Size) => {
+      const scale = Math.min(pane.width / across, pane.height / down);
+      return { scale, x: (pane.width - across * scale) / 2, y: (pane.height - down * scale) / 2 };
+    };
+    const [old, next] = [fitOf(before), fitOf(after)];
+    setView((current) => {
+      if (current === fitted || !(old.scale > 0 && next.scale > 0)) return current;
+      const onScreen = {
+        x: old.x + old.scale * (current.x + current.scale * from.x),
+        y: old.y + old.scale * (current.y + current.scale * from.y),
+      };
+      const scale = (current.scale * old.scale) / next.scale;
+      return {
+        scale,
+        x: (onScreen.x - next.x) / next.scale - scale * to.x,
+        y: (onScreen.y - next.y) / next.scale - scale * to.y,
+      };
+    });
+  }, []);
+  return { view, fit: () => setView(fitted), center, keepInPlace, svg, handlers };
 }
