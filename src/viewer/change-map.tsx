@@ -153,7 +153,7 @@ export function ChangeMap({
     map.nodes.length > collapseAbove ? new Set() : new Set(allFolderPaths(root)),
   );
   const layout = useMemo(() => layoutMap(map, root, expanded), [map, root, expanded]);
-  const { view, fit, center, svg, handlers } = usePanZoom(layout.width);
+  const { view, fit, center, svg, handlers } = usePanZoom();
   const shown = visibleIn(map, state);
   const centred = useRef<number | undefined>(undefined);
   // A new request opens the folders around its node (adjusted while rendering, so the first

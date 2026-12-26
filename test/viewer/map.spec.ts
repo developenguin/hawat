@@ -109,3 +109,49 @@ test("a small map draws its folders as boxes", async ({ page }) => {
     "true",
   );
 });
+
+// Short and wide, so the drawing is fitted to the pane's height, not its width.
+const shortWindow = { width: 1600, height: 420 };
+
+const boxOf = async (page: Page, path: string) => {
+  const box = await node(page, path).locator("rect").first().boundingBox();
+  if (box === null) throw new Error(`${path} is not drawn`);
+  return box;
+};
+
+test("dragging moves the map as far as the pointer", async ({ page }) => {
+  await page.setViewportSize(shortWindow);
+  await page.goto(reviewUrl("map"));
+  const before = await boxOf(page, "src/cart.ts,");
+  const pane = await page.locator("svg.map").boundingBox();
+  if (pane === null) throw new Error("no map");
+  await page.mouse.move(pane.x + 5, pane.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(pane.x + 105, pane.y + 65, { steps: 5 });
+  await page.mouse.up();
+  const after = await boxOf(page, "src/cart.ts,");
+  expect(after.x - before.x).toBeCloseTo(100, 0);
+  expect(after.y - before.y).toBeCloseTo(60, 0);
+});
+
+test("zooming goes past readable size and stays under the pointer", async ({ page }) => {
+  await page.setViewportSize(shortWindow);
+  await page.goto(reviewUrl("map"));
+  const before = await boxOf(page, "src/cart.ts,");
+  const pointer = { x: before.x + before.width / 2, y: before.y + before.height / 2 };
+  await page.locator("svg.map").evaluate((svg, { x, y }) => {
+    const wheel = () => new WheelEvent("wheel", { deltaY: -100, clientX: x, clientY: y });
+    for (let step = 0; step < 60; step += 1) svg.dispatchEvent(wheel());
+  }, pointer);
+  const scale = () =>
+    page
+      .locator("g.map-node")
+      .first()
+      .evaluate((element: SVGGElement) => {
+        return element.getScreenCTM()?.a ?? 0;
+      });
+  await expect.poll(scale).toBeGreaterThanOrEqual(2);
+  const after = await boxOf(page, "src/cart.ts,");
+  expect(after.x + after.width / 2).toBeCloseTo(pointer.x, -1);
+  expect(after.y + after.height / 2).toBeCloseTo(pointer.y, -1);
+});
