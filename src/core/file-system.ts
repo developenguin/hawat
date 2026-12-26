@@ -4,10 +4,10 @@ export type FileKind = "file" | "symlink" | "missing" | "other";
 
 // The part of the file system the working-tree snapshot reads, injected so tests can fake it.
 export type FileSystem = {
-  kindOf(path: string): Promise<{ kind: FileKind; executable: boolean }>;
-  isReadable(path: string): Promise<boolean>;
-  readFile(path: string): Promise<Buffer>;
-  readLink(path: string): Promise<string>;
+  kindOf(path: string | Buffer): Promise<{ kind: FileKind; executable: boolean }>;
+  isReadable(path: string | Buffer): Promise<boolean>;
+  readFile(path: string | Buffer): Promise<Buffer>;
+  readLink(path: string | Buffer): Promise<Buffer>;
 };
 
 export const nodeFileSystem: FileSystem = {
@@ -26,5 +26,5 @@ export const nodeFileSystem: FileSystem = {
       () => false,
     ),
   readFile: (path) => readFile(path),
-  readLink: (path) => readlink(path),
+  readLink: (path) => readlink(path, { encoding: "buffer" }),
 };

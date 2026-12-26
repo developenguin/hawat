@@ -11,7 +11,7 @@ export type CommandRequest = {
   command: string;
   args: readonly string[];
   workingDirectory: string;
-  standardInput?: string;
+  standardInput?: string | Buffer;
 };
 
 export class CommandNotFoundError extends Error {

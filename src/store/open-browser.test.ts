@@ -6,7 +6,7 @@ const fileSystem = (container: boolean): FileSystem => ({
   kindOf: async () => ({ kind: container ? "file" : "missing", executable: false }),
   isReadable: async () => true,
   readFile: async () => Buffer.alloc(0),
-  readLink: async () => "",
+  readLink: async () => Buffer.alloc(0),
 });
 
 function environment(overrides: Partial<OpenEnvironment> & { container?: boolean } = {}) {
