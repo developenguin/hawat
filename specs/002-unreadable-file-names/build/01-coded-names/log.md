@@ -13,3 +13,9 @@ Map drag and zoom fix (spec 001 viewer behaviour: drag to pan, wheel to zoom). C
 - Zoom goes towards the pointer.
 - It stops at 3 screen pixels per drawing unit.
 - A zoomed map keeps its size when folders open or close; one that wasn't zoomed is fitted again.
+
+## Open after three review rounds (not pushed)
+
+- Closing a folder on a dragged, unzoomed map can move it out of view.
+- Question to the user: should a zoomed map keep its zoom when folders open or close, or be fitted again?
+- The test for refitting and zooming out passes even with those broken.
