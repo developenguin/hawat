@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "hawatVersion": "0.0.0",
+  "buildHash": "000000000000",
+  "target": {
+    "kind": "range",
+    "base": {
+      "sha": "c0a96c8eee1b5d59e95058a28cd7f437c260b927",
+      "label": "master"
+    },
+    "head": {
+      "sha": "bcf5a284ee94bf0c2231914c3aa6055e417ae7e5",
+      "label": "feature"
+    },
+    "local": false
+  },
+  "files": [
+    {
+      "path": "dossi\\xE9/a.ts",
+      "status": "new",
+      "kind": "supported",
+      "language": "typescript",
+      "notes": [],
+      "lines": {
+        "added": 2,
+        "removed": 0
+      },
+      "head": {
+        "text": "import { b } from \"./b.ts\";\nexport const a = b;\n",
+        "highlights": [
+          0, 6, 9, 7, 8, 13, 9, 10, 22, 11, 12, 13, 13, 17, 9, 18, 26, 16, 26, 27, 14, 28, 34, 9,
+          35, 40, 9, 41, 42, 22, 43, 44, 11, 45, 46, 22, 46, 47, 14
+        ]
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 0,
+          "headStart": 1,
+          "headLines": 2,
+          "lines": ["+import { b } from \"./b.ts\";", "+export const a = b;"]
+        }
+      ],
+      "entities": [
+        {
+          "id": "dossi\\xE9/a.ts#variable:a",
+          "kind": "variable",
+          "name": "a",
+          "status": "new",
+          "head": {
+            "startLine": 2,
+            "endLine": 2
+          }
+        }
+      ]
+    },
+    {
+      "path": "dossi\\xE9/b.ts",
+      "status": "new",
+      "kind": "supported",
+      "language": "typescript",
+      "notes": [],
+      "lines": {
+        "added": 1,
+        "removed": 0
+      },
+      "head": {
+        "text": "export const b = 1;\n",
+        "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 22, 15, 16, 11, 17, 18, 10, 18, 19, 14]
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 0,
+          "headStart": 1,
+          "headLines": 1,
+          "lines": ["+export const b = 1;"]
+        }
+      ],
+      "entities": [
+        {
+          "id": "dossi\\xE9/b.ts#variable:b",
+          "kind": "variable",
+          "name": "b",
+          "status": "new",
+          "head": {
+            "startLine": 1,
+            "endLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "path": "edited-\\xE9.txt",
+      "status": "changed",
+      "kind": "other",
+      "notes": [],
+      "lines": {
+        "added": 1,
+        "removed": 1
+      },
+      "base": {
+        "text": "one\n",
+        "highlights": []
+      },
+      "head": {
+        "text": "two\n",
+        "highlights": []
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 1,
+          "headStart": 1,
+          "headLines": 1,
+          "lines": ["-one", "+two"]
+        }
+      ],
+      "entities": []
+    },
+    {
+      "path": "gone-\\xE9.txt",
+      "status": "removed",
+      "kind": "other",
+      "notes": [],
+      "lines": {
+        "added": 0,
+        "removed": 1
+      },
+      "base": {
+        "text": "gone\n",
+        "highlights": []
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 1,
+          "headStart": 1,
+          "headLines": 0,
+          "lines": ["-gone"]
+        }
+      ],
+      "entities": []
+    },
+    {
+      "path": "new-\\xE9.txt",
+      "status": "new",
+      "kind": "other",
+      "notes": [],
+      "lines": {
+        "added": 1,
+        "removed": 0
+      },
+      "head": {
+        "text": "new\n",
+        "highlights": []
+      },
+      "hunks": [
+        {
+          "baseStart": 1,
+          "baseLines": 0,
+          "headStart": 1,
+          "headLines": 1,
+          "lines": ["+new"]
+        }
+      ],
+      "entities": []
+    },
+    {
+      "path": "new-link",
+      "status": "new",
+      "kind": "binary",
+      "notes": [],
+      "lines": {
+        "added": 0,
+        "removed": 0
+      },
+      "hunks": [],
+      "entities": []
+    },
+    {
+      "path": "renamed-\\xE9.txt",
+      "previousPath": "old-\\xE9.txt",
+      "status": "renamed",
+      "kind": "other",
+      "notes": [],
+      "lines": {
+        "added": 0,
+        "removed": 0
+      },
+      "base": {
+        "text": "moved\n",
+        "highlights": []
+      },
+      "head": {
+        "text": "moved\n",
+        "highlights": []
+      },
+      "hunks": [],
+      "entities": []
+    }
+  ],
+  "captures": [
+    "attribute",
+    "comment",
+    "constant",
+    "constant.builtin",
+    "constructor",
+    "embedded",
+    "function",
+    "function.builtin",
+    "function.method",
+    "keyword",
+    "number",
+    "operator",
+    "property",
+    "punctuation.bracket",
+    "punctuation.delimiter",
+    "punctuation.special",
+    "string",
+    "string.special",
+    "tag",
+    "tag.error",
+    "type",
+    "type.builtin",
+    "variable",
+    "variable.builtin",
+    "variable.parameter"
+  ],
+  "neighbours": [],
+  "graph": {
+    "base": [],
+    "head": [
+      {
+        "from": "dossi\\xE9/a.ts",
+        "to": "dossi\\xE9/b.ts"
+      }
+    ]
+  },
+  "contracts": [
+    {
+      "id": "dossi\\xE9/a.ts#contract:variable:a",
+      "path": "dossi\\xE9/a.ts",
+      "kind": "variable",
+      "name": "a",
+      "status": "added",
+      "breaking": false,
+      "breakingReasons": [],
+      "after": "unspecified",
+      "entityId": "dossi\\xE9/a.ts#variable:a",
+      "head": {
+        "startLine": 2,
+        "endLine": 2
+      }
+    },
+    {
+      "id": "dossi\\xE9/b.ts#contract:variable:b",
+      "path": "dossi\\xE9/b.ts",
+      "kind": "variable",
+      "name": "b",
+      "status": "added",
+      "breaking": false,
+      "breakingReasons": [],
+      "after": "unspecified",
+      "entityId": "dossi\\xE9/b.ts#variable:b",
+      "head": {
+        "startLine": 1,
+        "endLine": 1
+      }
+    }
+  ],
+  "fingerprint": "d1d13e453518"
+}

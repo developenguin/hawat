@@ -30,7 +30,7 @@ export class GitRepository {
     return repository;
   }
 
-  async run(args: readonly string[], standardInput?: string): Promise<CommandResult> {
+  async run(args: readonly string[], standardInput?: string | Buffer): Promise<CommandResult> {
     return this.runCommand({
       command: "git",
       args,
@@ -39,7 +39,7 @@ export class GitRepository {
     });
   }
 
-  async runOrThrow(args: readonly string[], standardInput?: string): Promise<Buffer> {
+  async runOrThrow(args: readonly string[], standardInput?: string | Buffer): Promise<Buffer> {
     const result = await this.run(args, standardInput);
     if (result.exitCode !== 0) {
       throw new Error(`git ${args.join(" ")} failed (${result.exitCode}): ${result.stderr}`);

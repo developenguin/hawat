@@ -1,5 +1,5 @@
-import { join } from "node:path";
 import type { FileSystem } from "../file-system.ts";
+import { nameFromBytes, nameToBytes, splitNul } from "../git/file-names.ts";
 import type { GitRepository } from "../git/git-repository.ts";
 import { problems } from "../problems.ts";
 import { compareUtf8 } from "../sorting.ts";
@@ -43,6 +43,7 @@ export async function workingTreeSnapshot(
   const fileMode = await usesFileMode(repository);
 
   const root = repository.rootDirectory;
+  const onDisk = (path: string) => diskPath(root, path);
   const located = await Promise.all(
     listed.map(async (listedPath): Promise<Located> => {
       const path = listedPath.replace(/\/$/, "");
@@ -52,7 +53,7 @@ export async function workingTreeSnapshot(
       }
       if (listedPath.endsWith("/"))
         return syntheticFile(repository, path, gitlinkMode, nestedRepositoryText);
-      const { kind, executable } = await fileSystem.kindOf(join(root, path));
+      const { kind, executable } = await fileSystem.kindOf(onDisk(path));
       if (kind === "missing") {
         // Skip-worktree files (sparse checkouts) stay as the index has them.
         return tracked === undefined
@@ -60,7 +61,7 @@ export async function workingTreeSnapshot(
           : { entry: { path, mode: tracked.mode, objectId: tracked.objectId }, inStore: true };
       }
       if (kind === "symlink") {
-        const target = Buffer.from(await fileSystem.readLink(join(root, path)));
+        const target = await fileSystem.readLink(onDisk(path));
         return syntheticFile(repository, path, symlinkMode, target);
       }
       if (kind !== "file") return {};
@@ -70,7 +71,7 @@ export async function workingTreeSnapshot(
   );
   const regularFiles = located.flatMap((file) => file.regular ?? []);
   const readable = await Promise.all(
-    regularFiles.map((file) => fileSystem.isReadable(join(root, file.path))),
+    regularFiles.map((file) => fileSystem.isReadable(onDisk(file.path))),
   );
   const unreadable = regularFiles.find((_file, position) => !readable[position]);
   if (unreadable !== undefined) throw problems.cannotRead(unreadable.path);
@@ -117,24 +118,28 @@ export async function workingTreeSnapshot(
 
 async function readFromDisk(fileSystem: FileSystem, root: string, path: string) {
   try {
-    return await fileSystem.readFile(join(root, path));
+    return await fileSystem.readFile(diskPath(root, path));
   } catch {
     throw problems.cannotRead(path);
   }
 }
 
+function diskPath(root: string, path: string): Buffer {
+  return Buffer.concat([Buffer.from(`${root}/`), nameToBytes(path)]);
+}
+
 async function listPaths(repository: GitRepository, options: string[]): Promise<string[]> {
   const output = await repository.runOrThrow(["ls-files", "-z", ...options]);
-  return [...new Set(output.toString("utf8").split("\0").filter(Boolean))];
+  return [...new Set(splitNul(output).map(nameFromBytes))];
 }
 
 async function readIndex(repository: GitRepository): Promise<Map<string, IndexEntry>> {
   const output = await repository.runOrThrow(["ls-files", "-z", "--stage"]);
   const index = new Map<string, IndexEntry>();
-  for (const line of output.toString("utf8").split("\0").filter(Boolean)) {
-    const tabIndex = line.indexOf("\t");
-    const [mode = "", objectId = "", stage = "0"] = line.slice(0, tabIndex).split(" ");
-    const path = line.slice(tabIndex + 1);
+  for (const record of splitNul(output)) {
+    const tabIndex = record.indexOf("\t");
+    const [mode = "", objectId = "", stage = "0"] = record.toString("utf8", 0, tabIndex).split(" ");
+    const path = nameFromBytes(record.subarray(tabIndex + 1));
     // An unmerged path has several entries; any of them marks it.
     if (!index.has(path) || Number(stage) > 0)
       index.set(path, { mode, objectId, stage: Number(stage) });
@@ -148,7 +153,7 @@ async function usesFileMode(repository: GitRepository): Promise<boolean> {
 }
 
 async function hashText(repository: GitRepository, text: Buffer): Promise<string> {
-  const output = await repository.runOrThrow(["hash-object", "--stdin"], text.toString("utf8"));
+  const output = await repository.runOrThrow(["hash-object", "--stdin"], text);
   return output.toString("utf8").trim();
 }
 
@@ -158,7 +163,7 @@ async function hashFiles(repository: GitRepository, paths: readonly string[]): P
   if (paths.length === 0) return [];
   const output = await repository.runOrThrow(
     ["hash-object", "--stdin-paths"],
-    `${paths.join("\n")}\n`,
+    Buffer.concat(paths.flatMap((path) => [nameToBytes(path), Buffer.from("\n")])),
   );
   const ids = output.toString("utf8").split("\n").filter(Boolean);
   if (ids.length !== paths.length) throw new Error("git hash-object returned an id per path");

@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { nameFromText } from "../git/file-names.ts";
 import type { ResolutionOptions } from "./tsconfig.ts";
 
 const extensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
@@ -32,7 +33,7 @@ export function resolveImport(
     specifier === "." ||
     specifier === ".."
   ) {
-    return resolveFile(posix.join(posix.dirname(importer), specifier), files);
+    return resolveFile(nameFromText(posix.dirname(importer), specifier), files);
   }
   if (specifier.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(specifier)) return undefined;
   const root = options.baseUrl ?? options.paths?.root;
@@ -43,7 +44,7 @@ export function resolveImport(
   if (aliased !== undefined) return aliased;
   return options.baseUrl === undefined
     ? undefined
-    : resolveFile(posix.join(options.baseUrl, specifier), files);
+    : resolveFile(nameFromText(options.baseUrl, specifier), files);
 }
 
 // The longest matching pattern prefix wins; its substitutions are tried in order.
@@ -65,7 +66,7 @@ function viaPaths(
     }
   }
   for (const target of best?.targets ?? []) {
-    const found = resolveFile(posix.join(root, target.replace("*", best?.captured ?? "")), files);
+    const found = resolveFile(nameFromText(root, target.replace("*", best?.captured ?? "")), files);
     if (found !== undefined) return found;
   }
   return undefined;
@@ -91,7 +92,7 @@ export function resolveAsset(
 ): string | undefined {
   if (/^[a-z][a-z0-9+.-]*:/i.test(specifier) || specifier.startsWith("//")) return undefined;
   if (specifier.startsWith("/") && !rootedIsRelative) return undefined;
-  const path = posix.join(
+  const path = nameFromText(
     posix.dirname(importer),
     specifier.replace(/[?#].*$/, "").replace(/^\/+/, ""),
   );

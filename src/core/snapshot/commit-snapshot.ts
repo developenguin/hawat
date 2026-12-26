@@ -1,3 +1,4 @@
+import { nameFromBytes, splitNul } from "../git/file-names.ts";
 import type { GitRepository } from "../git/git-repository.ts";
 import type { Snapshot } from "./snapshot.ts";
 import { compareUtf8 } from "../sorting.ts";
@@ -12,14 +13,11 @@ export async function listCommitFiles(
   commit: string,
 ): Promise<SnapshotEntry[]> {
   const output = await repository.runOrThrow(["ls-tree", "-r", "-z", "--full-tree", commit]);
-  return output
-    .toString("utf8")
-    .split("\0")
-    .filter(Boolean)
-    .map((line) => {
-      const tabIndex = line.indexOf("\t");
-      const [mode = "", , objectId = ""] = line.slice(0, tabIndex).split(" ");
-      return { path: line.slice(tabIndex + 1), mode, objectId };
+  return splitNul(output)
+    .map((record) => {
+      const tabIndex = record.indexOf("\t");
+      const [mode = "", , objectId = ""] = record.toString("utf8", 0, tabIndex).split(" ");
+      return { path: nameFromBytes(record.subarray(tabIndex + 1)), mode, objectId };
     })
     .toSorted((first, second) => compareUtf8(first.path, second.path));
 }

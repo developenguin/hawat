@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { nameFromText } from "../git/file-names.ts";
 import { parseJsonc } from "./jsonc.ts";
 
 // A tsconfig.json or jsconfig.json reduced to what import resolution needs. Paths are repository
@@ -35,7 +36,7 @@ export function parseConfig(path: string, text: string): ProjectConfig | undefin
   return {
     path,
     ...(typeof options["baseUrl"] === "string" && {
-      baseUrl: posix.join(folder, options["baseUrl"]),
+      baseUrl: nameFromText(folder, options["baseUrl"]),
     }),
     ...(patterns && {
       paths: {
@@ -45,16 +46,16 @@ export function parseConfig(path: string, text: string): ProjectConfig | undefin
         root: folder,
       },
     }),
-    ...(files && { files: files.map((file) => posix.join(folder, file)) }),
-    ...(include && { include: include.map((pattern) => posix.join(folder, pattern)) }),
+    ...(files && { files: files.map((file) => nameFromText(folder, file)) }),
+    ...(include && { include: include.map((pattern) => nameFromText(folder, pattern)) }),
     references: references.flatMap((reference) =>
       isRecord(reference) && typeof reference["path"] === "string"
-        ? [referenceTarget(posix.join(folder, reference["path"]))]
+        ? [referenceTarget(nameFromText(folder, reference["path"]))]
         : [],
     ),
     extends: (typeof extended === "string" ? [extended] : (strings(extended) ?? []))
       .filter((target) => target.startsWith("./") || target.startsWith("../"))
-      .map((target) => posix.join(folder, target.endsWith(".json") ? target : `${target}.json`)),
+      .map((target) => nameFromText(folder, target.endsWith(".json") ? target : `${target}.json`)),
   };
 }
 

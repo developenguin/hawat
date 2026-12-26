@@ -91,7 +91,7 @@ type ContractChange = {
 };
 ```
 
-All strings are as in the source, with line endings normalised to `\n`. Every sort compares UTF-8 bytes. No timestamps, absolute paths, user or machine data (Constitution 2).
+All strings are as in the source, with line endings normalised to `\n`; paths that aren't valid UTF-8 are coded ([file names](../002-unreadable-file-names/interface-file-names.md)). Every sort compares UTF-8 bytes. No timestamps, absolute paths, user or machine data (Constitution 2).
 
 ## Contract rules
 
