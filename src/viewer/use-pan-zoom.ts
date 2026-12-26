@@ -29,7 +29,9 @@ export function usePanZoom() {
       const largest = Math.max(1, largestOnScreen / screen.a);
       const pointer = new DOMPoint(event.clientX, event.clientY).matrixTransform(screen.inverse());
       setView((current) => {
-        const scale = Math.min(largest, Math.max(0.2, current.scale * factor));
+        // A closed folder can leave the zoom under the smallest step; that must not enlarge the map.
+        const smallest = Math.min(0.2, current.scale);
+        const scale = Math.min(largest, Math.max(smallest, current.scale * factor));
         const grown = scale / current.scale;
         return {
           scale,
@@ -80,7 +82,7 @@ export function usePanZoom() {
     },
     [],
   );
-  // A drawing of another size is fitted at another scale. This keeps a zoomed or moved map at its
+  // A drawing of another size is fitted at another scale. This keeps a zoomed map at its
   // size on screen, with the drawing point `from` staying where it was, now at `to`.
   const keepInPlace = useCallback((before: Size, after: Size, from: Point, to: Point) => {
     const element = svg.current;
@@ -92,7 +94,8 @@ export function usePanZoom() {
     };
     const [old, next] = [fitOf(before), fitOf(after)];
     setView((current) => {
-      if (current === fitted || !(old.scale > 0 && next.scale > 0)) return current;
+      // Without a zoom of the reader's own, the new drawing is simply fitted again.
+      if (current.scale === 1 || !(old.scale > 0 && next.scale > 0)) return current;
       const onScreen = {
         x: old.x + old.scale * (current.x + current.scale * from.x),
         y: old.y + old.scale * (current.y + current.scale * from.y),

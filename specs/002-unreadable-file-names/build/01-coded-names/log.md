@@ -8,4 +8,8 @@
 
 ## Added after review, at the user's request
 
-Map drag and zoom fix (spec 001 viewer behaviour: drag to pan, wheel to zoom). Zoom now goes towards the pointer, up to 3 screen pixels per drawing unit.
+Map drag and zoom fix (spec 001 viewer behaviour: drag to pan, wheel to zoom). Choices made while fixing it, to be confirmed by the user:
+
+- Zoom goes towards the pointer.
+- It stops at 3 screen pixels per drawing unit.
+- A zoomed map keeps its size when folders open or close; one that wasn't zoomed is fitted again.

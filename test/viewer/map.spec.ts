@@ -190,3 +190,38 @@ test("closing a folder while zoomed in keeps its size and place", async ({ page 
   expect(closed?.x).toBeCloseTo(zoomed?.x ?? 0, -1);
   expect(closed?.y).toBeCloseTo(zoomed?.y ?? 0, -1);
 });
+
+const dragALittle = async (page: Page) => {
+  const pane = await page.locator("svg.map").boundingBox();
+  if (pane === null) throw new Error("no map");
+  await page.mouse.move(pane.x + 5, pane.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(pane.x + 45, pane.y + 25, { steps: 4 });
+  await page.mouse.up();
+};
+
+test("closing a folder refits a map that was only dragged, and zooming out shrinks it", async ({
+  page,
+}) => {
+  await page.setViewportSize(shortWindow);
+  await page.goto(reviewUrl("large"));
+  const closed = await onScreenScale(page);
+  const folder = page.getByRole("button", { name: "pkg0/, 40 changed files" });
+  await folder.click();
+  await expect(folder).toHaveAttribute("aria-expanded", "true");
+  await dragALittle(page);
+  await folder.dispatchEvent("click");
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(closed, 2);
+
+  await folder.dispatchEvent("click");
+  await page.locator("svg.map").dispatchEvent("wheel", { deltaY: -100 });
+  const open = await onScreenScale(page);
+  await folder.dispatchEvent("click");
+  await expect(folder).toHaveAttribute("aria-expanded", "false");
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(open, 2);
+  await folder.dispatchEvent("click");
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(open, 2);
+  await folder.dispatchEvent("click");
+  await page.locator("svg.map").dispatchEvent("wheel", { deltaY: 100 });
+  await expect.poll(() => onScreenScale(page)).toBeLessThanOrEqual(open);
+});
