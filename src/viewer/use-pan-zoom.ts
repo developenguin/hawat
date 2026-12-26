@@ -31,7 +31,11 @@ export function usePanZoom() {
       setView((current) => {
         // A closed folder can leave the zoom under the smallest step; that must not enlarge the map.
         const smallest = Math.min(0.2, current.scale);
-        const scale = Math.min(largest, Math.max(smallest, current.scale * factor));
+        // A larger window can leave the zoom over the limit; that must not shrink the map.
+        const upper = Math.max(largest, current.scale);
+        const stepped = Math.min(upper, Math.max(smallest, current.scale * factor));
+        // Steps in and back out don't multiply back to exactly 1.
+        const scale = Math.abs(stepped - 1) < 0.001 ? 1 : stepped;
         const grown = scale / current.scale;
         return {
           scale,

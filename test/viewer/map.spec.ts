@@ -219,6 +219,13 @@ test("a map that was only dragged is fitted again, in view, when a folder closes
   const folder = page.getByRole("button", { name: folderName });
   await folder.click();
   await expect(folder).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => onScreenScale(page)).toBeLessThan(closed / 2);
+  // In and back out again still counts as not zoomed.
+  await page.locator("svg.map").evaluate((svg) => {
+    for (const deltaY of [-100, -100, -100, 100, 100, 100]) {
+      svg.dispatchEvent(new WheelEvent("wheel", { deltaY }));
+    }
+  });
   await dragALittle(page);
   await folder.dispatchEvent("click");
   await expect.poll(() => onScreenScale(page)).toBeCloseTo(closed, 2);
@@ -235,13 +242,29 @@ test("the wheel zooms out, also from a size kept after closing a folder", async 
   await wheel(100);
   await expect.poll(() => onScreenScale(page)).toBeCloseTo(start * 1.1, 3);
 
+  await page.getByRole("button", { name: "Fit" }).click();
   const folder = page.getByRole("button", { name: folderName });
   await folder.dispatchEvent("click");
   await expect(folder).toHaveAttribute("aria-expanded", "true");
+  await wheel(-100);
   const open = await onScreenScale(page);
+  // Closed again, the zoom is far under the smallest step.
   await folder.dispatchEvent("click");
   await expect.poll(() => onScreenScale(page)).toBeCloseTo(open, 3);
   await wheel(100);
   await wheel(-100);
-  await expect.poll(() => onScreenScale(page)).toBeLessThanOrEqual(open * 1.11);
+  // Out can go no further, so only the step back in shows.
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(open * 1.1, 3);
+});
+
+test("zooming in never shrinks a map that a larger window left over the limit", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 500 });
+  await page.goto(reviewUrl("large"));
+  await zoomInFully(page, { x: 400, y: 250 });
+  await page.setViewportSize({ width: 1900, height: 1200 });
+  const enlarged = await onScreenScale(page);
+  await page.locator("svg.map").dispatchEvent("wheel", { deltaY: -100 });
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(enlarged, 3);
 });
