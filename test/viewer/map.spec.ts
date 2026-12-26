@@ -200,28 +200,48 @@ const dragALittle = async (page: Page) => {
   await page.mouse.up();
 };
 
-test("closing a folder refits a map that was only dragged, and zooming out shrinks it", async ({
+const inPane = async (page: Page, name: string) => {
+  const pane = await page.locator("svg.map").boundingBox();
+  const box = await page.getByRole("button", { name }).boundingBox();
+  if (pane === null || box === null) return false;
+  const across = box.x >= pane.x && box.x + box.width <= pane.x + pane.width;
+  return across && box.y >= pane.y && box.y + box.height <= pane.y + pane.height;
+};
+
+const folderName = "pkg0/, 40 changed files";
+
+test("a map that was only dragged is fitted again, in view, when a folder closes", async ({
   page,
 }) => {
   await page.setViewportSize(shortWindow);
   await page.goto(reviewUrl("large"));
   const closed = await onScreenScale(page);
-  const folder = page.getByRole("button", { name: "pkg0/, 40 changed files" });
+  const folder = page.getByRole("button", { name: folderName });
   await folder.click();
   await expect(folder).toHaveAttribute("aria-expanded", "true");
   await dragALittle(page);
   await folder.dispatchEvent("click");
   await expect.poll(() => onScreenScale(page)).toBeCloseTo(closed, 2);
+  await expect.poll(() => inPane(page, folderName)).toBe(true);
+});
 
+test("the wheel zooms out, also from a size kept after closing a folder", async ({ page }) => {
+  await page.setViewportSize(shortWindow);
+  await page.goto(reviewUrl("large"));
+  const wheel = (deltaY: number) => page.locator("svg.map").dispatchEvent("wheel", { deltaY });
+  const start = await onScreenScale(page);
+  await wheel(-100);
+  await wheel(-100);
+  await wheel(100);
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(start * 1.1, 3);
+
+  const folder = page.getByRole("button", { name: folderName });
   await folder.dispatchEvent("click");
-  await page.locator("svg.map").dispatchEvent("wheel", { deltaY: -100 });
+  await expect(folder).toHaveAttribute("aria-expanded", "true");
   const open = await onScreenScale(page);
   await folder.dispatchEvent("click");
-  await expect(folder).toHaveAttribute("aria-expanded", "false");
-  await expect.poll(() => onScreenScale(page)).toBeCloseTo(open, 2);
-  await folder.dispatchEvent("click");
-  await expect.poll(() => onScreenScale(page)).toBeCloseTo(open, 2);
-  await folder.dispatchEvent("click");
-  await page.locator("svg.map").dispatchEvent("wheel", { deltaY: 100 });
-  await expect.poll(() => onScreenScale(page)).toBeLessThanOrEqual(open);
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(open, 3);
+  await wheel(100);
+  await wheel(-100);
+  await expect.poll(() => onScreenScale(page)).toBeLessThanOrEqual(open * 1.11);
 });

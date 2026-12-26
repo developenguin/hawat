@@ -95,7 +95,8 @@ export function usePanZoom() {
     const [old, next] = [fitOf(before), fitOf(after)];
     setView((current) => {
       // Without a zoom of the reader's own, the new drawing is simply fitted again.
-      if (current.scale === 1 || !(old.scale > 0 && next.scale > 0)) return current;
+      if (current.scale === 1) return fitted;
+      if (!(old.scale > 0 && next.scale > 0)) return current;
       const onScreen = {
         x: old.x + old.scale * (current.x + current.scale * from.x),
         y: old.y + old.scale * (current.y + current.scale * from.y),
