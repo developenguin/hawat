@@ -113,4 +113,8 @@ test("import text connects to the real name it spells, inside unreadable folders
   expect(resolveImport("./\\xE9.js", "main.ts", present, {})).toBe("\\\\xE9.js");
   expect(resolveImport("./caf\\xE9.ts", "main.ts", present, {})).toBeUndefined();
   expect(resolveAsset("a.css", "\\xE9/index.html", present, true)).toBe("\\xE9/a.css");
+  expect(resolveAsset("\\xE9.js", "index.html", present, true)).toBe("\\\\xE9.js");
+  expect(resolveImport("\\xE9.js", "main.ts", present, { baseUrl: "." })).toBe("\\\\xE9.js");
+  const aliases = { patterns: { "@/*": ["./*"] }, root: "." };
+  expect(resolveImport("@/\\xE9.js", "main.ts", present, { paths: aliases })).toBe("\\\\xE9.js");
 });

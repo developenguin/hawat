@@ -114,17 +114,21 @@ test("a nearest config that doesn't parse stops the walk", () => {
   expect(configFor("app/a.ts", files, configs)).toBeUndefined();
 });
 
-test("entries in an unreadable folder stay in that folder", () => {
-  const config = required(
-    parseConfig(
-      "\\xE9/tsconfig.json",
-      '{"compilerOptions":{"baseUrl":"src"},"files":["a.ts","\\\\xE9.ts"],"extends":"./base","references":[{"path":"./lib"}]}',
-    ),
-  );
+test("entries in an unreadable folder stay in that folder, and mean real names", () => {
+  const literal = "\\\\xE9";
+  const json = {
+    compilerOptions: { baseUrl: "\\xE9" },
+    files: ["a.ts", "\\xE9.ts"],
+    include: ["\\xE9/*"],
+    extends: "./\\xE9",
+    references: [{ path: "./\\xE9" }],
+  };
+  const config = required(parseConfig("\\xE9/tsconfig.json", JSON.stringify(json)));
   expect(config).toMatchObject({
-    baseUrl: "\\xE9/src",
-    files: ["\\xE9/a.ts", "\\xE9/\\\\xE9.ts"],
-    extends: ["\\xE9/base.json"],
-    references: ["\\xE9/lib/tsconfig.json"],
+    baseUrl: `\\xE9/${literal}`,
+    files: ["\\xE9/a.ts", `\\xE9/${literal}.ts`],
+    include: [`\\xE9/${literal}/*`],
+    extends: [`\\xE9/${literal}.json`],
+    references: [`\\xE9/${literal}/tsconfig.json`],
   });
 });
