@@ -106,3 +106,11 @@ test.each([
   const present = new Set(["web/a.css", "web/main.ts"]);
   expect(resolveAsset(specifier, importer, present, rooted)).toBe(expected);
 });
+
+test("import text connects to the real name it spells, inside unreadable folders too", () => {
+  const present = new Set(["\\xE9/b.ts", "\\\\xE9.js", "caf\\xE9.ts", "\\xE9/a.css"]);
+  expect(resolveImport("./b.ts", "\\xE9/a.ts", present, {})).toBe("\\xE9/b.ts");
+  expect(resolveImport("./\\xE9.js", "main.ts", present, {})).toBe("\\\\xE9.js");
+  expect(resolveImport("./caf\\xE9.ts", "main.ts", present, {})).toBeUndefined();
+  expect(resolveAsset("a.css", "\\xE9/index.html", present, true)).toBe("\\xE9/a.css");
+});

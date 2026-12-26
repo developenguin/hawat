@@ -113,3 +113,18 @@ test("a nearest config that doesn't parse stops the walk", () => {
   ]);
   expect(configFor("app/a.ts", files, configs)).toBeUndefined();
 });
+
+test("entries in an unreadable folder stay in that folder", () => {
+  const config = required(
+    parseConfig(
+      "\\xE9/tsconfig.json",
+      '{"compilerOptions":{"baseUrl":"src"},"files":["a.ts","\\\\xE9.ts"],"extends":"./base","references":[{"path":"./lib"}]}',
+    ),
+  );
+  expect(config).toMatchObject({
+    baseUrl: "\\xE9/src",
+    files: ["\\xE9/a.ts", "\\xE9/\\\\xE9.ts"],
+    extends: ["\\xE9/base.json"],
+    references: ["\\xE9/lib/tsconfig.json"],
+  });
+});
