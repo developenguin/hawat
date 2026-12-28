@@ -1,0 +1,13 @@
+# 01-consumers: log
+
+| Decision | Source |
+|---|---|
+| `parsers.imports` returns references (specifier, lines, names, passed on) and whether the file is CommonJS | design: Consumers |
+| `export { a }` / `export default a` of an import is found by the local name; `export const b = a` isn't followed | design: a name "imported and then exported again"; assigning it to a new name is a new export |
+| A file that can't be parsed contributes no imports | design: stated limit |
+| Imports that lead nowhere are kept per file, so a consumer of a removed file counts as head | interface-change-model |
+| HTML and CSS references are no longer deduplicated, so each has its lines; edges still are | design: lines of the element |
+
+Sizes (`pnpm test:perf`): 100 changed files 3.23 MB (3.22 MB before); 100 consumers through an index file 0.85 MB.
+
+Golden files: `schemaVersion` 2, `consumers` on files and contracts, new fingerprints.

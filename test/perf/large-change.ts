@@ -99,3 +99,27 @@ export function largeChangeRepository(): string {
 
   return buildFixtureRepository([{ files: base }, { branch: "feature", files: head }]);
 }
+
+// A change to one file that 100 others use through an index file, so each of them is in the review.
+export function reExportedChangeRepository(): string {
+  const random = seeded(2);
+  const users = Object.fromEntries(
+    Array.from({ length: 100 }, (_, index) => {
+      const path = `src/users/user${index}.ts`;
+      return [path, `import { shared } from "../index";\n${contentOf(path, 1, random)}`];
+    }),
+  );
+  return buildFixtureRepository([
+    {
+      files: {
+        ...users,
+        "src/shared.ts": "export const shared = (value: number) => value;\n",
+        "src/index.ts": 'export * from "./shared";\n',
+      },
+    },
+    {
+      branch: "feature",
+      files: { "src/shared.ts": "export const shared = (value: string) => value;\n" },
+    },
+  ]);
+}
