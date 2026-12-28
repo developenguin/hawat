@@ -22,3 +22,9 @@ Third review not clean; the user chose to fix all and review once more, and aske
 | Decision | Source |
 |---|---|
 | A file without known export names (image, unparsed) is followed as "any name", so an index file can bring in consumers that only take something else from it | spec: better listed than missed (risk.md, first hazard) |
+
+## Fourth review, and a trial of the TypeScript compiler
+
+The fourth review found 1 blocking (unknown `export *` beside a known name), 2 wrong results (`side` for a CommonJS default import; `export = y` with a default import) and unlisted limits. Not fixed: the user asked to investigate reusing an existing tool instead of the own walk.
+
+226 export, hand-on and import combinations: own walk 184; TypeScript 6 compiler trial 198 (misses only `module.exports` chains). TypeScript 7 also works on files held in memory; its port of the trial isn't complete, so no score. Speed on 1,661 files (TS 6, one side): 1.6 s, 400 MB.
