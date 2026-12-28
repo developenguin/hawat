@@ -16,11 +16,9 @@ import { decodeText } from "../snapshot/decode.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
 import type { Snapshot } from "../snapshot/snapshot.ts";
 import {
-  consumersOfFile,
-  consumersOfName,
+  type ConsumerIndex,
   type Found,
-  type Importers,
-  importersOf,
+  indexConsumers,
   type ResolvedReference,
   type SideModules,
   type Take,
@@ -76,19 +74,18 @@ export async function buildGraph(
   const link = linker(files, baseSide, headSide);
   const linkedFiles = files.map((file) => ({
     ...file,
-    consumers: link(
-      { base: file.previousPath ?? file.path, head: file.path },
-      (side, importers, path) => consumersOfFile(side, importers, path),
+    consumers: link({ base: file.previousPath ?? file.path, head: file.path }, (index, path) =>
+      index.ofFile(path),
     ),
   }));
   const linkedContracts = contracts.map((contract) =>
     trackedKinds.has(contract.kind)
       ? {
           ...contract,
-          consumers: link({ base: contract.path, head: contract.path }, (side, importers, path) =>
+          consumers: link({ base: contract.path, head: contract.path }, (index, path) =>
             contract.kind === "re-export" && contract.name === "*"
-              ? consumersOfFile(side, importers, path)
-              : consumersOfName(side, importers, path, contract.name),
+              ? index.ofFile(path)
+              : index.ofName(path, contract.name),
           ),
         }
       : contract,
@@ -144,12 +141,12 @@ const edgesOf = ({ modules }: SideModules): ImportEdge[] => [
 // `statements` also has the imports that lead nowhere in this snapshot.
 type ReadSide = SideModules & { statements: ReadonlyMap<string, ModuleReference[]> };
 
-type Find = (side: SideModules, importers: Importers, path: string) => Found;
+type Find = (index: ConsumerIndex, path: string) => Found;
 
 // Looks in both snapshots, so that who imported something that is gone is found too.
 function linker(files: readonly UnlinkedFile[], base: ReadSide, head: ReadSide) {
-  const baseImporters = importersOf(base.modules);
-  const headImporters = importersOf(head.modules);
+  const baseIndex = indexConsumers(base);
+  const headIndex = indexConsumers(head);
   const renamedTo = new Map(files.map((file) => [file.previousPath ?? file.path, file.path]));
   const changed = new Set(files.map((file) => file.path));
 
@@ -162,14 +159,14 @@ function linker(files: readonly UnlinkedFile[], base: ReadSide, head: ReadSide) 
         .map(([, range]) => range);
       consumers.set(path, { path, changed: changed.has(path), side, lines });
     };
-    for (const [path, takes] of find(head, headImporters, item.head)) {
+    for (const [path, takes] of find(headIndex, item.head)) {
       note(
         path,
         "head",
         takes.map(({ reference }) => reference),
       );
     }
-    for (const [path, takes] of find(base, baseImporters, item.base)) {
+    for (const [path, takes] of find(baseIndex, item.base)) {
       const headPath = renamedTo.get(path) ?? path;
       const still = (head.statements.get(headPath) ?? []).filter((statement) =>
         takes.some((take) => stillTakes(statement, take)),
@@ -212,45 +209,32 @@ async function readSide(snapshot: Snapshot, parsers: Parsers): Promise<ReadSide>
   const entries = snapshot.entries.filter(isModule);
   const configs = await loadConfigs(snapshot, paths);
   const bytes = await snapshot.readBytes(entries);
+  const resolve = (specifier: string, from: string) => {
+    const config = configFor(from, paths, configs);
+    return resolveImport(specifier, from, paths, config ? resolutionOptions(config, configs) : {});
+  };
   const modules = new Map<string, { references: ResolvedReference[]; commonjs: boolean }>();
-  const texts = new Map<string, string>();
+  const sources = new Map<string, string>();
   const statements = new Map<string, ModuleReference[]>();
   for (const entry of entries) {
     const language = languageOf(entry.path);
     const text = decodeText(bytes.get(entry) ?? Buffer.alloc(0));
     if (language === undefined || text === undefined) continue;
+    const markup = language === "html" || language === "css";
+    // TypeScript also reads files our parser rejects, so names are followed through them.
+    if (!markup) sources.set(entry.path, text);
     const found = parsers.imports(language, text);
     if (found === undefined) continue;
-    const config = configFor(entry.path, paths, configs);
-    const options = config ? resolutionOptions(config, configs) : {};
     const references = found.references.flatMap((reference) => {
-      const to =
-        language === "html" || language === "css"
-          ? resolveAsset(reference.specifier, entry.path, paths, language === "html")
-          : resolveImport(reference.specifier, entry.path, paths, options);
+      const to = markup
+        ? resolveAsset(reference.specifier, entry.path, paths, language === "html")
+        : resolve(reference.specifier, entry.path);
       return to !== undefined && to !== entry.path ? [{ ...reference, to }] : [];
     });
     modules.set(entry.path, { references, commonjs: found.commonjs });
-    texts.set(entry.path, text);
     statements.set(entry.path, found.references);
   }
-  return {
-    modules,
-    statements,
-    declaredNames: (path) => {
-      const language = languageOf(path);
-      const text = texts.get(path);
-      const contracts =
-        language === undefined || text === undefined
-          ? []
-          : (parsers.analyse(language, text)?.contracts ?? []);
-      return new Set(
-        contracts
-          .filter((contract) => trackedKinds.has(contract.kind) && contract.name !== "*")
-          .map((contract) => contract.name),
-      );
-    },
-  };
+  return { modules, sources, resolve, statements };
 }
 
 // Reads the snapshot's config files and, until nothing new turns up, those they extend or

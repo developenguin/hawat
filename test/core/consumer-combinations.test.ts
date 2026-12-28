@@ -53,6 +53,18 @@ const handOns: Record<string, HandOn> = {
     files: [`import b = require("${from}");\nexport { b };\n`],
     name: "b",
   }),
+  moduleExportsProperty: (from) => ({
+    files: [`exports.b = require("${from}");\n`],
+    name: "b",
+  }),
+  moduleExportsSpread: (from) => ({
+    files: [`module.exports = { ...require("${from}") };\n`],
+    name: undefined,
+  }),
+  unknownStar: (from, name) => ({
+    files: [`export * from "lib";\nexport const own = 1;\nexport * from "${from}";\n`],
+    name,
+  }),
   exportEquals: (from) => ({
     files: [`import b = require("${from}");\nexport = b;\n`],
     name: undefined,
@@ -61,24 +73,35 @@ const handOns: Record<string, HandOn> = {
 
 // `export *` never passes on a default, and passes nothing on from a file without exports.
 const impossible = (source: string, name: string, handOn: string) =>
-  ["star", "twoStars", "starThenExportFrom"].includes(handOn) &&
+  ["star", "twoStars", "starThenExportFrom", "unknownStar"].includes(handOn) &&
   (name === "default" || source === "asset");
 
 const takes = {
   named: (from: string, name: string) => `import { ${name} as taken } from "${from}";\n`,
   namespace: (from: string) => `import * as taken from "${from}";\n`,
+  defaulted: (from: string) => `import taken from "${from}";\n`,
+  required: (from: string) => `const taken = require("${from}");\n`,
+  dynamic: (from: string) => `const taken = () => import("${from}");\n`,
 };
 
 const cases = Object.entries(sources).flatMap(([label, source]) =>
   Object.entries(handOns)
     .filter(([handOn]) => !impossible(label, source.name, handOn))
     .flatMap(([handOn, via]) =>
-      Object.entries(takes).map(([take, statement]) => ({
-        folder: `${label}-${handOn}-${take}`,
-        source,
-        via,
-        statement,
-      })),
+      Object.entries(takes)
+        // A default import takes something only where there is a default to take.
+        .filter(
+          ([take]) =>
+            take !== "defaulted" ||
+            (handOn === "directly" && source.name === "default") ||
+            ["moduleExports", "moduleExportsSpread", "exportEquals"].includes(handOn),
+        )
+        .map(([take, statement]) => ({
+          folder: `${label}-${handOn}-${take}`,
+          source,
+          via,
+          statement,
+        })),
     ),
 );
 
@@ -92,7 +115,10 @@ for (const { folder, source, via, statement } of cases) {
   head[`${folder}/${file}`] = text(2);
   for (const [index, content] of files.entries()) base[`${folder}/hand${index + 1}.ts`] = content;
   const last = files.length === 0 ? specifier : `./hand${files.length}`;
-  base[`${folder}/app.ts`] = asked === undefined ? takes.namespace(last) : statement(last, asked);
+  base[`${folder}/app.ts`] =
+    asked !== undefined
+      ? statement(last, asked)
+      : (statement === takes.named ? takes.namespace : statement)(last, "");
 }
 
 const repository = buildFixtureRepository([{ files: base }, { branch: "feature", files: head }]);

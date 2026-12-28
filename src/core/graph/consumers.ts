@@ -1,26 +1,14 @@
 import type { ModuleReference } from "../parsing/extract-imports.ts";
+import { type ExportsOf, withExports } from "./name-origins.ts";
 
 export type ResolvedReference = ModuleReference & { to: string };
 
 export type SideModules = {
   modules: ReadonlyMap<string, { references: ResolvedReference[]; commonjs: boolean }>;
-  // The names a file exports itself; they win over names behind its `export *`.
-  declaredNames(path: string): ReadonlySet<string>;
+  // The text of every TS and JS file.
+  sources: ReadonlyMap<string, string>;
+  resolve: (specifier: string, from: string) => string | undefined;
 };
-
-export type Importers = Map<string, { from: string; reference: ResolvedReference }[]>;
-
-export function importersOf(modules: SideModules["modules"]): Importers {
-  const importers: Importers = new Map();
-  for (const [from, { references }] of modules) {
-    for (const reference of references) {
-      const known = importers.get(reference.to);
-      if (known) known.push({ from, reference });
-      else importers.set(reference.to, [{ from, reference }]);
-    }
-  }
-  return importers;
-}
 
 // A statement by which a consumer takes something, and the name it asks that module for: "*" for
 // any of them, none for a side-effect import.
@@ -28,77 +16,143 @@ export type Take = { reference: ResolvedReference; sought?: string };
 
 export type Found = Map<string, Take[]>;
 
-function add(found: Found, path: string, take: Take) {
-  const known = found.get(path);
-  if (known) known.push(take);
-  else found.set(path, [take]);
+export type ConsumerIndex = {
+  // The files that import `name` from `path`, however it was handed on.
+  ofName(path: string, name: string): Found;
+  // Direct importers, except those that only hand names on, plus whoever imports one of its exports.
+  ofFile(path: string): Found;
+};
+
+type Importer = { from: string; reference: ResolvedReference };
+
+// Takes per exporting file and name; the name "*" holds those that take every name.
+type Takes = Map<string, Map<string, { from: string; take: Take }[]>>;
+
+function push<Key, Value>(map: Map<Key, Value[]>, key: Key, value: Value) {
+  const known = map.get(key);
+  if (known) known.push(value);
+  else map.set(key, [value]);
 }
 
-// Notes who takes `name` from `path`, following whatever hands it on. The name "*" stands for any
-// of them, for a file whose export names aren't known.
-function follow(side: SideModules, importers: Importers, path: string, name: string, found: Found) {
-  const pending = [{ path, name }];
-  const visited = new Set<string>();
-  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    const key = `${next.path}\0${next.name}`;
-    if (visited.has(key)) continue;
-    visited.add(key);
-    const any = next.name === "*";
-    const commonjs = side.modules.get(next.path)?.commonjs === true;
-    // The default of a CommonJS file is the whole module.
-    const wanted = new Set([next.name, "*", ...(commonjs ? ["default"] : [])]);
-    for (const { from, reference } of importers.get(next.path) ?? []) {
-      if (any ? reference.names.length > 0 : reference.names.some((taken) => wanted.has(taken))) {
-        add(found, from, { reference, sought: next.name });
+function add(found: Found, path: string, take: Take) {
+  push(found, path, take);
+}
+
+function importersOf(modules: SideModules["modules"]) {
+  const importers = new Map<string, Importer[]>();
+  for (const [from, { references }] of modules) {
+    for (const reference of references) push(importers, reference.to, { from, reference });
+  }
+  return importers;
+}
+
+export function indexConsumers(side: SideModules): ConsumerIndex {
+  const importers = importersOf(side.modules);
+  // Names can't be traced through an old-style file or into one that isn't code.
+  const untraceable = (path: string) =>
+    !side.sources.has(path) || side.modules.get(path)?.commonjs === true;
+  const takes = withExports(side.sources, side.resolve, (exportsOf) =>
+    takesOf(side.modules, exportsOf, untraceable),
+  );
+
+  // Whoever imports a file that hands `path` on where names can't be traced takes it whole.
+  const beyond = (path: string, found: Found, sought?: string) => {
+    const pending = [path];
+    const visited = new Set(pending);
+    for (let at = pending.pop(); at !== undefined; at = pending.pop()) {
+      for (const { from, reference } of importers.get(at) ?? []) {
+        if (at !== path) {
+          for (const name of reference.names)
+            add(found, from, { reference, sought: sought ?? name });
+        }
+        const followed =
+          reference.passedOn.length > 0 &&
+          (at !== path || untraceable(path) || side.modules.get(from)?.commonjs === true);
+        if (followed && !visited.has(from)) {
+          visited.add(from);
+          pending.push(from);
+        }
       }
-      for (const passed of reference.passedOn) {
-        if (passed.name === "*" && passed.as === "*") {
-          const handedOn =
-            passed.withDefault === true ||
-            (next.name !== "default" && !side.declaredNames(from).has(next.name));
-          if (handedOn) pending.push({ path: from, name: next.name });
-        } else if (any || wanted.has(passed.name)) pending.push({ path: from, name: passed.as });
+    }
+  };
+
+  return {
+    ofName: (path, name) => {
+      const found: Found = new Map();
+      const byName = takes.get(path);
+      for (const key of new Set([name, "*"])) {
+        for (const { from, take } of byName?.get(key) ?? []) {
+          add(found, from, take.sought === "*" ? { ...take, sought: name } : take);
+        }
+      }
+      beyond(path, found);
+      found.delete(path);
+      return found;
+    },
+    ofFile: (path) => {
+      const found: Found = new Map();
+      for (const { from, reference } of importers.get(path) ?? []) {
+        if (reference.names.length > 0) add(found, from, { reference, sought: "*" });
+        else if (reference.passedOn.length === 0) add(found, from, { reference });
+      }
+      for (const list of takes.get(path)?.values() ?? []) {
+        for (const { from, take } of list) add(found, from, take);
+      }
+      beyond(path, found, "*");
+      found.delete(path);
+      return found;
+    },
+  };
+}
+
+function takesOf(
+  modules: SideModules["modules"],
+  exportsOf: ExportsOf,
+  untraceable: (path: string) => boolean,
+): Takes {
+  const takes: Takes = new Map();
+  const note = (path: string, name: string, from: string, take: Take) => {
+    let byName = takes.get(path);
+    if (byName === undefined) takes.set(path, (byName = new Map()));
+    push(byName, name, { from, take });
+  };
+  // Notes the name on every file it is handed on through. TypeScript says which `export *` it
+  // comes from, but leaves those files out of where it comes from.
+  const through = (path: string, name: string, from: string, take: Take, visited: Set<string>) => {
+    if (visited.has(`${path}\0${name}`)) return;
+    visited.add(`${path}\0${name}`);
+    note(path, name, from, take);
+    for (const { to, passedOn } of modules.get(path)?.references ?? []) {
+      for (const passed of passedOn) {
+        if (passed.name !== "*" && passed.as === name)
+          through(to, passed.name, from, take, visited);
+        if (passed.name === "*" && passed.as === "*" && provides(to, path, name)) {
+          through(to, name, from, take, visited);
+        }
+      }
+    }
+  };
+  const provides = (star: string, path: string, name: string) => {
+    const origins = exportsOf(path).get(name) ?? [];
+    return (exportsOf(star).get(name) ?? []).some((found) =>
+      origins.some((origin) => origin.path === found.path && origin.name === found.name),
+    );
+  };
+  for (const [from, { references }] of modules) {
+    for (const reference of references) {
+      for (const sought of reference.names) {
+        const take = { reference, sought };
+        const exported = exportsOf(reference.to);
+        const visited = new Set<string>();
+        if (sought === "*" || untraceable(reference.to)) note(reference.to, "*", from, take);
+        for (const name of sought === "*" ? exported.keys() : [sought]) {
+          through(reference.to, name, from, take, visited);
+          for (const origin of exported.get(name) ?? []) {
+            through(origin.path, origin.name, from, take, visited);
+          }
+        }
       }
     }
   }
-}
-
-// The files that import `name` from `path`, following whatever hands it on, renames included.
-export function consumersOfName(
-  side: SideModules,
-  importers: Importers,
-  path: string,
-  name: string,
-): Found {
-  const found: Found = new Map();
-  follow(side, importers, path, name, found);
-  found.delete(path);
-  return found;
-}
-
-// A file's own exports and those behind its `export *`, which never passes on a default.
-function exportedNames(side: SideModules, path: string, visited = new Set<string>()): string[] {
-  if (visited.has(path)) return [];
-  visited.add(path);
-  const behindStar = (side.modules.get(path)?.references ?? []).flatMap(({ to, passedOn }) => {
-    const star = passedOn.find(({ name, as }) => name === "*" && as === "*");
-    if (star === undefined) return [];
-    const names = exportedNames(side, to, visited);
-    return star.withDefault ? names : names.filter((name) => name !== "default");
-  });
-  return [...side.declaredNames(path), ...behindStar];
-}
-
-// Direct importers, except those that only hand names on, plus whoever imports one of its exports.
-export function consumersOfFile(side: SideModules, importers: Importers, path: string): Found {
-  const found: Found = new Map();
-  for (const { from, reference } of importers.get(path) ?? []) {
-    if (reference.names.length > 0) add(found, from, { reference, sought: "*" });
-    else if (reference.passedOn.length === 0) add(found, from, { reference });
-  }
-  const names = new Set(exportedNames(side, path));
-  // An image, or a file that doesn't parse, has no known names; whoever it reaches may use it.
-  for (const name of names.size > 0 ? names : ["*"]) follow(side, importers, path, name, found);
-  found.delete(path);
-  return found;
+  return takes;
 }

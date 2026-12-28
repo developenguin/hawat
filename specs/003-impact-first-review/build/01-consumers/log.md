@@ -28,3 +28,11 @@ Third review not clean; the user chose to fix all and review once more, and aske
 The fourth review found 1 blocking (unknown `export *` beside a known name), 2 wrong results (`side` for a CommonJS default import; `export = y` with a default import) and unlisted limits. Not fixed: the user asked to investigate reusing an existing tool instead of the own walk.
 
 226 export, hand-on and import combinations: own walk 184; TypeScript 6 compiler trial 198 (misses only `module.exports` chains). TypeScript 7 also works on files held in memory; its port of the trial isn't complete, so no score. Speed on 1,661 files (TS 6, one side): 1.6 s, 400 MB.
+
+## Rebuilt on TypeScript 7 (ADR 0018, approved by the user; a PR over 1,000 lines allowed)
+
+- Statements still come from our parser; TypeScript only says where each name comes from. Bounded by: the user asked for reuse, not a rewrite of the readers.
+- `export *` and named re-exports are still followed by us, using TypeScript's answer on which file provides a name: its origins leave the passing files out.
+- Old-style (`module.exports`, `export =`) and non-code files are followed whole-file. Bounded by: over-list rather than miss.
+- Checks: `pnpm check` 489 tests, 144 browser tests. `pnpm test:perf`: 100 changed files 3.23 MB, 3.3 s (was 2.5 s); 100 consumers through an index 0.87 MB, 0.5 s.
+- Known limits: a file our parser rejects has no imports of its own; `const x = require(); module.exports = {x}` is not followed.

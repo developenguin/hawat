@@ -91,3 +91,20 @@ test("consumers of changed contracts and files", async () => {
   expect(model.neighbours.find((found) => found.path === "src/far.ts")?.offMap).toBe(true);
   expect(model.neighbours.find((found) => found.path === "src/index.ts")?.offMap).toBeUndefined();
 });
+
+test("an unchanged default import of a CommonJS file is found in the head", async () => {
+  const commonjs = buildFixtureRepository([
+    {
+      files: {
+        "lib.js": "exports.a = 1;\nexports.b = 2;\n",
+        "app.ts": 'import lib from "./lib";\n',
+      },
+    },
+    { branch: "feature", files: { "lib.js": "const b = 2;\n" } },
+  ]);
+  const model = await modelOf(commonjs, "master..feature");
+  const removed = model.contracts.find((found) => found.name === "a");
+  expect(removed?.consumers).toEqual([
+    { path: "app.ts", changed: false, side: "head", lines: lines(1) },
+  ]);
+});

@@ -8,7 +8,7 @@ export type ModuleReference = {
   specifier: string;
   lines: Range;
   names: string[];
-  passedOn: { name: string; as: string; withDefault?: true }[];
+  passedOn: { name: string; as: string }[];
 };
 
 export type ModuleImports = { references: ModuleReference[]; commonjs: boolean };
@@ -93,11 +93,12 @@ function readExportFrom(node: Node, reference: ModuleReference) {
 
 function readCall(call: Node, reference: ModuleReference) {
   const parent = call.parent;
-  if (parent?.type === "assignment_expression") {
-    if (parent.childForFieldName("left")?.text === "module.exports") {
-      reference.passedOn.push({ name: "*", as: "*", withDefault: true });
+  const assigned = exportedBy(call);
+  if (assigned !== undefined) {
+    reference.passedOn.push({ name: "*", as: "*" });
+    // `module.exports = require()` only hands the module on; other forms also use it.
+    if (assigned.id === parent?.id && parent?.childForFieldName("left")?.text === "module.exports")
       return;
-    }
   }
   // `import("./x").Name` names one export, unless it is a method of the promise.
   const property =
@@ -123,7 +124,7 @@ function passOnImported(
       : undefined;
     const whole = equals && locals.get(equals.text);
     if (whole?.name === "*") {
-      whole.reference.passedOn.push({ name: "*", as: "*", withDefault: true });
+      whole.reference.passedOn.push({ name: "*", as: "*" });
     } else if (whole) whole.reference.passedOn.push({ name: whole.name, as: "default" });
     const exported = [
       ...statement.descendantsOfType("export_specifier").map(specifierNames),
@@ -136,12 +137,28 @@ function passOnImported(
   }
 }
 
+const exportsTarget = /^(?:module\.exports\b|exports\.)/;
+
+// The export assignment a value lands in, not counting what a function only does when called.
+function exportedBy(call: Node): Node | undefined {
+  for (let node = call.parent; node; node = node.parent) {
+    if (/function|class|method/.test(node.type)) return undefined;
+    if (node.type === "assignment_expression") {
+      return exportsTarget.test(node.childForFieldName("left")?.text ?? "") ? node : undefined;
+    }
+  }
+  return undefined;
+}
+
 const assignsExports = (root: Node) =>
   root
     .descendantsOfType("assignment_expression")
-    .some((assignment) =>
-      /^(?:module\.exports\b|exports\.)/.test(assignment.childForFieldName("left")?.text ?? ""),
-    );
+    .some((assignment) => exportsTarget.test(assignment.childForFieldName("left")?.text ?? "")) ||
+  root.namedChildren.some(
+    (statement) =>
+      statement.type === "export_statement" &&
+      statement.children.some((child) => child.type === "="),
+  );
 
 function sourceOf(node: Node): Node | null {
   return (
