@@ -93,6 +93,8 @@ test("consumers of changed contracts and files", async () => {
   );
   expect(model.neighbours.find((found) => found.path === "src/far.ts")?.offMap).toBe(true);
   expect(model.neighbours.find((found) => found.path === "src/index.ts")?.offMap).toBeUndefined();
+  // The links of files that are only there for a consumer list are kept too.
+  expect(model.graph.head).toContainEqual({ from: "src/far.ts", to: "src/index.ts" });
 });
 
 test("an unchanged default import of a CommonJS file is found in the head", async () => {
@@ -175,5 +177,4 @@ test("a consumer's side and lines follow what the head still takes", async () =>
   ).toEqual([1, 2]);
   const quoted = model.contracts.find((found) => found.path === "quoted.ts");
   expect(quoted?.consumers?.map((found) => found.path)).toEqual(["asked.ts"]);
-  expect(model.graph.head).toContainEqual({ from: "far.ts", to: "index.ts" });
 });
