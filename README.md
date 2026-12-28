@@ -41,6 +41,8 @@ pnpm install
 pnpm add --global .
 ```
 
+`pnpm install` also fetches TypeScript, which Hawat uses to follow imports, with the program for your system (Linux, macOS, Windows and others, on the usual processors). You don't install it yourself. Don't pass `--no-optional`: it leaves that program out.
+
 The last command makes `hawat` available in every folder. If pnpm says its global folder isn't in your `PATH`, run `pnpm setup`, open a new terminal and try again.
 
 **2. Make your first review**
@@ -93,6 +95,7 @@ The last command rebuilds the review page; `pnpm install` alone skips it when no
 
 Hawat is new. Known limits:
 
+- On a system TypeScript has no program for, Hawat can't review a repository with TypeScript or JavaScript in it.
 - Tested on Linux, with Chrome (as Chromium) and Firefox. Not yet tested on macOS, Windows or Safari.
 - "Breaking" is judged from the code's shape, not from who uses it. A function nobody calls still counts.
 - Imports through a workspace package name don't show on the map.
