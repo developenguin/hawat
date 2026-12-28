@@ -16,3 +16,5 @@ Known limits (also for the PR):
 - `const x = require("./y"); module.exports = x` and `export const b = a` of an import aren't followed.
 - A file that can't be parsed gives no imports, so it is never listed as a consumer. The parser also rejects some valid TypeScript: `export type * from`, `export import x = require()`, `import("./x").Foo<string>`.
 - A dynamic `import()` with `.then`, `.catch` or `.finally` counts as the whole module.
+
+Open question: the third review isn't clean (1 blocking: a direct importer that exports again is dropped when the changed file has no known export names). Fix and review once more, or stop here?

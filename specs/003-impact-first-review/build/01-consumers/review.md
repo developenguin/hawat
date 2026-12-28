@@ -15,3 +15,5 @@ Round 1 (reviewer): 2 blocking, 5 to fix, 2 notes.
 | R9 | `module.exports = x` limit unlogged | In log |
 
 Round 2: 3 blocking (consumers missed behind `module.exports = require()` and behind index files for files without known exports; a test that hid the first), 3 to fix (`import = require` passed on; `*` against a name in `side`; rename and line tests), 2 notes. All fixed.
+
+Round 3: 1 blocking (R1: that direct importer), 6 to fix (wrong line after `* as` to another name; unnamed files behind `export *`; missing tests for loops, `export *` contracts and several statements; `export = x`), 1 note (line range in a class field).
