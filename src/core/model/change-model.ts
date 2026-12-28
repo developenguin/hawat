@@ -86,7 +86,7 @@ export type FileChange = {
   consumers: Consumer[];
 };
 
-// A changed file before the import graph says who uses it.
+// A changed file before the import graph says who consumes it.
 export type UnlinkedFile = Omit<FileChange, "consumers">;
 
 // The JSON shape is the one in interface-change-model.md; the parts of it that nothing produces

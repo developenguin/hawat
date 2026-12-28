@@ -99,3 +99,14 @@ test("a renamed file that drops an export is marked as breaking", () => {
   );
   expect(map.nodes.map((node) => node.breaking)).toEqual([true]);
 });
+
+test("a file that is only there for a consumer list is not on the map", () => {
+  const map = buildMap(
+    model({
+      files: [file("a.ts", "changed")],
+      neighbours: [{ path: "far.ts", kind: "supported", offMap: true }],
+      graph: { base: [], head: [{ from: "far.ts", to: "a.ts" }] },
+    }),
+  );
+  expect(JSON.stringify(map)).not.toContain("far.ts");
+});

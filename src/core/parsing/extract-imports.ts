@@ -98,20 +98,15 @@ function readCall(call: Node, reference: ModuleReference) {
       return;
     }
   }
-  // `import("./x").Name` in a type names one export; at run time the property is a promise's.
+  // `import("./x").Name` names one export, unless it is a method of the promise.
   const property =
-    parent?.type === "member_expression" && isInType(parent)
+    parent?.type === "member_expression" && call.childForFieldName("function")?.type === "import"
       ? parent.childForFieldName("property")?.text
       : undefined;
-  reference.names.push(property ?? "*");
+  reference.names.push(property === undefined || promiseMethods.has(property) ? "*" : property);
 }
 
-function isInType(node: Node): boolean {
-  for (let current = node.parent; current; current = current.parent) {
-    if (/^type_(?:annotation|alias_declaration|arguments)$/.test(current.type)) return true;
-  }
-  return false;
-}
+const promiseMethods = new Set(["then", "catch", "finally"]);
 
 // `export { a }` and `export default a` of something imported hand it on.
 function passOnImported(

@@ -37,7 +37,7 @@ try {
   if (changed.length !== 100) process.exitCode = 1;
   review(repository);
 
-  console.log("1 changed file, used by 100 through an index file");
+  console.log("1 changed file, consumed by 100 through an index file");
   review(reExportedChangeRepository());
 } finally {
   removeTemporaryDirectories();

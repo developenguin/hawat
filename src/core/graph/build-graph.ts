@@ -23,6 +23,7 @@ import {
   importersOf,
   type ResolvedReference,
   type SideModules,
+  type Take,
 } from "./consumers.ts";
 import { describeNeighbour } from "./describe-neighbour.ts";
 import { resolveAsset, resolveImport } from "./resolve-import.ts";
@@ -51,8 +52,8 @@ const trackedKinds = new Set<ContractKind>([
   "re-export",
 ]);
 
-// Import edges of both snapshots (R14), who uses each changed file and contract, the unchanged
-// files next to changed ones (R13) or using them from further away, and the edges between all
+// Import edges of both snapshots (R14), who consumes each changed file and contract, the unchanged
+// files next to changed ones (R13) or consuming them from further away, and the edges between all
 // these. Resolution looks only at each snapshot's file list.
 export async function buildGraph(
   base: Snapshot,
@@ -154,31 +155,33 @@ function linker(files: readonly UnlinkedFile[], base: ReadSide, head: ReadSide) 
 
   return (item: { base: string; head: string }, find: Find): Consumer[] => {
     const consumers = new Map<string, Consumer>();
-    const note = (path: string, side: Consumer["side"], lines: Range[]) => {
+    const note = (path: string, side: Consumer["side"], statements: { lines: Range }[]) => {
       if (path === item.head || consumers.has(path)) return;
+      const lines = [...new Map(statements.map(({ lines: range }) => [range.startLine, range]))]
+        .toSorted(([first], [second]) => first - second)
+        .map(([, range]) => range);
       consumers.set(path, { path, changed: changed.has(path), side, lines });
     };
-    for (const [path, lines] of find(head, headImporters, item.head)) note(path, "head", lines);
-    for (const [path, lines] of find(base, baseImporters, item.base)) {
-      const headPath = renamedTo.get(path) ?? path;
-      const specifiers = new Set(
-        base.modules
-          .get(path)
-          ?.references.filter((reference) =>
-            lines.some((range) => range.startLine === reference.lines.startLine),
-          )
-          .map((reference) => reference.specifier),
+    for (const [path, takes] of find(head, headImporters, item.head)) {
+      note(
+        path,
+        "head",
+        takes.map(({ reference }) => reference),
       );
-      const still = head.statements
-        .get(headPath)
-        ?.filter((reference) => specifiers.has(reference.specifier));
-      if (still?.length)
+    }
+    for (const [path, takes] of find(base, baseImporters, item.base)) {
+      const headPath = renamedTo.get(path) ?? path;
+      const still = (head.statements.get(headPath) ?? []).filter((statement) =>
+        takes.some((take) => stillTakes(statement, take)),
+      );
+      if (still.length > 0) note(headPath, "head", still);
+      else {
         note(
           headPath,
-          "head",
-          still.map((reference) => reference.lines),
+          "base",
+          takes.map(({ reference }) => reference),
         );
-      else note(headPath, "base", lines);
+      }
     }
     return [...consumers.values()].toSorted(
       (first, second) =>
@@ -186,6 +189,12 @@ function linker(files: readonly UnlinkedFile[], base: ReadSide, head: ReadSide) 
     );
   };
 }
+
+const stillTakes = (statement: ModuleReference, { reference, name }: Take) =>
+  statement.specifier === reference.specifier &&
+  (name === undefined ||
+    statement.names.includes(name) ||
+    statement.passedOn.some((passed) => passed.name === name));
 
 async function readSide(snapshot: Snapshot, parsers: Parsers): Promise<ReadSide> {
   const paths = new Set(snapshot.entries.map((entry) => entry.path));

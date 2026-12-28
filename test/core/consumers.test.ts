@@ -19,6 +19,7 @@ const repository = buildFixtureRepository([
       "src/unrelated.ts": 'import { other } from "./index";\n',
       "src/adapted.ts": '// a\nimport { format } from "./money";\n',
       "src/dropped.ts": 'import { format } from "./money";\n',
+      "src/trimmed.ts": 'import { format, other } from "./money";\n',
       "src/stale.ts": 'import { gone } from "./gone";\n',
       "page.html": '<link href="look.css" rel="stylesheet">\n',
       "look.css": ".a {}\n",
@@ -31,6 +32,7 @@ const repository = buildFixtureRepository([
       "src/gone.ts": null,
       "src/adapted.ts": '// b\n\nimport { format } from "./money";\n',
       "src/dropped.ts": "export {};\n",
+      "src/trimmed.ts": 'import { other } from "./money";\n',
       "look.css": ".b {}\n",
     },
   },
@@ -45,6 +47,7 @@ test("consumers of changed contracts and files", async () => {
     { path: "src/far.ts", changed: false, side: "head", lines: lines(1) },
     { path: "src/adapted.ts", changed: true, side: "head", lines: lines(3) },
     { path: "src/dropped.ts", changed: true, side: "base", lines: lines(1) },
+    { path: "src/trimmed.ts", changed: true, side: "base", lines: lines(1) },
   ]);
   expect(contract("gone")?.consumers).toEqual([
     { path: "src/stale.ts", changed: false, side: "head", lines: lines(1) },

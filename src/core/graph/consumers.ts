@@ -1,5 +1,4 @@
 import type { ModuleReference } from "../parsing/extract-imports.ts";
-import type { Range } from "../model/change-model.ts";
 
 export type ResolvedReference = ModuleReference & { to: string };
 
@@ -15,20 +14,24 @@ export function importersOf(modules: SideModules["modules"]): Importers {
   const importers: Importers = new Map();
   for (const [from, { references }] of modules) {
     for (const reference of references) {
-      const known = importers.get(reference.to) ?? [];
-      importers.set(reference.to, [...known, { from, reference }]);
+      const known = importers.get(reference.to);
+      if (known) known.push({ from, reference });
+      else importers.set(reference.to, [{ from, reference }]);
     }
   }
   return importers;
 }
 
-export type Found = Map<string, Range[]>;
+// A statement by which a consumer takes something, and the name it takes it under; no name for a
+// side-effect import.
+export type Take = { reference: ResolvedReference; name?: string };
 
-function add(found: Found, path: string, lines: Range) {
-  const known = found.get(path) ?? [];
-  if (!known.some((range) => range.startLine === lines.startLine)) {
-    found.set(path, [...known, lines]);
-  }
+export type Found = Map<string, Take[]>;
+
+function add(found: Found, path: string, take: Take) {
+  const known = found.get(path);
+  if (known) known.push(take);
+  else found.set(path, [take]);
 }
 
 // The files that import `name` from `path`, following whatever hands it on, renames included.
@@ -47,23 +50,17 @@ export function consumersOfName(
     visited.add(key);
     const commonjs = side.modules.get(next.path)?.commonjs === true;
     for (const { from, reference } of importers.get(next.path) ?? []) {
-      const { names } = reference;
-      if (
-        names.includes(next.name) ||
-        names.includes("*") ||
-        (commonjs && names.includes("default"))
-      ) {
-        add(found, from, reference.lines);
-      }
+      // The default of a CommonJS file is the whole module.
+      const wanted = new Set([next.name, "*", ...(commonjs ? ["default"] : [])]);
+      const taken = reference.names.find((candidate) => wanted.has(candidate));
+      if (taken !== undefined) add(found, from, { reference, name: taken });
       for (const passed of reference.passedOn) {
         if (passed.name === "*" && passed.as === "*") {
           const handedOn = next.name !== "default" || passed.withDefault === true;
           if (handedOn && !side.declaredNames(from).has(next.name)) {
             pending.push({ path: from, name: next.name });
           }
-        } else if (passed.name === "*" || passed.name === next.name) {
-          pending.push({ path: from, name: passed.as });
-        }
+        } else if (wanted.has(passed.name)) pending.push({ path: from, name: passed.as });
       }
     }
   }
@@ -71,15 +68,26 @@ export function consumersOfName(
   return found;
 }
 
+// A file's own exports and those behind its `export *`, which never passes on a default.
+function exportedNames(side: SideModules, path: string, visited = new Set<string>()): string[] {
+  if (visited.has(path)) return [];
+  visited.add(path);
+  const behindStar = (side.modules.get(path)?.references ?? [])
+    .filter(({ passedOn }) => passedOn.some(({ name, as }) => name === "*" && as === "*"))
+    .flatMap(({ to }) => exportedNames(side, to, visited))
+    .filter((name) => name !== "default");
+  return [...side.declaredNames(path), ...behindStar];
+}
+
 // Direct importers, except those that only hand names on, plus whoever imports one of its exports.
 export function consumersOfFile(side: SideModules, importers: Importers, path: string): Found {
   const found: Found = new Map();
   for (const { from, reference } of importers.get(path) ?? []) {
-    if (reference.names.length > 0 || reference.passedOn.length === 0) {
-      add(found, from, reference.lines);
-    }
+    const [name] = reference.names;
+    if (name !== undefined) add(found, from, { reference, name });
+    else if (reference.passedOn.length === 0) add(found, from, { reference });
   }
-  for (const name of side.declaredNames(path)) {
+  for (const name of new Set(exportedNames(side, path))) {
     consumersOfName(side, importers, path, name, found);
   }
   found.delete(path);

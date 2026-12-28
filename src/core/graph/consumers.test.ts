@@ -24,14 +24,14 @@ function sideOf(sources: Record<string, string>, declared: Record<string, string
   return { side, importers: importersOf(modules) };
 }
 
-const usersOf = (name: string, sources: Record<string, string>, declared = {}) => {
+const consumersOf = (name: string, sources: Record<string, string>, declared = {}) => {
   const { side, importers } = sideOf(sources, declared);
   return [...consumersOfName(side, importers, "x", name).keys()].toSorted();
 };
 
 test("an import of the exact name, renamed or not, counts; another name doesn't", () => {
   expect(
-    usersOf("a", {
+    consumersOf("a", {
       named: 'import { a } from "x";',
       renamed: 'import { a as b } from "x";',
       typed: 'import type { a } from "x";',
@@ -44,7 +44,7 @@ test("an import of the exact name, renamed or not, counts; another name doesn't"
 
 test("taking the whole module counts for every name", () => {
   expect(
-    usersOf("a", {
+    consumersOf("a", {
       namespace: 'import * as ns from "x";',
       required: 'const x = require("x");',
       dynamic: 'const load = () => import("x").then((m) => m.a);',
@@ -54,17 +54,17 @@ test("taking the whole module counts for every name", () => {
 
 test("a default import is the name default", () => {
   const sources = { user: 'import x from "x";' };
-  expect(usersOf("default", sources)).toEqual(["user"]);
-  expect(usersOf("a", sources)).toEqual([]);
+  expect(consumersOf("default", sources)).toEqual(["user"]);
+  expect(consumersOf("a", sources)).toEqual([]);
 });
 
 test("a default import of a CommonJS file takes every name", () => {
-  expect(usersOf("a", { x: "exports.a = 1;", user: 'import x from "x";' })).toEqual(["user"]);
+  expect(consumersOf("a", { x: "exports.a = 1;", user: 'import x from "x";' })).toEqual(["user"]);
 });
 
 test("names are followed through files that hand them on, renames and cycles included", () => {
   expect(
-    usersOf("a", {
+    consumersOf("a", {
       index: 'export { a as b } from "x";',
       star: 'export * from "index";',
       user: 'import { b } from "star";',
@@ -75,7 +75,7 @@ test("names are followed through files that hand them on, renames and cycles inc
 
 test("a file that imports a name and exports it again is listed, and so are its importers", () => {
   expect(
-    usersOf("a", {
+    consumersOf("a", {
       middle: 'import { a } from "x"; export { a as b };',
       user: 'import { b } from "middle";',
     }),
@@ -84,13 +84,13 @@ test("a file that imports a name and exports it again is listed, and so are its 
 
 test("export * passes on no default and loses to a name of the file itself", () => {
   const sources = { index: 'export * from "x";', user: 'import d, { a } from "index";' };
-  expect(usersOf("default", sources)).toEqual([]);
-  expect(usersOf("a", sources, { index: ["a"] })).toEqual([]);
+  expect(consumersOf("default", sources)).toEqual([]);
+  expect(consumersOf("a", sources, { index: ["a"] })).toEqual([]);
 });
 
 test("module.exports = require() passes default on too", () => {
   expect(
-    usersOf("default", {
+    consumersOf("default", {
       index: 'module.exports = require("x");',
       user: 'import d from "index";',
     }),
@@ -99,7 +99,7 @@ test("module.exports = require() passes default on too", () => {
 
 test("importers of a module passed on as one object use every name", () => {
   expect(
-    usersOf("a", {
+    consumersOf("a", {
       one: 'export * as ns from "x";',
       two: 'import * as ns from "x"; export { ns };',
       first: 'import { ns } from "one";',
@@ -121,7 +121,34 @@ test("a file's consumers are its importers and those of its exports, not mere pa
 });
 
 test("a file is never its own consumer", () => {
-  expect(usersOf("a", { index: 'export * from "x";', x: 'import { a } from "index";' })).toEqual(
-    [],
+  expect(
+    consumersOf("a", { index: 'export * from "x";', x: 'import { a } from "index";' }),
+  ).toEqual([]);
+});
+
+test("names behind a second index file are followed", () => {
+  const { side, importers } = sideOf(
+    {
+      inner: 'export * from "x";',
+      outer: 'export * from "inner";',
+      user: 'import { a } from "outer";',
+      unrelated: 'import { b } from "outer";',
+    },
+    { x: ["a"] },
   );
+  expect([...consumersOfFile(side, importers, "inner").keys()]).toEqual(["user"]);
+});
+
+test("a passed-on default of a CommonJS file is the whole module", () => {
+  expect(
+    consumersOf("a", {
+      x: "exports.b = 1;",
+      index: 'export { default as lib } from "x";',
+      user: 'import { lib } from "index";',
+    }),
+  ).toEqual(["user"]);
+});
+
+test("a type written with import() names one export, in any type position", () => {
+  expect(consumersOf("a", { user: 'const v = 1 as import("x").b;' })).toEqual([]);
 });

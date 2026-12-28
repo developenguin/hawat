@@ -11,3 +11,8 @@
 Sizes (`pnpm test:perf`): 100 changed files 3.23 MB (3.22 MB before); 100 consumers through an index file 0.85 MB.
 
 Golden files: `schemaVersion` 2, `consumers` on files and contracts, new fingerprints.
+
+Known limits (also for the PR):
+- `const x = require("./y"); module.exports = x` and `export const b = a` of an import aren't followed.
+- A file that can't be parsed has no consumers to give.
+- A dynamic `import()` with `.then`, `.catch` or `.finally` counts as the whole module.

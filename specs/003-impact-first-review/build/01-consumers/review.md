@@ -1,0 +1,15 @@
+# 01-consumers: review
+
+Round 1 (reviewer): 2 blocking, 5 to fix, 2 notes.
+
+| Id | Finding | Outcome |
+|---|---|---|
+| R1 | Consumers behind stacked `export *` files missed | Fixed |
+| R2 | `side`/`lines` wrong when a statement keeps other names | Fixed |
+| R3 | CommonJS default passed on | Fixed |
+| R4 | No test that the map skips `offMap` | Added |
+| R5 | `lines` unsorted and repeated | Fixed |
+| R6 | `import().Name` only seen in some type positions | Fixed |
+| R7 | "user" where "consumer" is meant | Fixed |
+| R8 | Quadratic importer index | Fixed |
+| R9 | `module.exports = x` limit unlogged | In log |
