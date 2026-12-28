@@ -42,3 +42,10 @@ The fourth review found 1 blocking (unknown `export *` beside a known name), 2 w
 - Fixed: consumers behind a modern hand-on followed by an old-style one (block, also found by the validator); namespaces passed round in a circle; tests for the side and line rules, the circle guard and default hand-on; ADR 0013 and PROJECT.md; TypeScript not started without TS or JS files.
 - Limits to list: JSDoc imports; no TypeScript binary for a platform means no review of TS or JS repositories; a very large index file imported whole by many files is slow (400 `export *` lines, 200 importers: 5 s a side).
 - Combinations: 587, all pass.
+
+## Sixth review (rebuild, round 2): nothing blocking
+
+- Fixed: names written as strings lost behind `export *`; a file still imported by a bare `import` marked old; missing tests (links of off-map files, walking a file both ways, `require()` inside a function, line order).
+- Listed as limits in design.md: over-listing past old-style files; `import defer`; platforms without a TypeScript binary.
+- For the user: spec scenario "another name from the same module is not listed" does not hold for old-style files; the spec is not edited.
+- One `pnpm check` run by the reviewer failed once in `test/cli/pull-requests.test.ts` ("review page hasn't been built yet"), likely the validator rebuilding `dist/` at the same time; three reruns passed.

@@ -50,9 +50,13 @@ function statementOf(node: Node): Node {
   return current;
 }
 
+// A name written as a string, as in `export { a as "a-b" }`, without its quotes.
+export const unquoted = (name: string) => name.replace(/^(["'])(.*)\1$/, "$2");
+
 const specifierNames = (specifier: Node) => {
   const name = specifier.childForFieldName("name")?.text ?? "";
-  return { name, as: specifier.childForFieldName("alias")?.text ?? name };
+  const as = specifier.childForFieldName("alias")?.text ?? name;
+  return { name: unquoted(name), as: unquoted(as) };
 };
 
 function readImport(

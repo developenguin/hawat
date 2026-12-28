@@ -10,7 +10,7 @@ import type {
   UnlinkedFile,
 } from "../model/change-model.ts";
 import type { Parsers } from "../parsing/parsers.ts";
-import type { ModuleReference } from "../parsing/extract-imports.ts";
+import { type ModuleReference, unquoted } from "../parsing/extract-imports.ts";
 import { compareUtf8 } from "../sorting.ts";
 import { decodeText } from "../snapshot/decode.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
@@ -85,7 +85,7 @@ export async function buildGraph(
           consumers: link({ base: contract.path, head: contract.path }, (index, path) =>
             contract.kind === "re-export" && contract.name === "*"
               ? index.ofFile(path)
-              : index.ofName(path, contract.name),
+              : index.ofName(path, unquoted(contract.name)),
           ),
         }
       : contract,
@@ -190,7 +190,8 @@ function linker(files: readonly UnlinkedFile[], base: ReadSide, head: ReadSide) 
 const stillTakes = (statement: ModuleReference, { reference, sought }: Take) =>
   statement.specifier === reference.specifier &&
   (sought === undefined ||
-    (sought === "*" && statement.names.length > 0) ||
+    // "*" asks for the file, which any statement naming it still imports.
+    sought === "*" ||
     statement.names.includes("*") ||
     statement.names.includes(sought) ||
     statement.passedOn.some((passed) => passed.name === sought));

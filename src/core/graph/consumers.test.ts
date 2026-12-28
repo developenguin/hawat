@@ -206,3 +206,22 @@ test("an imported default export of something imported is handed on", () => {
   });
   expect(names(index.ofFile("logo"))).toEqual(["app", "middle"]);
 });
+
+test("a file that hands a name on both ways is walked for each", () => {
+  const sources = {
+    x,
+    index: 'export * from "x"; export * from "old";',
+    old: 'module.exports = require("x");',
+    app: 'import { z } from "index";',
+  };
+  expect(consumersOf("a", sources)).toContain("app");
+});
+
+test("a require() a function makes when called hands nothing on", () => {
+  const sources = {
+    x,
+    lazy: 'exports.load = () => require("x");',
+    app: 'import "lazy"; import l from "lazy";',
+  };
+  expect(consumersOf("a", sources)).toEqual(["lazy"]);
+});

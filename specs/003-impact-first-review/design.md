@@ -29,7 +29,9 @@ TypeScript 7 says where each imported name comes from (ADR 0018). `extractImport
 - A consumer is marked "changed" when its file is changed, for whatever reason; otherwise "not changed".
 - Tracked for TypeScript and JavaScript contracts. Endpoints, routes, HTML and CSS contracts have no consumer list ("not tracked"). A file item of any kind lists its direct importers.
 - Consumers that aren't neighbours (behind a re-export) are added with `offMap: true`: their code can be shown, the full map leaves them out (ADR 0018).
-- Limits: a file our parser rejects (`export type * from`, `import("./x").Name[]`) has no imports of its own; CommonJS files that pass on a `require()` through a variable are not followed; imports written in JavaScript comments (`/** @import */`) are not seen.
+- Limits: a file our parser rejects (`export type * from`, `import("./x").Name[]`) has no imports of its own; CommonJS files that pass on a `require()` through a variable are not followed; imports written in JavaScript comments (`/** @import */`) and `import defer` are not seen.
+- Listed too often: past an old-style file the name handed on isn't checked, and a file that assigns `exports.x` anywhere, a parameter called `exports` included, counts as old-style.
+- A platform TypeScript ships no binary for gets no review of a repository with TS or JS files. A very large index file that many files import whole is slow (400 lines, 200 importers: 5 s a side).
 
 ### "Uses" in the small graph
 The files that the item's file imports. For a contract this is its file's imports, labelled "Its file imports": Hawat does not know which of them the one item uses.

@@ -128,6 +128,11 @@ test("a consumer's side and lines follow what the head still takes", async () =>
         "passed.ts": 'import { gone } from "./gone";\n',
         "kept.ts": 'import { gone } from "./gone";\n',
         "renamed.ts": 'import { gone } from "./gone";\n',
+        "bare.ts": 'import { gone } from "./gone";\n',
+        "quoted.ts": "const q = () => 1;\nexport { q as 'a-b' };\n",
+        "quotes.ts": 'export * from "./quoted";\n',
+        "asked.ts": 'import { "a-b" as q } from "./quotes";\n',
+        "order.ts": 'import { format } from "./index";\nimport "./money";\n',
         "spread.js": 'const { a } = require(\n  "./x",\n);\n',
       },
     },
@@ -141,6 +146,8 @@ test("a consumer's side and lines follow what the head still takes", async () =>
         "whole.ts": 'import * as gone from "./gone";\n',
         "passed.ts": 'export { gone } from "./gone";\n',
         "renamed.ts": 'import { other } from "./gone";\n',
+        "bare.ts": 'import "./gone";\n',
+        "quoted.ts": "const q = (n: number) => n;\nexport { q as 'a-b' };\n",
       },
     },
   ]);
@@ -155,9 +162,18 @@ test("a consumer's side and lines follow what the head still takes", async () =>
     "passed.ts": "head",
     "whole.ts": "head",
     "renamed.ts": "base",
+    "bare.ts": "base",
   });
   const gone = model.files.find((found) => found.path === "gone.ts")?.consumers ?? [];
   // The file is still imported, whatever name is asked of it.
   expect(sides(gone)["renamed.ts"]).toBe("head");
-  expect(of("format").map((found) => found.path)).toEqual(["far.ts"]);
+  expect(sides(gone)["bare.ts"]).toBe("head");
+  expect(of("format").map((found) => found.path)).toEqual(["far.ts", "order.ts"]);
+  const money = model.files.find((found) => found.path === "money.ts")?.consumers ?? [];
+  expect(
+    money.find((found) => found.path === "order.ts")?.lines.map((line) => line.startLine),
+  ).toEqual([1, 2]);
+  const quoted = model.contracts.find((found) => found.path === "quoted.ts");
+  expect(quoted?.consumers?.map((found) => found.path)).toEqual(["asked.ts"]);
+  expect(model.graph.head).toContainEqual({ from: "far.ts", to: "index.ts" });
 });
