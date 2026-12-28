@@ -56,8 +56,10 @@ export function consumersOfName(
       if (taken !== undefined) add(found, from, { reference, name: taken });
       for (const passed of reference.passedOn) {
         if (passed.name === "*" && passed.as === "*") {
-          const handedOn = next.name !== "default" || passed.withDefault === true;
-          if (handedOn && !side.declaredNames(from).has(next.name)) {
+          const handedOn =
+            passed.withDefault === true ||
+            (next.name !== "default" && !side.declaredNames(from).has(next.name));
+          if (handedOn) {
             pending.push({ path: from, name: next.name });
           }
         } else if (wanted.has(passed.name)) pending.push({ path: from, name: passed.as });
@@ -72,10 +74,12 @@ export function consumersOfName(
 function exportedNames(side: SideModules, path: string, visited = new Set<string>()): string[] {
   if (visited.has(path)) return [];
   visited.add(path);
-  const behindStar = (side.modules.get(path)?.references ?? [])
-    .filter(({ passedOn }) => passedOn.some(({ name, as }) => name === "*" && as === "*"))
-    .flatMap(({ to }) => exportedNames(side, to, visited))
-    .filter((name) => name !== "default");
+  const behindStar = (side.modules.get(path)?.references ?? []).flatMap(({ to, passedOn }) => {
+    const star = passedOn.find(({ name, as }) => name === "*" && as === "*");
+    if (star === undefined) return [];
+    const names = exportedNames(side, to, visited);
+    return star.withDefault ? names : names.filter((name) => name !== "default");
+  });
   return [...side.declaredNames(path), ...behindStar];
 }
 
@@ -86,6 +90,10 @@ export function consumersOfFile(side: SideModules, importers: Importers, path: s
     const [name] = reference.names;
     if (name !== undefined) add(found, from, { reference, name });
     else if (reference.passedOn.length === 0) add(found, from, { reference });
+    // A file without known export names, such as an image, is still handed on by name.
+    for (const { name: passed, as } of reference.passedOn) {
+      if (passed !== "*" || as !== "*") consumersOfName(side, importers, from, as, found);
+    }
   }
   for (const name of new Set(exportedNames(side, path))) {
     consumersOfName(side, importers, path, name, found);

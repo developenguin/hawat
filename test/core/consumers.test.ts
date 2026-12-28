@@ -23,6 +23,8 @@ const repository = buildFixtureRepository([
       "src/stale.ts": 'import { gone } from "./gone";\n',
       "page.html": '<link href="look.css" rel="stylesheet">\n',
       "look.css": ".a {}\n",
+      "src/old-consumer.ts": '// keep\n// keep\nimport { other } from "./money";\n',
+      "src/switched.ts": 'import * as gone from "./gone";\n',
     },
   },
   {
@@ -34,6 +36,9 @@ const repository = buildFixtureRepository([
       "src/dropped.ts": "export {};\n",
       "src/trimmed.ts": 'import { other } from "./money";\n',
       "look.css": ".b {}\n",
+      "src/old-consumer.ts": null,
+      "src/new-consumer.ts": '// keep\n// keep\nimport { other } from "./money";\n',
+      "src/switched.ts": 'import { gone } from "./gone";\n',
     },
   },
 ]);
@@ -51,7 +56,12 @@ test("consumers of changed contracts and files", async () => {
   ]);
   expect(contract("gone")?.consumers).toEqual([
     { path: "src/stale.ts", changed: false, side: "head", lines: lines(1) },
+    { path: "src/switched.ts", changed: true, side: "head", lines: lines(1) },
   ]);
+  const moneyConsumers = file("src/money.ts")?.consumers.map((consumer) => consumer.path);
+  expect(moneyConsumers).toContain("src/new-consumer.ts");
+  expect(moneyConsumers).not.toContain("src/old-consumer.ts");
+  expect(file("look.css")?.consumers[0]?.lines).toEqual(lines(1));
   const cssContract = model.contracts.find((found) => found.kind === "css-class");
   expect(cssContract).toBeDefined();
   expect(cssContract).not.toHaveProperty("consumers");

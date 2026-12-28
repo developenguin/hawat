@@ -13,3 +13,5 @@ Round 1 (reviewer): 2 blocking, 5 to fix, 2 notes.
 | R7 | "user" where "consumer" is meant | Fixed |
 | R8 | Quadratic importer index | Fixed |
 | R9 | `module.exports = x` limit unlogged | In log |
+
+Round 2: 3 blocking (consumers missed behind `module.exports = require()` and behind index files for files without known exports; a test that hid the first), 3 to fix (`import = require` passed on; `*` against a name in `side`; rename and line tests), 2 notes. All fixed.

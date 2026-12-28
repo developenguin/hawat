@@ -60,14 +60,15 @@ function readImport(
   reference: ModuleReference,
   locals: Map<string, { reference: ModuleReference; name: string }>,
 ) {
-  if (node.descendantsOfType("import_require_clause").length > 0) {
-    reference.names.push("*");
-    return;
-  }
   const take = (name: string, local: string) => {
     reference.names.push(name);
     locals.set(local, { reference, name });
   };
+  const [required] = node.descendantsOfType("import_require_clause");
+  if (required) {
+    take("*", required.namedChildren[0]?.text ?? "");
+    return;
+  }
   const clause = node.namedChildren.find((child) => child.type === "import_clause");
   for (const part of clause?.namedChildren ?? []) {
     if (part.type === "identifier") take("default", part.text);
