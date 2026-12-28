@@ -19,7 +19,7 @@ TypeScript 7 says where each imported name comes from (ADR 0018). `extractImport
 - Each side gets one TypeScript program over its TS and JS files, held in memory. Hawat's own path resolution is plugged in, so both agree on which file an import means.
 - `default` import → name `default`. `import * as`, `require()`, `import()` and `import x = require()` → every name. A side-effect import names nothing.
 - A consumer of `(file, name)` imports that name, however it was handed on: re-export, rename, `export *`, namespace.
-- A name TypeScript doesn't list for the imported file counts as the whole file: images, stylesheets, `module.exports = value`, a removed name, a name from a package behind `export *`.
+- Importing anything from a file whose names can't be traced counts as the whole file: images, stylesheets, CommonJS and `export =` files. A name TypeScript can't find elsewhere (from a package behind `export *`) counts for the file, not for its other contracts.
 - Past a CommonJS or `export =` file, or a non-code file, names aren't traced: whoever imports a file that hands it on consumes it whole.
 - A file that only passes a name on with `export … from` is not listed for it. A file that imports a name and exports it again is listed, and so are its importers.
 - The consumers of an `export *` contract are those of the file containing that line.
@@ -29,7 +29,7 @@ TypeScript 7 says where each imported name comes from (ADR 0018). `extractImport
 - A consumer is marked "changed" when its file is changed, for whatever reason; otherwise "not changed".
 - Tracked for TypeScript and JavaScript contracts. Endpoints, routes, HTML and CSS contracts have no consumer list ("not tracked"). A file item of any kind lists its direct importers.
 - Consumers that aren't neighbours (behind a re-export) are added with `offMap: true`: their code can be shown, the full map leaves them out (ADR 0018).
-- Limits: a file our parser rejects (`export type * from`, `import("./x").Name[]`) has no imports of its own; CommonJS files that pass on a `require()` through a variable are not followed.
+- Limits: a file our parser rejects (`export type * from`, `import("./x").Name[]`) has no imports of its own; CommonJS files that pass on a `require()` through a variable are not followed; imports written in JavaScript comments (`/** @import */`) are not seen.
 
 ### "Uses" in the small graph
 The files that the item's file imports. For a contract this is its file's imports, labelled "Its file imports": Hawat does not know which of them the one item uses.

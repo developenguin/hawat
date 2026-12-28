@@ -55,22 +55,24 @@ export function indexConsumers(side: SideModules): ConsumerIndex {
     takesOf(side.modules, exportsOf, untraceable),
   );
 
-  // Whoever imports a file that hands `path` on where names can't be traced takes it whole.
+  // Walks every file that hands `path` on. Once that passes an old-style or non-code file, names
+  // can't be traced, and whoever imports from there takes it whole.
   const beyond = (path: string, found: Found, sought?: string) => {
-    const pending = [path];
-    const visited = new Set(pending);
-    for (let at = pending.pop(); at !== undefined; at = pending.pop()) {
+    const pending = [{ at: path, untraced: untraceable(path) }];
+    const visited = new Set<string>();
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      const { at, untraced } = next;
       for (const { from, reference } of importers.get(at) ?? []) {
-        if (at !== path) {
+        if (untraced && at !== path) {
           for (const name of reference.names)
             add(found, from, { reference, sought: sought ?? name });
         }
-        const followed =
-          reference.passedOn.length > 0 &&
-          (at !== path || untraceable(path) || side.modules.get(from)?.commonjs === true);
-        if (followed && !visited.has(from)) {
-          visited.add(from);
-          pending.push(from);
+        if (reference.passedOn.length === 0) continue;
+        const behind = untraced || side.modules.get(from)?.commonjs === true;
+        const key = `${behind}\0${from}`;
+        if (!visited.has(key)) {
+          visited.add(key);
+          pending.push({ at: from, untraced: behind });
         }
       }
     }

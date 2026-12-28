@@ -17,4 +17,4 @@ The map shows every changed file and the files next to them (R13). How far "next
 - A change to a deep file does not show the pages that use it indirectly. Hawat shows direct connections only; it does not trace every effect of a change.
 - The scenario "CSS and HTML connections" starts from a changed `styles/main.css`, so that the page that links it and the stylesheet it imports are both one step away.
 
-Amended by [0016](0016-consumers-from-import-names.md): consumers behind a re-export are in the review, off the map.
+Amended by [0018](0018-consumers-from-typescript.md): consumers behind a re-export are in the review, off the map.

@@ -7,6 +7,9 @@ import { modelOf } from "../fixtures/model-helper.ts";
 
 afterAll(removeTemporaryDirectories);
 
+const sides = (consumers: { path: string; side: string }[]) =>
+  Object.fromEntries(consumers.map(({ path, side }) => [path, side]));
+
 const lines = (startLine: number) => [{ startLine, endLine: startLine }];
 
 const repository = buildFixtureRepository([
@@ -107,4 +110,54 @@ test("an unchanged default import of a CommonJS file is found in the head", asyn
   expect(removed?.consumers).toEqual([
     { path: "app.ts", changed: false, side: "head", lines: lines(1) },
   ]);
+});
+
+test("a consumer's side and lines follow what the head still takes", async () => {
+  const statements = buildFixtureRepository([
+    {
+      files: {
+        "gone.ts": "export const gone = 1;\n",
+        "x.ts": "export const a = 1;\n",
+        "other.ts": "export const a = 2;\n",
+        "types.ts": "export type T = 1;\n",
+        "money.ts": "export const format = (a: number) => a;\n",
+        "index.ts": 'export type * from "./types";\nexport * from "./money";\n',
+        "far.ts": 'import { format } from "./index";\n',
+        "moved.ts": 'import { a } from "./x";\n',
+        "whole.ts": 'import { gone } from "./gone";\n',
+        "passed.ts": 'import { gone } from "./gone";\n',
+        "kept.ts": 'import { gone } from "./gone";\n',
+        "renamed.ts": 'import { gone } from "./gone";\n',
+        "spread.js": 'const { a } = require(\n  "./x",\n);\n',
+      },
+    },
+    {
+      branch: "feature",
+      files: {
+        "gone.ts": null,
+        "x.ts": "export const b = 1;\n",
+        "money.ts": "export const format = (a: string) => a;\n",
+        "moved.ts": 'import { a } from "./other";\n',
+        "whole.ts": 'import * as gone from "./gone";\n',
+        "passed.ts": 'export { gone } from "./gone";\n',
+        "renamed.ts": 'import { other } from "./gone";\n',
+      },
+    },
+  ]);
+  const model = await modelOf(statements, "master..feature");
+  const of = (name: string) =>
+    model.contracts.find((found) => found.name === name)?.consumers ?? [];
+
+  expect(sides(of("a"))).toEqual({ "spread.js": "head", "moved.ts": "base" });
+  expect(of("a")[0]?.lines).toEqual([{ startLine: 1, endLine: 3 }]);
+  expect(sides(of("gone"))).toEqual({
+    "kept.ts": "head",
+    "passed.ts": "head",
+    "whole.ts": "head",
+    "renamed.ts": "base",
+  });
+  const gone = model.files.find((found) => found.path === "gone.ts")?.consumers ?? [];
+  // The file is still imported, whatever name is asked of it.
+  expect(sides(gone)["renamed.ts"]).toBe("head");
+  expect(of("format").map((found) => found.path)).toEqual(["far.ts"]);
 });

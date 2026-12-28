@@ -71,9 +71,26 @@ const handOns: Record<string, HandOn> = {
   }),
 };
 
+// A modern hand-on, then an old-style one on top of it.
+for (const modern of [
+  "exportFrom",
+  "star",
+  "importThenExport",
+  "namespaceFrom",
+  "importNamespace",
+]) {
+  for (const old of ["moduleExports", "moduleExportsProperty", "moduleExportsSpread"]) {
+    handOns[`${modern}-${old}`] = (from, name) => {
+      const first = handOns[modern]!(from, name);
+      const second = handOns[old]!("./hand1", first.name ?? name);
+      return { files: [...first.files, ...second.files], name: second.name };
+    };
+  }
+}
+
 // `export *` never passes on a default, and passes nothing on from a file without exports.
 const impossible = (source: string, name: string, handOn: string) =>
-  ["star", "twoStars", "starThenExportFrom", "unknownStar"].includes(handOn) &&
+  ["star", "twoStars", "starThenExportFrom", "unknownStar"].includes(handOn.split("-")[0]!) &&
   (name === "default" || source === "asset");
 
 const takes = {
@@ -94,7 +111,9 @@ const cases = Object.entries(sources).flatMap(([label, source]) =>
           ([take]) =>
             take !== "defaulted" ||
             (handOn === "directly" && source.name === "default") ||
-            ["moduleExports", "moduleExportsSpread", "exportEquals"].includes(handOn),
+            ["moduleExports", "moduleExportsSpread", "exportEquals"].includes(
+              handOn.split("-").at(-1)!,
+            ),
         )
         .map(([take, statement]) => ({
           folder: `${label}-${handOn}-${take}`,

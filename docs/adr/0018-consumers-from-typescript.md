@@ -12,6 +12,7 @@ On 226 export, hand-on and import combinations: own walk 184, TypeScript 6 198, 
 
 ## Consequences
 - A native binary, one per platform (about 30 MB), unlike ADR 0001's WASM. Output stays identical: the version is pinned and Hawat sorts everything it takes from it.
+- It runs as a separate program. On a platform TypeScript ships no binary for, Hawat fails on a change with TypeScript or JavaScript in its repository.
 - A consumer behind a re-export has its content in the review, though it is more than one step out. It is not on the map (amends 0013).
 - Files without traceable names (old-style `module.exports`, images) over-list rather than miss.
 - Use without an import (globals, strings, reflection) is not seen.

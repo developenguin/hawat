@@ -36,3 +36,9 @@ The fourth review found 1 blocking (unknown `export *` beside a known name), 2 w
 - Old-style (`module.exports`, `export =`) and non-code files are followed whole-file. Bounded by: over-list rather than miss.
 - Checks: `pnpm check` 489 tests, 144 browser tests. `pnpm test:perf`: 100 changed files 3.23 MB, 3.3 s (was 2.5 s); 100 consumers through an index 0.87 MB, 0.5 s.
 - Known limits: a file our parser rejects has no imports of its own; `const x = require(); module.exports = {x}` is not followed.
+
+## Fifth review (first of the rebuild)
+
+- Fixed: consumers behind a modern hand-on followed by an old-style one (block, also found by the validator); namespaces passed round in a circle; tests for the side and line rules, the circle guard and default hand-on; ADR 0013 and PROJECT.md; TypeScript not started without TS or JS files.
+- Limits to list: JSDoc imports; no TypeScript binary for a platform means no review of TS or JS repositories; a very large index file imported whole by many files is slow (400 `export *` lines, 200 importers: 5 s a side).
+- Combinations: 587, all pass.

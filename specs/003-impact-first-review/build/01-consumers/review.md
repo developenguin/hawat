@@ -19,3 +19,7 @@ Round 2: 3 blocking (consumers missed behind `module.exports = require()` and be
 Round 3: 1 blocking (R1: that direct importer), 6 to fix (wrong line after `* as` to another name; unnamed files behind `export *`; missing tests for loops, `export *` contracts and several statements; `export = x`), 1 note (line range in a class field).
 
 All round 3 findings fixed, including `export = x` and the class field lines. Round 4 follows.
+
+Round 4: 1 blocking (unknown names dropped behind `export *`), 2 to fix (`side` for a CommonJS default; `export = y` with a default import), test gaps and unlisted limits. Led to the rebuild on TypeScript (ADR 0018).
+
+Rebuild, round 1: 1 blocking (old-style file behind a modern hand-on), 3 to fix (circular namespaces; untested circle guard and side rules), 3 notes (older documents, JSDoc imports, missing TypeScript binary). All fixed or listed as limits.

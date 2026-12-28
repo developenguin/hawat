@@ -9,7 +9,7 @@ A pipeline of pure stages between two I/O edges: git on one side, the review fil
 | Resolve | Turns a PR, range or the current work into exact base and head ids; fetches into `refs/hawat/` when needed |
 | Snapshots | Reads both sides from git's object store, or the working tree for current work (ADR 0007) |
 | Changes | Pairs files, detects renames, computes line diffs (ADR 0009) |
-| Extract | Parses supported files with tree-sitter: entities, contracts, imports, highlighting |
+| Extract | Parses supported files with tree-sitter: entities, contracts, imports, highlighting. TypeScript finds where imported names come from (ADR 0018) |
 | Compare | Contract changes and breaking flags, import graphs, neighbours |
 | Model | Canonical JSON change model and fingerprint |
 | Render | One self-contained HTML file: template + viewer bundle + model (ADR 0002, 0008) |

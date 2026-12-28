@@ -187,3 +187,22 @@ test("a direct importer that exports an unnamed file again stays listed", () => 
   });
   expect(names(index.ofFile("logo"))).toEqual(["app", "middle"]);
 });
+
+test("files that pass each other on as whole objects give every name behind both", () => {
+  const sources = {
+    x,
+    p: 'export * as q from "q"; export * from "x";',
+    q: 'export * as p from "p";',
+    viaQ: 'import { p } from "q";',
+    viaP: 'import { q } from "p";',
+  };
+  expect(consumersOf("a", sources)).toEqual(["viaP", "viaQ"]);
+});
+
+test("an imported default export of something imported is handed on", () => {
+  const index = indexOf({
+    middle: 'import Logo from "logo"; export default Logo;',
+    app: 'import Logo from "middle";',
+  });
+  expect(names(index.ofFile("logo"))).toEqual(["app", "middle"]);
+});

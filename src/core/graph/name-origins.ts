@@ -30,6 +30,8 @@ export function withExports<Result>(
   use: (exportsOf: ExportsOf) => Result,
 ): Result {
   const paths = [...sources.keys()];
+  // Nothing to ask, so TypeScript's program isn't started.
+  if (paths.length === 0) return use(() => new Map());
   const virtual = new Map(
     paths.map((path, at) => [path, `/s/${at}/m${extension.exec(path)?.[0] ?? ".ts"}`]),
   );
@@ -74,25 +76,29 @@ function reader(
   virtual: ReadonlyMap<string, string>,
   real: ReadonlyMap<string | undefined, string>,
 ): ExportsOf {
+  // What a file exports, before looking behind the whole modules it passes on as one object.
+  type Direct = { origins: Origin[]; namespaces: string[] };
+  const read = new Map<string, Map<string, Direct>>();
   const known = new Map<string, Map<string, Origin[]>>();
 
-  const exportsOf = (path: string): Map<string, Origin[]> => {
-    const cached = known.get(path);
+  const directExports = (path: string) => {
+    const cached = read.get(path);
     if (cached) return cached;
-    const found = new Map<string, Origin[]>();
-    // Set before filling, so that namespaces passed round in a circle end.
-    known.set(path, found);
     const name = virtual.get(path);
     const source = name === undefined ? undefined : program.getSourceFile(name);
     const module = source && checker.getSymbolOfNode(source);
-    for (const symbol of module ? checker.getExportsOfModule(module) : []) {
-      found.set(symbol.name, originsOf(symbol));
-    }
+    const found = new Map(
+      (module ? checker.getExportsOfModule(module) : []).map((symbol) => [
+        symbol.name,
+        followed(symbol),
+      ]),
+    );
+    read.set(path, found);
     return found;
   };
 
-  const originsOf = (symbol: TsSymbol): Origin[] => {
-    const origins: Origin[] = [];
+  const followed = (symbol: TsSymbol): Direct => {
+    const direct: Direct = { origins: [], namespaces: [] };
     const visited = new Set<number>();
     let next: TsSymbol | undefined = symbol;
     while (next && !visited.has(next.id)) {
@@ -100,14 +106,39 @@ function reader(
       for (const declaration of next.declarations ?? []) {
         const path = real.get(declaration.path);
         if (path === undefined) continue;
-        // A whole module passed on as one object: every name behind it.
-        if (declaration.kind === SyntaxKind.SourceFile) {
-          origins.push({ path, name: "*" }, ...[...exportsOf(path).values()].flat());
-        } else origins.push({ path, name: next.name });
+        if (declaration.kind === SyntaxKind.SourceFile) direct.namespaces.push(path);
+        else direct.origins.push({ path, name: next.name });
       }
       next = next.flags & SymbolFlags.Alias ? checker.getImmediateAliasedSymbol(next) : undefined;
     }
-    return origins;
+    return direct;
+  };
+
+  // A namespace gives every name behind it, and behind the namespaces in it, which may run in a
+  // circle.
+  const withNamespaces = ({ origins, namespaces }: Direct): Origin[] => {
+    const all = [...origins];
+    const files = new Set(namespaces);
+    // A set also visits what is added while it is being walked.
+    for (const path of files) {
+      all.push({ path, name: "*" });
+      for (const inner of directExports(path).values()) {
+        for (const origin of inner.origins) all.push(origin);
+        for (const file of inner.namespaces) files.add(file);
+      }
+    }
+    return all;
+  };
+
+  const exportsOf = (path: string) => {
+    let found = known.get(path);
+    if (found === undefined) {
+      found = new Map(
+        [...directExports(path)].map(([name, direct]) => [name, withNamespaces(direct)]),
+      );
+      known.set(path, found);
+    }
+    return found;
   };
 
   return exportsOf;
