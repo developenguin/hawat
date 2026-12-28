@@ -42,6 +42,7 @@ const changed: FileChange = {
     },
   ],
   entities: [],
+  consumers: [],
 };
 
 const describe = (line: DiffLine) =>

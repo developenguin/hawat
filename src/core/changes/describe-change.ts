@@ -1,5 +1,5 @@
 import { structuredPatch } from "diff";
-import type { FileChange, FileContent, Hunk } from "../model/change-model.ts";
+import type { UnlinkedFile, FileContent, Hunk } from "../model/change-model.ts";
 import type { Parsers } from "../parsing/parsers.ts";
 import { compareUtf8 } from "../sorting.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
@@ -14,7 +14,7 @@ export function describeChange(
   pair: FilePair,
   readBytes: (entry: SnapshotEntry) => Buffer,
   parsers: Parsers,
-): FileChange {
+): UnlinkedFile {
   const read = (entry: SnapshotEntry | undefined): Side | undefined => {
     if (entry === undefined) return undefined;
     const bytes = readBytes(entry);

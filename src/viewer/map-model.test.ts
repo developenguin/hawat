@@ -11,10 +11,11 @@ const file = (path: string, status: FileChange["status"], previousPath?: string)
   lines: { added: 0, removed: 0 },
   hunks: [],
   entities: [],
+  consumers: [],
 });
 
 const model = (parts: Partial<ChangeModel>): ChangeModel => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   hawatVersion: "0",
   buildHash: "",
   fingerprint: "",

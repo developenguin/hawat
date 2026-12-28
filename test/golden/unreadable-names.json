@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "hawatVersion": "0.0.0",
   "buildHash": "000000000000",
   "target": {
@@ -14,6 +14,33 @@
     },
     "local": false
   },
+  "captures": [
+    "attribute",
+    "comment",
+    "constant",
+    "constant.builtin",
+    "constructor",
+    "embedded",
+    "function",
+    "function.builtin",
+    "function.method",
+    "keyword",
+    "number",
+    "operator",
+    "property",
+    "punctuation.bracket",
+    "punctuation.delimiter",
+    "punctuation.special",
+    "string",
+    "string.special",
+    "tag",
+    "tag.error",
+    "type",
+    "type.builtin",
+    "variable",
+    "variable.builtin",
+    "variable.parameter"
+  ],
   "files": [
     {
       "path": "dossi\\xE9/a.ts",
@@ -52,7 +79,8 @@
             "endLine": 2
           }
         }
-      ]
+      ],
+      "consumers": []
     },
     {
       "path": "dossi\\xE9/b.ts",
@@ -88,6 +116,19 @@
             "endLine": 1
           }
         }
+      ],
+      "consumers": [
+        {
+          "path": "dossi\\xE9/a.ts",
+          "changed": true,
+          "side": "head",
+          "lines": [
+            {
+              "startLine": 1,
+              "endLine": 1
+            }
+          ]
+        }
       ]
     },
     {
@@ -116,7 +157,8 @@
           "lines": ["-one", "+two"]
         }
       ],
-      "entities": []
+      "entities": [],
+      "consumers": []
     },
     {
       "path": "gone-\\xE9.txt",
@@ -140,7 +182,8 @@
           "lines": ["-gone"]
         }
       ],
-      "entities": []
+      "entities": [],
+      "consumers": []
     },
     {
       "path": "new-\\xE9.txt",
@@ -164,7 +207,8 @@
           "lines": ["+new"]
         }
       ],
-      "entities": []
+      "entities": [],
+      "consumers": []
     },
     {
       "path": "new-link",
@@ -176,7 +220,8 @@
         "removed": 0
       },
       "hunks": [],
-      "entities": []
+      "entities": [],
+      "consumers": []
     },
     {
       "path": "renamed-\\xE9.txt",
@@ -197,46 +242,10 @@
         "highlights": []
       },
       "hunks": [],
-      "entities": []
+      "entities": [],
+      "consumers": []
     }
   ],
-  "captures": [
-    "attribute",
-    "comment",
-    "constant",
-    "constant.builtin",
-    "constructor",
-    "embedded",
-    "function",
-    "function.builtin",
-    "function.method",
-    "keyword",
-    "number",
-    "operator",
-    "property",
-    "punctuation.bracket",
-    "punctuation.delimiter",
-    "punctuation.special",
-    "string",
-    "string.special",
-    "tag",
-    "tag.error",
-    "type",
-    "type.builtin",
-    "variable",
-    "variable.builtin",
-    "variable.parameter"
-  ],
-  "neighbours": [],
-  "graph": {
-    "base": [],
-    "head": [
-      {
-        "from": "dossi\\xE9/a.ts",
-        "to": "dossi\\xE9/b.ts"
-      }
-    ]
-  },
   "contracts": [
     {
       "id": "dossi\\xE9/a.ts#contract:variable:a",
@@ -251,7 +260,8 @@
       "head": {
         "startLine": 2,
         "endLine": 2
-      }
+      },
+      "consumers": []
     },
     {
       "id": "dossi\\xE9/b.ts#contract:variable:b",
@@ -266,8 +276,31 @@
       "head": {
         "startLine": 1,
         "endLine": 1
-      }
+      },
+      "consumers": [
+        {
+          "path": "dossi\\xE9/a.ts",
+          "changed": true,
+          "side": "head",
+          "lines": [
+            {
+              "startLine": 1,
+              "endLine": 1
+            }
+          ]
+        }
+      ]
     }
   ],
-  "fingerprint": "d1d13e453518"
+  "neighbours": [],
+  "graph": {
+    "base": [],
+    "head": [
+      {
+        "from": "dossi\\xE9/a.ts",
+        "to": "dossi\\xE9/b.ts"
+      }
+    ]
+  },
+  "fingerprint": "1c9a8d804c07"
 }

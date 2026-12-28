@@ -10,6 +10,7 @@ const file = (path: string): FileChange => ({
   lines: { added: 1, removed: 0 },
   hunks: [],
   entities: [],
+  consumers: [],
 });
 
 const shape = (nodes: TreeNode[]): unknown[] =>

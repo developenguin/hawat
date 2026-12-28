@@ -1,3 +1,4 @@
+import type { ModuleReference } from "./extract-imports.ts";
 import { type DefaultTreeAdapterMap, parse } from "parse5";
 import { contractAt, rememberContract } from "./contract-parts.ts";
 import type { ExtractedContract } from "./extract-contracts.ts";
@@ -43,18 +44,20 @@ export function analyseHtml(text: string): {
   return { entities: [...entities.values()], contracts: [...contracts.values()] };
 }
 
-// `<script src>` and `<link href>`, in source order, each once.
-export function htmlImports(text: string): string[] {
-  const found = elementsOf(text).flatMap((element) => {
+// `<script src>` and `<link href>`, in source order.
+export function htmlImports(text: string): ModuleReference[] {
+  return elementsOf(text).flatMap((element) => {
     const value =
       element.tagName === "script"
         ? attribute(element, "src")
         : element.tagName === "link"
           ? attribute(element, "href")
           : undefined;
-    return value === undefined || value === "" ? [] : [value];
+    const location = element.sourceCodeLocation;
+    if (value === undefined || value === "" || !location) return [];
+    const lines = { startLine: location.startLine, endLine: location.endLine };
+    return [{ specifier: value, lines, names: [], passedOn: [] }];
   });
-  return [...new Set(found)];
 }
 
 // Every element in document order, `<template>` contents included. An explicit stack: generated

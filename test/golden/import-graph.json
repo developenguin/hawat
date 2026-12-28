@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "hawatVersion": "0.0.0",
   "buildHash": "000000000000",
   "target": {
@@ -14,6 +14,33 @@
     },
     "local": false
   },
+  "captures": [
+    "attribute",
+    "comment",
+    "constant",
+    "constant.builtin",
+    "constructor",
+    "embedded",
+    "function",
+    "function.builtin",
+    "function.method",
+    "keyword",
+    "number",
+    "operator",
+    "property",
+    "punctuation.bracket",
+    "punctuation.delimiter",
+    "punctuation.special",
+    "string",
+    "string.special",
+    "tag",
+    "tag.error",
+    "type",
+    "type.builtin",
+    "variable",
+    "variable.builtin",
+    "variable.parameter"
+  ],
   "files": [
     {
       "path": "src/a.ts",
@@ -57,6 +84,41 @@
             "endLine": 1
           }
         }
+      ],
+      "consumers": [
+        {
+          "path": "src/b.ts",
+          "changed": false,
+          "side": "head",
+          "lines": [
+            {
+              "startLine": 1,
+              "endLine": 1
+            }
+          ]
+        },
+        {
+          "path": "src/c.tsx",
+          "changed": false,
+          "side": "head",
+          "lines": [
+            {
+              "startLine": 1,
+              "endLine": 1
+            }
+          ]
+        },
+        {
+          "path": "src/zeta.ts",
+          "changed": false,
+          "side": "head",
+          "lines": [
+            {
+              "startLine": 1,
+              "endLine": 1
+            }
+          ]
+        }
       ]
     },
     {
@@ -93,35 +155,51 @@
             "endLine": 1
           }
         }
+      ],
+      "consumers": [
+        {
+          "path": "src/user.ts",
+          "changed": false,
+          "side": "head",
+          "lines": [
+            {
+              "startLine": 1,
+              "endLine": 1
+            }
+          ]
+        }
       ]
     }
   ],
-  "captures": [
-    "attribute",
-    "comment",
-    "constant",
-    "constant.builtin",
-    "constructor",
-    "embedded",
-    "function",
-    "function.builtin",
-    "function.method",
-    "keyword",
-    "number",
-    "operator",
-    "property",
-    "punctuation.bracket",
-    "punctuation.delimiter",
-    "punctuation.special",
-    "string",
-    "string.special",
-    "tag",
-    "tag.error",
-    "type",
-    "type.builtin",
-    "variable",
-    "variable.builtin",
-    "variable.parameter"
+  "contracts": [
+    {
+      "id": "src/gone.ts#contract:variable:g",
+      "path": "src/gone.ts",
+      "kind": "variable",
+      "name": "g",
+      "status": "removed",
+      "breaking": true,
+      "breakingReasons": ["removed"],
+      "before": "unspecified",
+      "entityId": "src/gone.ts#variable:g",
+      "base": {
+        "startLine": 1,
+        "endLine": 1
+      },
+      "consumers": [
+        {
+          "path": "src/user.ts",
+          "changed": false,
+          "side": "head",
+          "lines": [
+            {
+              "startLine": 1,
+              "endLine": 1
+            }
+          ]
+        }
+      ]
+    }
   ],
   "neighbours": [
     {
@@ -218,22 +296,5 @@
       }
     ]
   },
-  "contracts": [
-    {
-      "id": "src/gone.ts#contract:variable:g",
-      "path": "src/gone.ts",
-      "kind": "variable",
-      "name": "g",
-      "status": "removed",
-      "breaking": true,
-      "breakingReasons": ["removed"],
-      "before": "unspecified",
-      "entityId": "src/gone.ts#variable:g",
-      "base": {
-        "startLine": 1,
-        "endLine": 1
-      }
-    }
-  ],
-  "fingerprint": "6333df2b3d77"
+  "fingerprint": "5fe9b4ab5d37"
 }

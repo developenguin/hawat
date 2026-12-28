@@ -1,0 +1,61 @@
+import { afterAll, expect, test } from "vitest";
+import {
+  buildFixtureRepository,
+  removeTemporaryDirectories,
+} from "../fixtures/fixture-repository.ts";
+import { modelOf } from "../fixtures/model-helper.ts";
+
+afterAll(removeTemporaryDirectories);
+
+const lines = (startLine: number) => [{ startLine, endLine: startLine }];
+
+const repository = buildFixtureRepository([
+  {
+    files: {
+      "src/money.ts": "export const format = (a: number) => a;\nexport const other = 1;\n",
+      "src/gone.ts": "export const gone = 1;\n",
+      "src/index.ts": 'export * from "./money";\n',
+      "src/far.ts": 'import { format } from "./index";\n',
+      "src/unrelated.ts": 'import { other } from "./index";\n',
+      "src/adapted.ts": '// a\nimport { format } from "./money";\n',
+      "src/dropped.ts": 'import { format } from "./money";\n',
+      "src/stale.ts": 'import { gone } from "./gone";\n',
+      "page.html": '<link href="look.css" rel="stylesheet">\n',
+      "look.css": ".a {}\n",
+    },
+  },
+  {
+    branch: "feature",
+    files: {
+      "src/money.ts": "export const format = (a: string) => a;\nexport const other = 1;\n",
+      "src/gone.ts": null,
+      "src/adapted.ts": '// b\n\nimport { format } from "./money";\n',
+      "src/dropped.ts": "export {};\n",
+      "look.css": ".b {}\n",
+    },
+  },
+]);
+
+test("consumers of changed contracts and files", async () => {
+  const model = await modelOf(repository, "master..feature");
+  const contract = (name: string) => model.contracts.find((found) => found.name === name);
+  const file = (path: string) => model.files.find((found) => found.path === path);
+
+  expect(contract("format")?.consumers).toEqual([
+    { path: "src/far.ts", changed: false, side: "head", lines: lines(1) },
+    { path: "src/adapted.ts", changed: true, side: "head", lines: lines(3) },
+    { path: "src/dropped.ts", changed: true, side: "base", lines: lines(1) },
+  ]);
+  expect(contract("gone")?.consumers).toEqual([
+    { path: "src/stale.ts", changed: false, side: "head", lines: lines(1) },
+  ]);
+  const cssContract = model.contracts.find((found) => found.kind === "css-class");
+  expect(cssContract).toBeDefined();
+  expect(cssContract).not.toHaveProperty("consumers");
+  expect(file("look.css")?.consumers.map((consumer) => consumer.path)).toEqual(["page.html"]);
+  expect(file("src/money.ts")?.consumers.map((consumer) => consumer.path)).toContain(
+    "src/unrelated.ts",
+  );
+  expect(model.neighbours.find((found) => found.path === "src/far.ts")?.offMap).toBe(true);
+  expect(model.neighbours.find((found) => found.path === "src/index.ts")?.offMap).toBeUndefined();
+});

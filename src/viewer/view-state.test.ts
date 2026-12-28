@@ -10,6 +10,7 @@ const file = (path: string, status: FileChange["status"]): FileChange => ({
   lines: { added: 0, removed: 0 },
   hunks: [],
   entities: [],
+  consumers: [],
 });
 const model = {
   files: [

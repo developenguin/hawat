@@ -1,4 +1,4 @@
-import type { FileChange } from "../model/change-model.ts";
+import type { UnlinkedFile } from "../model/change-model.ts";
 import type { Snapshot } from "../snapshot/snapshot.ts";
 import type { ReportProgress } from "../target/resolve-range.ts";
 import type { Parsers } from "../parsing/parsers.ts";
@@ -12,7 +12,7 @@ export async function collectFileChanges(
   head: Snapshot,
   parsers: Parsers,
   reportProgress: ReportProgress,
-): Promise<FileChange[]> {
+): Promise<UnlinkedFile[]> {
   reportProgress(
     `Reading ${base.entries.length} files ${base.where} and ${head.entries.length} files ${head.where} …`,
   );

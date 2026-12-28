@@ -1,3 +1,4 @@
+import type { ModuleReference } from "./extract-imports.ts";
 import { type CssNode, parse, walk } from "css-tree";
 import { contractAt, rememberContract } from "./contract-parts.ts";
 import type { ExtractedContract } from "./extract-contracts.ts";
@@ -104,13 +105,14 @@ export function analyseCss(text: string): {
   return { entities: [...entities.values()], contracts: [...contracts.values()] };
 }
 
-// `@import "x"` and `@import url(x)`, in source order, each once.
-export function cssImports(text: string): string[] {
-  const found = childrenOf(parse(text, { positions: true })).flatMap((node) => {
+// `@import "x"` and `@import url(x)`, in source order.
+export function cssImports(text: string): ModuleReference[] {
+  return childrenOf(parse(text, { positions: true })).flatMap((node) => {
     if (node.type !== "Atrule" || node.name?.toLowerCase() !== "import") return [];
     const target = childrenOf(node.prelude)[0];
     const value = target?.type === "String" || target?.type === "Url" ? target.value : undefined;
-    return value === undefined || value === "" ? [] : [value];
+    if (value === undefined || value === "" || !node.loc) return [];
+    const lines = { startLine: node.loc.start.line, endLine: node.loc.end.line };
+    return [{ specifier: value, lines, names: [], passedOn: [] }];
   });
-  return [...new Set(found)];
 }

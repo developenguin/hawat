@@ -1,32 +1,69 @@
 import { languageOf } from "../changes/classify.ts";
-import type { FileChange, ImportEdge, NeighbourFile } from "../model/change-model.ts";
+import type {
+  Consumer,
+  ContractChange,
+  ContractKind,
+  FileChange,
+  ImportEdge,
+  NeighbourFile,
+  Range,
+  UnlinkedFile,
+} from "../model/change-model.ts";
 import type { Parsers } from "../parsing/parsers.ts";
+import type { ModuleReference } from "../parsing/extract-imports.ts";
 import { compareUtf8 } from "../sorting.ts";
 import { decodeText } from "../snapshot/decode.ts";
 import type { SnapshotEntry } from "../snapshot/commit-snapshot.ts";
 import type { Snapshot } from "../snapshot/snapshot.ts";
+import {
+  consumersOfFile,
+  consumersOfName,
+  type Found,
+  type Importers,
+  importersOf,
+  type ResolvedReference,
+  type SideModules,
+} from "./consumers.ts";
 import { describeNeighbour } from "./describe-neighbour.ts";
 import { resolveAsset, resolveImport } from "./resolve-import.ts";
 import { configFor, parseConfig, type ProjectConfig, resolutionOptions } from "./tsconfig.ts";
 
 export type Graph = {
+  files: FileChange[];
+  contracts: ContractChange[];
   neighbours: NeighbourFile[];
   graph: { base: ImportEdge[]; head: ImportEdge[] };
 };
 
 const configFile = /(?:^|\/)(?:ts|js)config[^/]*\.json$/;
 
-// Import edges of both snapshots (R14), the unchanged files next to changed ones (R13), and the
-// edges between changed files and neighbours. Resolution looks only at each snapshot's file list.
+// Kinds other files take in by name.
+const trackedKinds = new Set<ContractKind>([
+  "function",
+  "class",
+  "variable",
+  "object",
+  "namespace",
+  "type",
+  "interface",
+  "enum",
+  "component",
+  "re-export",
+]);
+
+// Import edges of both snapshots (R14), who uses each changed file and contract, the unchanged
+// files next to changed ones (R13) or using them from further away, and the edges between all
+// these. Resolution looks only at each snapshot's file list.
 export async function buildGraph(
   base: Snapshot,
   head: Snapshot,
-  files: readonly FileChange[],
+  files: readonly UnlinkedFile[],
+  contracts: readonly ContractChange[],
   parsers: Parsers,
 ): Promise<Graph> {
-  const [baseEdges, headEdges] = await Promise.all([
-    snapshotEdges(base, parsers),
-    snapshotEdges(head, parsers),
+  const [baseSide, headSide] = await Promise.all([
+    readSide(base, parsers),
+    readSide(head, parsers),
   ]);
   const changedBase = new Set(
     files.filter((file) => file.status !== "new").map((file) => file.previousPath ?? file.path),
@@ -35,32 +72,122 @@ export async function buildGraph(
     files.filter((file) => file.status !== "removed").map((file) => file.path),
   );
   const changedAny = new Set([...changedBase, ...changedHead]);
+  const link = linker(files, baseSide, headSide);
+  const linkedFiles = files.map((file) => ({
+    ...file,
+    consumers: link(
+      { base: file.previousPath ?? file.path, head: file.path },
+      (side, importers, path) => consumersOfFile(side, importers, path),
+    ),
+  }));
+  const linkedContracts = contracts.map((contract) =>
+    trackedKinds.has(contract.kind)
+      ? {
+          ...contract,
+          consumers: link({ base: contract.path, head: contract.path }, (side, importers, path) =>
+            contract.kind === "re-export" && contract.name === "*"
+              ? consumersOfFile(side, importers, path)
+              : consumersOfName(side, importers, path, contract.name),
+          ),
+        }
+      : contract,
+  );
 
+  const baseEdges = edgesOf(baseSide);
+  const headEdges = edgesOf(headSide);
   const neighbourPaths = new Set<string>();
   for (const { from, to } of [...baseEdges, ...headEdges]) {
     if (changedAny.has(from) && !changedAny.has(to)) neighbourPaths.add(to);
     if (changedAny.has(to) && !changedAny.has(from)) neighbourPaths.add(from);
   }
+  const offMap = new Set(
+    [...linkedFiles, ...linkedContracts]
+      .flatMap((item) => item.consumers ?? [])
+      .map((consumer) => consumer.path)
+      .filter((path) => !changedAny.has(path) && !neighbourPaths.has(path)),
+  );
   const keep = (edges: ImportEdge[], changed: Set<string>) =>
     edges
       .filter(({ from, to }) =>
-        [from, to].every((path) => changed.has(path) || neighbourPaths.has(path)),
+        [from, to].every(
+          (path) => changed.has(path) || neighbourPaths.has(path) || offMap.has(path),
+        ),
       )
       .toSorted(
         (first, second) => compareUtf8(first.from, second.from) || compareUtf8(first.to, second.to),
       );
 
-  const neighbourEntries = head.entries.filter((entry) => neighbourPaths.has(entry.path));
+  const neighbourEntries = head.entries.filter(
+    (entry) => neighbourPaths.has(entry.path) || offMap.has(entry.path),
+  );
   const bytes = await head.readBytes(neighbourEntries);
   return {
-    neighbours: neighbourEntries.map((entry) =>
-      describeNeighbour(entry, bytes.get(entry) ?? Buffer.alloc(0), parsers),
-    ),
+    files: linkedFiles,
+    contracts: linkedContracts,
+    neighbours: neighbourEntries.map((entry) => ({
+      ...describeNeighbour(entry, bytes.get(entry) ?? Buffer.alloc(0), parsers),
+      ...(offMap.has(entry.path) && { offMap: true as const }),
+    })),
     graph: { base: keep(baseEdges, changedBase), head: keep(headEdges, changedHead) },
   };
 }
 
-async function snapshotEdges(snapshot: Snapshot, parsers: Parsers): Promise<ImportEdge[]> {
+const edgesOf = ({ modules }: SideModules): ImportEdge[] => [
+  ...new Map(
+    [...modules].flatMap(([from, { references }]) =>
+      references.map(({ to }) => [`${from}\0${to}`, { from, to }] as const),
+    ),
+  ).values(),
+];
+
+// `statements` also has the imports that lead nowhere in this snapshot.
+type ReadSide = SideModules & { statements: ReadonlyMap<string, ModuleReference[]> };
+
+type Find = (side: SideModules, importers: Importers, path: string) => Found;
+
+// Looks in both snapshots, so that who imported something that is gone is found too.
+function linker(files: readonly UnlinkedFile[], base: ReadSide, head: ReadSide) {
+  const baseImporters = importersOf(base.modules);
+  const headImporters = importersOf(head.modules);
+  const renamedTo = new Map(files.map((file) => [file.previousPath ?? file.path, file.path]));
+  const changed = new Set(files.map((file) => file.path));
+
+  return (item: { base: string; head: string }, find: Find): Consumer[] => {
+    const consumers = new Map<string, Consumer>();
+    const note = (path: string, side: Consumer["side"], lines: Range[]) => {
+      if (path === item.head || consumers.has(path)) return;
+      consumers.set(path, { path, changed: changed.has(path), side, lines });
+    };
+    for (const [path, lines] of find(head, headImporters, item.head)) note(path, "head", lines);
+    for (const [path, lines] of find(base, baseImporters, item.base)) {
+      const headPath = renamedTo.get(path) ?? path;
+      const specifiers = new Set(
+        base.modules
+          .get(path)
+          ?.references.filter((reference) =>
+            lines.some((range) => range.startLine === reference.lines.startLine),
+          )
+          .map((reference) => reference.specifier),
+      );
+      const still = head.statements
+        .get(headPath)
+        ?.filter((reference) => specifiers.has(reference.specifier));
+      if (still?.length)
+        note(
+          headPath,
+          "head",
+          still.map((reference) => reference.lines),
+        );
+      else note(headPath, "base", lines);
+    }
+    return [...consumers.values()].toSorted(
+      (first, second) =>
+        Number(first.changed) - Number(second.changed) || compareUtf8(first.path, second.path),
+    );
+  };
+}
+
+async function readSide(snapshot: Snapshot, parsers: Parsers): Promise<ReadSide> {
   const paths = new Set(snapshot.entries.map((entry) => entry.path));
   const isModule = (entry: SnapshotEntry) => {
     const language = languageOf(entry.path);
@@ -71,27 +198,48 @@ async function snapshotEdges(snapshot: Snapshot, parsers: Parsers): Promise<Impo
       entry.mode !== "160000"
     );
   };
-  const modules = snapshot.entries.filter(isModule);
+  const entries = snapshot.entries.filter(isModule);
   const configs = await loadConfigs(snapshot, paths);
-  const bytes = await snapshot.readBytes(modules);
-  const edges = new Map<string, ImportEdge>();
-  for (const entry of modules) {
+  const bytes = await snapshot.readBytes(entries);
+  const modules = new Map<string, { references: ResolvedReference[]; commonjs: boolean }>();
+  const texts = new Map<string, string>();
+  const statements = new Map<string, ModuleReference[]>();
+  for (const entry of entries) {
     const language = languageOf(entry.path);
     const text = decodeText(bytes.get(entry) ?? Buffer.alloc(0));
-    const specifiers =
-      language === undefined || text === undefined ? undefined : parsers.imports(language, text);
+    if (language === undefined || text === undefined) continue;
+    const found = parsers.imports(language, text);
+    if (found === undefined) continue;
     const config = configFor(entry.path, paths, configs);
     const options = config ? resolutionOptions(config, configs) : {};
-    for (const specifier of specifiers ?? []) {
+    const references = found.references.flatMap((reference) => {
       const to =
         language === "html" || language === "css"
-          ? resolveAsset(specifier, entry.path, paths, language === "html")
-          : resolveImport(specifier, entry.path, paths, options);
-      if (to !== undefined && to !== entry.path)
-        edges.set(`${entry.path}\0${to}`, { from: entry.path, to });
-    }
+          ? resolveAsset(reference.specifier, entry.path, paths, language === "html")
+          : resolveImport(reference.specifier, entry.path, paths, options);
+      return to !== undefined && to !== entry.path ? [{ ...reference, to }] : [];
+    });
+    modules.set(entry.path, { references, commonjs: found.commonjs });
+    texts.set(entry.path, text);
+    statements.set(entry.path, found.references);
   }
-  return [...edges.values()];
+  return {
+    modules,
+    statements,
+    declaredNames: (path) => {
+      const language = languageOf(path);
+      const text = texts.get(path);
+      const contracts =
+        language === undefined || text === undefined
+          ? []
+          : (parsers.analyse(language, text)?.contracts ?? []);
+      return new Set(
+        contracts
+          .filter((contract) => trackedKinds.has(contract.kind) && contract.name !== "*")
+          .map((contract) => contract.name),
+      );
+    },
+  };
 }
 
 // Reads the snapshot's config files and, until nothing new turns up, those they extend or

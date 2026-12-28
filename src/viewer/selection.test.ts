@@ -22,6 +22,7 @@ const file = (path: string, previousPath?: string): FileChange => ({
   lines: { added: 0, removed: 0 },
   hunks: [],
   entities: [entity(path)],
+  consumers: [],
 });
 const contract = (path: string): ContractChange => ({
   id: `${path}#contract:variable:z`,
