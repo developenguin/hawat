@@ -66,3 +66,27 @@ Feature: Contracts
     And removes keyframes "pulse"
     Then "#checkout-form", "--cart-gap" and "pulse" are listed as removed and breaking
     And "--cart-spacing" as added
+
+  # Source: 003-impact-first-review — Scenario: Widened parameter
+  @wip
+  Scenario: Widened parameter
+    Given an exported function's parameter changes from `string` to `string | Buffer`
+    Then it is not breaking
+
+  # Source: 003-impact-first-review — Scenario: Widened interface member
+  @wip
+  Scenario: Widened interface member
+    Given an exported interface member changes the same way
+    Then it is breaking
+
+  # Source: 003-impact-first-review — Scenario: Narrowed parameter
+  @wip
+  Scenario: Narrowed parameter
+    Given a parameter changes from `string | Buffer` to `string`
+    Then it is breaking
+
+  # Source: 003-impact-first-review — Scenario: Widened method parameter
+  @wip
+  Scenario: Widened method parameter
+    Given an exported class method's parameter changes from `string` to `string | Buffer`
+    Then it is not breaking

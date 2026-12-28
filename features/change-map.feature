@@ -47,6 +47,7 @@ Feature: Change map
   Scenario: Large maps start collapsed
     Given a review with more than 150 changed files and neighbours
     Then folders start collapsed with their changed-file counts
+    And the reader opens Files
     And the Files list shows every changed file
 
   # Source: 001-facts-only-review — design: Graph — Scenario: Alias imports connect files
@@ -54,3 +55,17 @@ Feature: Change map
     Given tsconfig.json maps "@/*" to "src/*"
     And "src/app.tsx" imports "@/cart" and the change modifies "src/cart.ts"
     Then the map connects "src/app.tsx" to "src/cart.ts"
+
+  # Source: 003-impact-first-review — Scenario: Hide unchanged files
+  @wip
+  Scenario: Hide unchanged files
+    Given the full map
+    When the reader hides unchanged files
+    Then only changed files and the connections between them show
+
+  # Source: 003-impact-first-review — Scenario: Show unchanged files again
+  @wip
+  Scenario: Show unchanged files again
+    Given they are hidden
+    When the reader shows them
+    Then the map has the same layout and open folders as before, fitted to the window

@@ -11,7 +11,7 @@ Non-negotiables. Each is checkable pass/fail.
 7. **AI is optional.** Without a model, Hawat produces a complete facts-only review.
 8. **Evals gate AI changes.** A change to a prompt, the AI output schema or the model passes the eval suite, including its stability metric, before merge.
 9. **Harness-agnostic core.** Core code imports nothing specific to Claude Code or any other harness. Harness integrations live in adapters.
-10. **Process-agnostic core.** Core code has no knowledge of Hex or any other process. Intent sources are plugins.
+10. **Process-agnostic core.** Core code has no knowledge of Hex or any other process. Intent sources are plugins; a PR's own title and description are facts about the target, not an intent source.
 11. **Local-first.** Hawat makes no network calls other than git remote operations, `gh` calls for a PR the user named, and the configured AI provider. No telemetry.
 12. **Self-contained viewer.** The generated HTML loads no external resources and works offline.
 13. **Pinned.** Dependencies are pinned to exact versions with a committed lockfile. Parser grammars are pinned and shipped with Hawat.

@@ -16,7 +16,7 @@ A local-first tool that turns a change set into a self-contained, interactive HT
 - **Deterministic core:** facts derived from git and parsing. Identical for every reviewer.
 - **AI annotations:** intent, grouping labels, risk rationale. Grounded in the facts, best-effort stable, always marked as AI.
 - **Entry point:** Claude Code first. The core is harness-agnostic, so other harnesses can plug in.
-- **Intent sources:** pluggable (PR text, repo docs and ADRs, trackers, Hex specs). Not tied to any one process.
+- **Intent sources:** pluggable (repo docs and ADRs, trackers, Hex specs). Not tied to any one process.
 
 ## What Hawat is not (v1)
 
