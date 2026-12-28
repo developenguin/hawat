@@ -190,13 +190,13 @@ function linker(files: readonly UnlinkedFile[], base: ReadSide, head: ReadSide) 
   };
 }
 
-const stillTakes = (statement: ModuleReference, { reference, name }: Take) =>
+const stillTakes = (statement: ModuleReference, { reference, sought }: Take) =>
   statement.specifier === reference.specifier &&
-  (name === undefined ||
-    (name === "*" && statement.names.length > 0) ||
+  (sought === undefined ||
+    (sought === "*" && statement.names.length > 0) ||
     statement.names.includes("*") ||
-    statement.names.includes(name) ||
-    statement.passedOn.some((passed) => passed.name === name));
+    statement.names.includes(sought) ||
+    statement.passedOn.some((passed) => passed.name === sought));
 
 async function readSide(snapshot: Snapshot, parsers: Parsers): Promise<ReadSide> {
   const paths = new Set(snapshot.entries.map((entry) => entry.path));

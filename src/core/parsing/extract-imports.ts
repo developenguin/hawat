@@ -44,7 +44,7 @@ const linesOf = (node: Node): Range => ({
 
 function statementOf(node: Node): Node {
   let current = node;
-  while (current.parent && !/(?:statement|declaration)$/.test(current.type)) {
+  while (current.parent && !/(?:statement|declaration|definition)$/.test(current.type)) {
     current = current.parent;
   }
   return current;
@@ -117,6 +117,14 @@ function passOnImported(
   for (const statement of root.namedChildren) {
     if (statement.type !== "export_statement" || statement.childForFieldName("source")) continue;
     const value = statement.childForFieldName("value");
+    // `export = y` makes the file's module be `y`.
+    const equals = statement.children.some((child) => child.type === "=")
+      ? statement.namedChildren.find((child) => child.type === "identifier")
+      : undefined;
+    const whole = equals && locals.get(equals.text);
+    if (whole?.name === "*") {
+      whole.reference.passedOn.push({ name: "*", as: "*", withDefault: true });
+    } else if (whole) whole.reference.passedOn.push({ name: whole.name, as: "default" });
     const exported = [
       ...statement.descendantsOfType("export_specifier").map(specifierNames),
       ...(value?.type === "identifier" ? [{ name: value.text, as: "default" }] : []),

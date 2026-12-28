@@ -25,6 +25,11 @@ const repository = buildFixtureRepository([
       "look.css": ".a {}\n",
       "src/old-consumer.ts": '// keep\n// keep\nimport { other } from "./money";\n',
       "src/switched.ts": 'import * as gone from "./gone";\n',
+      "src/narrowed.ts": 'import * as money from "./money";\n',
+      "src/twice.ts":
+        'import { format } from "./money";\nimport { format as again } from "./index";\n',
+      "src/barrel.ts": 'export * from "./money";\n',
+      "src/through.ts": 'import { other } from "./barrel";\n',
     },
   },
   {
@@ -39,6 +44,8 @@ const repository = buildFixtureRepository([
       "src/old-consumer.ts": null,
       "src/new-consumer.ts": '// keep\n// keep\nimport { other } from "./money";\n',
       "src/switched.ts": 'import { gone } from "./gone";\n',
+      "src/narrowed.ts": 'import { other } from "./money";\n',
+      "src/barrel.ts": "export const added = 1;\n",
     },
   },
 ]);
@@ -48,10 +55,22 @@ test("consumers of changed contracts and files", async () => {
   const contract = (name: string) => model.contracts.find((found) => found.name === name);
   const file = (path: string) => model.files.find((found) => found.path === path);
 
+  const format = contract("format")?.consumers ?? [];
+  expect(format.find((found) => found.path === "src/narrowed.ts")?.side).toBe("base");
+  expect(format.find((found) => found.path === "src/twice.ts")?.lines).toEqual([
+    ...lines(1),
+    ...lines(2),
+  ]);
+  const star = model.contracts.find(
+    (found) => found.path === "src/barrel.ts" && found.kind === "re-export" && found.name === "*",
+  );
+  expect(star?.consumers?.map((found) => found.path)).toEqual(["src/through.ts"]);
   expect(contract("format")?.consumers).toEqual([
     { path: "src/far.ts", changed: false, side: "head", lines: lines(1) },
+    { path: "src/twice.ts", changed: false, side: "head", lines: [...lines(1), ...lines(2)] },
     { path: "src/adapted.ts", changed: true, side: "head", lines: lines(3) },
     { path: "src/dropped.ts", changed: true, side: "base", lines: lines(1) },
+    { path: "src/narrowed.ts", changed: true, side: "base", lines: lines(1) },
     { path: "src/trimmed.ts", changed: true, side: "base", lines: lines(1) },
   ]);
   expect(contract("gone")?.consumers).toEqual([

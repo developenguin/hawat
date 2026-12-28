@@ -178,3 +178,24 @@ test("a module taken with import = require and exported again is handed on", () 
     }),
   ).toEqual(["app", "middle"]);
 });
+
+test("files that pass a name round in a circle end the walk", () => {
+  expect(
+    consumersOf("a", {
+      x: 'export * from "index";',
+      index: 'export * from "x"; export { a as a } from "x";',
+      app: 'import { a } from "index";',
+    }),
+  ).toEqual(["app"]);
+});
+
+test("a direct importer that exports an unnamed file again stays listed", () => {
+  const { side, importers } = sideOf({
+    middle: 'import Logo from "logo"; export { Logo };',
+    app: 'import { Logo } from "middle";',
+  });
+  expect([...consumersOfFile(side, importers, "logo").keys()].toSorted()).toEqual([
+    "app",
+    "middle",
+  ]);
+});

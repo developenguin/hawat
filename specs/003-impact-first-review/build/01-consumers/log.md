@@ -17,4 +17,8 @@ Known limits (also for the PR):
 - A file that can't be parsed gives no imports, so it is never listed as a consumer. The parser also rejects some valid TypeScript: `export type * from`, `export import x = require()`, `import("./x").Foo<string>`.
 - A dynamic `import()` with `.then`, `.catch` or `.finally` counts as the whole module.
 
-Open question: the third review isn't clean (1 blocking: a direct importer that exports again is dropped when the changed file has no known export names). Fix and review once more, or stop here?
+Third review not clean; the user chose to fix all and review once more, and asked why findings kept coming: cases were fixed one at a time, two fixes broke other cases, and some tests faked what is read from files. Answer: one walk for files and contracts, and `consumer-combinations.test.ts`, which crosses every export, hand-on and import form using real files (it showed 20 of 98 missed).
+
+| Decision | Source |
+|---|---|
+| A file without known export names (image, unparsed) is followed as "any name", so an index file can bring in consumers that only take something else from it | spec: better listed than missed (risk.md, first hazard) |
