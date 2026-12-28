@@ -1,6 +1,6 @@
 # 0016: Consumers come from imported names
 
-Status: accepted
+Status: superseded by 0018
 
 ## Context
 A review says who uses a changed item. It must be deterministic and fast, and work without installed dependencies.

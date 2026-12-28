@@ -21,7 +21,7 @@ export type ModelInput = {
 
 export function buildChangeModel(input: ModelInput): ChangeModel {
   const withoutFingerprint: Omit<ChangeModel, "fingerprint"> = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...input,
   };
   return { ...withoutFingerprint, fingerprint: shortHash(canonicalJson(withoutFingerprint)) };

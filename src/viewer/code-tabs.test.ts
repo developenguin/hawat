@@ -15,6 +15,7 @@ const file = (over: Partial<FileChange>, without?: "base" | "head"): Selected =>
       lines: { added: 1, removed: 0 },
       hunks: [],
       entities: [],
+      consumers: [],
       base: content,
       head: content,
       ...over,

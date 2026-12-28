@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "hawatVersion": "0.0.0",
   "buildHash": "000000000000",
   "target": {
@@ -14,6 +14,33 @@
     },
     "local": false
   },
+  "captures": [
+    "attribute",
+    "comment",
+    "constant",
+    "constant.builtin",
+    "constructor",
+    "embedded",
+    "function",
+    "function.builtin",
+    "function.method",
+    "keyword",
+    "number",
+    "operator",
+    "property",
+    "punctuation.bracket",
+    "punctuation.delimiter",
+    "punctuation.special",
+    "string",
+    "string.special",
+    "tag",
+    "tag.error",
+    "type",
+    "type.builtin",
+    "variable",
+    "variable.builtin",
+    "variable.parameter"
+  ],
   "files": [
     {
       "path": "assets/logo.png",
@@ -25,7 +52,8 @@
         "removed": 0
       },
       "hunks": [],
-      "entities": []
+      "entities": [],
+      "consumers": []
     },
     {
       "path": "crlf.ts",
@@ -46,7 +74,8 @@
         "highlights": [0, 1, 22, 2, 3, 22]
       },
       "hunks": [],
-      "entities": []
+      "entities": [],
+      "consumers": []
     },
     {
       "path": "pnpm-lock.yaml",
@@ -58,7 +87,8 @@
         "removed": 1
       },
       "hunks": [],
-      "entities": []
+      "entities": [],
+      "consumers": []
     },
     {
       "path": "run.sh",
@@ -78,7 +108,8 @@
         "highlights": []
       },
       "hunks": [],
-      "entities": []
+      "entities": [],
+      "consumers": []
     },
     {
       "path": "src/app.ts",
@@ -135,7 +166,8 @@
             "endLine": 2
           }
         }
-      ]
+      ],
+      "consumers": []
     },
     {
       "path": "src/link.ts",
@@ -159,7 +191,8 @@
           "lines": ["+new.tsx"]
         }
       ],
-      "entities": []
+      "entities": [],
+      "consumers": []
     },
     {
       "path": "src/new-name.ts",
@@ -181,7 +214,8 @@
         "highlights": [0, 6, 9, 7, 12, 9, 13, 14, 22, 15, 16, 11, 17, 18, 10, 18, 19, 14]
       },
       "hunks": [],
-      "entities": []
+      "entities": [],
+      "consumers": []
     },
     {
       "path": "src/new.tsx",
@@ -220,7 +254,8 @@
             "endLine": 1
           }
         }
-      ]
+      ],
+      "consumers": []
     },
     {
       "path": "src/removed.css",
@@ -256,7 +291,8 @@
             "endLine": 1
           }
         }
-      ]
+      ],
+      "consumers": []
     },
     {
       "path": "vendor/lib",
@@ -280,41 +316,10 @@
           "lines": ["+Subproject commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
         }
       ],
-      "entities": []
+      "entities": [],
+      "consumers": []
     }
   ],
-  "captures": [
-    "attribute",
-    "comment",
-    "constant",
-    "constant.builtin",
-    "constructor",
-    "embedded",
-    "function",
-    "function.builtin",
-    "function.method",
-    "keyword",
-    "number",
-    "operator",
-    "property",
-    "punctuation.bracket",
-    "punctuation.delimiter",
-    "punctuation.special",
-    "string",
-    "string.special",
-    "tag",
-    "tag.error",
-    "type",
-    "type.builtin",
-    "variable",
-    "variable.builtin",
-    "variable.parameter"
-  ],
-  "neighbours": [],
-  "graph": {
-    "base": [],
-    "head": []
-  },
   "contracts": [
     {
       "id": "src/old-name.ts#contract:variable:x",
@@ -329,7 +334,8 @@
       "base": {
         "startLine": 1,
         "endLine": 1
-      }
+      },
+      "consumers": []
     },
     {
       "id": "src/removed.css#contract:css-class:.a",
@@ -358,7 +364,8 @@
       "head": {
         "startLine": 2,
         "endLine": 2
-      }
+      },
+      "consumers": []
     },
     {
       "id": "src/new-name.ts#contract:variable:x",
@@ -373,7 +380,8 @@
       "head": {
         "startLine": 1,
         "endLine": 1
-      }
+      },
+      "consumers": []
     },
     {
       "id": "src/new.tsx#contract:component:View",
@@ -388,8 +396,14 @@
       "head": {
         "startLine": 1,
         "endLine": 1
-      }
+      },
+      "consumers": []
     }
   ],
-  "fingerprint": "98849d5d9f74"
+  "neighbours": [],
+  "graph": {
+    "base": [],
+    "head": []
+  },
+  "fingerprint": "e568eb64a08f"
 }

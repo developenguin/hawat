@@ -14,6 +14,7 @@ const file: FileChange = {
   head: { text: "a", highlights: [] },
   hunks: [],
   entities: [],
+  consumers: [],
 };
 const input: ModelInput = {
   hawatVersion: "1.0.0",

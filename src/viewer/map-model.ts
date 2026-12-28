@@ -58,15 +58,17 @@ export function buildMap(model: ChangeModel): MapData {
       inBase: file.status !== "new",
       inHead: file.status !== "removed",
     })),
-    ...model.neighbours.map((neighbour) => ({
-      id: neighbour.path,
-      label: neighbour.path,
-      status: "unchanged" as const,
-      breaking: false,
-      entities: [],
-      inBase: true,
-      inHead: true,
-    })),
+    ...model.neighbours
+      .filter((neighbour) => !neighbour.offMap)
+      .map((neighbour) => ({
+        id: neighbour.path,
+        label: neighbour.path,
+        status: "unchanged" as const,
+        breaking: false,
+        entities: [],
+        inBase: true,
+        inHead: true,
+      })),
   ].toSorted(byId);
   const known = new Set(nodes.map((node) => node.id));
   const edges = new Map<string, MapEdge>();

@@ -11,10 +11,11 @@ const file = (path: string, status: FileChange["status"], previousPath?: string)
   lines: { added: 0, removed: 0 },
   hunks: [],
   entities: [],
+  consumers: [],
 });
 
 const model = (parts: Partial<ChangeModel>): ChangeModel => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   hawatVersion: "0",
   buildHash: "",
   fingerprint: "",
@@ -97,4 +98,15 @@ test("a renamed file that drops an export is marked as breaking", () => {
     }),
   );
   expect(map.nodes.map((node) => node.breaking)).toEqual([true]);
+});
+
+test("a file that is only there for a consumer list is not on the map", () => {
+  const map = buildMap(
+    model({
+      files: [file("a.ts", "changed")],
+      neighbours: [{ path: "far.ts", kind: "supported", offMap: true }],
+      graph: { base: [], head: [{ from: "far.ts", to: "a.ts" }] },
+    }),
+  );
+  expect(JSON.stringify(map)).not.toContain("far.ts");
 });

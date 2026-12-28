@@ -1,4 +1,4 @@
-import type { ContractChange, EntityKind, FileChange } from "../model/change-model.ts";
+import type { ContractChange, EntityKind, UnlinkedFile } from "../model/change-model.ts";
 import type { ExtractedContract, Field, Param, Signature } from "../parsing/extract-contracts.ts";
 import type { ExtractedEntity } from "../parsing/extract-entities.ts";
 import type { Analysis, Parsers } from "../parsing/parsers.ts";
@@ -8,8 +8,11 @@ type Side = { path: string; analysis: Analysis | undefined };
 
 // Contract changes of all changed files (R18, R19), sorted breaking first, then by path, kind and name. A renamed file's
 // contracts are removed under the old path and added under the new one.
-export function contractChanges(files: readonly FileChange[], parsers: Parsers): ContractChange[] {
-  const analyse = (file: FileChange, side: "base" | "head"): Analysis | undefined => {
+export function contractChanges(
+  files: readonly UnlinkedFile[],
+  parsers: Parsers,
+): ContractChange[] {
+  const analyse = (file: UnlinkedFile, side: "base" | "head"): Analysis | undefined => {
     const text = file[side]?.text;
     return file.kind !== "supported" || file.language === undefined || text === undefined
       ? undefined

@@ -25,14 +25,12 @@ export async function createChangeModel(
   const parsers = await loadParsers();
   const files = await collectFileChanges(base, head, parsers, reportProgress);
   if (files.length === 0) throw problems.nothingToReview(resolved.base.label, resolved.head.label);
-  const graph = await buildGraph(base, head, files, parsers);
+  const graph = await buildGraph(base, head, files, contractChanges(files, parsers), parsers);
   return buildChangeModel({
     ...build,
     target: modelTarget(resolved),
-    files,
     captures: parsers.captures,
     ...graph,
-    contracts: contractChanges(files, parsers),
   });
 }
 
@@ -54,14 +52,12 @@ export async function createLocalChangeModel(
     head: resolved.head,
     local: true,
   };
-  const graph = await buildGraph(base, head, files, parsers);
+  const graph = await buildGraph(base, head, files, contractChanges(files, parsers), parsers);
   return buildChangeModel({
     ...build,
     target,
-    files,
     captures: parsers.captures,
     ...graph,
-    contracts: contractChanges(files, parsers),
   });
 }
 

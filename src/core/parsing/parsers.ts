@@ -5,7 +5,7 @@ import { type ExtractedEntity, extractEntities } from "./extract-entities.ts";
 import { extractContracts, type ExtractedContract } from "./extract-contracts.ts";
 import { analyseCss, cssImports } from "./extract-css.ts";
 import { analyseHtml, htmlImports } from "./extract-html.ts";
-import { extractImports } from "./extract-imports.ts";
+import { extractImports, type ModuleImports } from "./extract-imports.ts";
 import type { Language } from "../model/change-model.ts";
 import { compareUtf8 } from "../sorting.ts";
 
@@ -18,7 +18,7 @@ export type Parsers = {
   // MISSING node); HTML and CSS are always analysed.
   analyse(language: Language, text: string): Analysis | undefined;
   // Literal module specifiers or referenced files (R14); undefined for TS/JS with a syntax error.
-  imports(language: Language, text: string): string[] | undefined;
+  imports(language: Language, text: string): ModuleImports | undefined;
 };
 
 export type Analysis = {
@@ -108,7 +108,7 @@ async function load(): Promise<Parsers> {
   };
   // Equal text is analysed once per run: unchanged sides and renamed files hit these.
   const analyses = new Map<string, Analysis | undefined>();
-  const imports = new Map<string, string[] | undefined>();
+  const imports = new Map<string, ModuleImports | undefined>();
   return {
     captures,
     hasGrammar: (language) => ready.has(language),
@@ -126,9 +126,9 @@ async function load(): Promise<Parsers> {
     imports: (language, text) =>
       cached(imports, language, text, () =>
         language === "html"
-          ? htmlImports(text)
+          ? { references: htmlImports(text), commonjs: false }
           : language === "css"
-            ? cssImports(text)
+            ? { references: cssImports(text), commonjs: false }
             : withTree(language, text, extractImports),
       ),
   };

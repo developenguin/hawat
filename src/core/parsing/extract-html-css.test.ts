@@ -2,6 +2,9 @@ import { expect, test } from "vitest";
 import { loadParsers } from "./parsers.ts";
 
 const parsers = await loadParsers();
+const specifiers = (language: "css" | "html", text: string) => [
+  ...new Set(parsers.imports(language, text)?.references.map((reference) => reference.specifier)),
+];
 const entities = (language: "html" | "css", text: string) =>
   parsers.analyse(language, text)?.entities.map(({ kind, name }) => [kind, name]);
 
@@ -34,14 +37,14 @@ test("repeated selectors in one at-rule context become one entity", () => {
 
 test("HTML imports are script src and link href values; CSS imports are @import targets", () => {
   expect(
-    parsers.imports(
+    specifiers(
       "html",
       '<link href="a.css" rel="stylesheet"><script src="./b.js"></script><script>1</script><script src="./b.js"></script>',
     ),
   ).toEqual(["a.css", "./b.js"]);
-  expect(
-    parsers.imports("css", '@import "a.css";\n@import url(b.css);\n@import url("c.css");'),
-  ).toEqual(["a.css", "b.css", "c.css"]);
+  expect(specifiers("css", '@import "a.css";\n@import url(b.css);\n@import url("c.css");')).toEqual(
+    ["a.css", "b.css", "c.css"],
+  );
 });
 
 test("valid or broken HTML and CSS is never unparseable and keeps its facts", () => {

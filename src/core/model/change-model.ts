@@ -41,8 +41,18 @@ export type EntityChange = {
   head?: Range;
 };
 
+export type Consumer = {
+  path: string;
+  changed: boolean;
+  // Where `lines` point; "base" only when the head file no longer imports it.
+  side: "head" | "base";
+  lines: Range[];
+};
+
 export type NeighbourFile = {
   path: string;
+  // Only there for a consumer list: too far from the change for the full map.
+  offMap?: true;
   kind: FileKind;
   head?: FileContent;
   language?: Language;
@@ -73,7 +83,11 @@ export type FileChange = {
   head?: FileContent;
   hunks: Hunk[];
   entities: EntityChange[];
+  consumers: Consumer[];
 };
+
+// A changed file before the import graph says who consumes it.
+export type UnlinkedFile = Omit<FileChange, "consumers">;
 
 // The JSON shape is the one in interface-change-model.md; the parts of it that nothing produces
 // yet are typed as empty.
@@ -106,6 +120,8 @@ export type ContractChange = {
   status: "added" | "removed" | "changed";
   breaking: boolean;
   breakingReasons: string[];
+  // Absent: consumers aren't tracked for this kind.
+  consumers?: Consumer[];
   before?: string;
   after?: string;
   entityId?: string;
@@ -114,7 +130,7 @@ export type ContractChange = {
 };
 
 export type ChangeModel = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   hawatVersion: string;
   buildHash: string;
   fingerprint: string;
