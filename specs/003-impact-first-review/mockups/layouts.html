@@ -1,0 +1,123 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Spec 003: layout options (PR #35 data)</title>
+<style>
+  :root { --bg:#fff; --pane:#f7f7f7; --fg:#1a1a1a; --soft:#5e5e5e; --line:#d1d1d1; --changed:#cc7000; --new:#0a4f8f }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1f1f1f; --pane:#262626; --fg:#f2f2f2; --soft:#ababab; --line:#444; --changed:#a86a00; --new:#6cb6e6 } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui }
+  .bar { position:sticky; top:0; display:flex; gap:8px; padding:8px 16px; background:var(--pane); border-bottom:1px solid var(--line) }
+  .bar button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:4px 10px; cursor:pointer }
+  .bar button[aria-pressed=true] { border:2px solid var(--fg); font-weight:700 }
+  section { display:none; padding:16px } section.on { display:grid; gap:16px; align-items:start }
+  #a.on { grid-template-columns:minmax(320px,1fr) minmax(360px,1.2fr) }
+  #b.on { grid-template-columns:260px 1fr 1fr }
+  #c.on { grid-template-columns:minmax(0,760px); justify-content:center }
+  h1 { font-size:18px; margin:0 } h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--soft); margin:18px 0 6px }
+  code, pre, .m { font-family:ui-monospace, monospace; font-size:13px }
+  pre { background:var(--pane); padding:8px; border-radius:4px; overflow:auto; margin:6px 0 }
+  #d.on { display:block; padding:0 }
+  #d header { background:var(--pane); padding:16px 16px 4px }
+  .keep { position:sticky; top:49px; background:var(--pane); border-bottom:3px solid var(--fg); padding:0 16px 12px }
+  .cols { display:grid; grid-template-columns:minmax(320px,1fr) minmax(360px,1.2fr); gap:16px; padding:0 16px 16px; align-items:start }
+  .soft { color:var(--soft) }
+  .item { border:2px dashed var(--changed); border-radius:4px; padding:6px 10px; margin:6px 0 }
+  .item.new { border:2px solid var(--new) }
+  .sel { border-left:6px solid var(--fg); background:var(--pane) }
+  .risk { border:3px solid var(--fg); border-radius:6px; padding:10px 12px }
+  .file { padding:2px 0 2px 2px; border-bottom:1px solid var(--line) }
+  .consumer { display:flex; justify-content:space-between; gap:12px; padding:3px 0; border-bottom:1px solid var(--line) }
+  svg text { fill:var(--fg); font:12px ui-monospace, monospace } svg rect { fill:var(--bg); stroke:var(--fg) } svg path { stroke:var(--soft); fill:none }
+</style>
+<div class="bar">
+  <button data-t="d" aria-pressed="true">Chosen · top + A</button>
+  <button data-t="a" aria-pressed="false">A · Story + detail</button>
+  <button data-t="b" aria-pressed="false">B · Three panes</button>
+  <button data-t="c" aria-pressed="false">C · One page</button>
+</div>
+<section id="d" class="on">
+  <header data-p="why"></header>
+  <div class="keep" data-p="risk"></div>
+  <div class="cols"><div data-p="changes files"></div><div data-p="detail graph code"></div></div>
+</section>
+<section id="a"><div data-p="why risk changes files"></div><div data-p="detail graph code"></div></section>
+<section id="b"><div data-p="changes files"></div><div data-p="why risk graph"></div><div data-p="detail code"></div></section>
+<section id="c"><div data-p="why risk changes inline files"></div></section>
+
+<template id="why">
+  <h1>#35 fix: unreadable file names, and map drag and zoom</h1>
+  <p>Files whose names aren't valid UTF-8 are now reviewed, shown as <code>caf\xE9.txt</code>. Also fixes the change map: dragging barely moved it, and it couldn't zoom to readable size.</p>
+  <p class="soft">▸ Rest of the PR description</p>
+</template>
+<template id="risk">
+  <div class="risk"><b>⚠ 3 breaking changes</b><br>1 has consumers not changed in this PR: <code>FileSystem</code> (3)</div>
+</template>
+<template id="changes">
+  <h2>Breaking contracts</h2>
+  <div class="item sel"><b class="m">⚠ ~ FileSystem</b> <span class="soft">type · 5 consumers, 3 not changed</span><br><span class="soft">readLink returns Buffer, was string</span></div>
+  <div class="item"><b class="m">⚠ ~ usePanZoom</b> <span class="soft">function · 1 consumer, changed</span><br><span class="soft">parameter width removed</span></div>
+  <div class="item"><b class="m">⚠ ~ CommandRequest</b> <span class="soft">type · no consumers found</span><br><span class="soft">member standardInput type changed</span></div>
+  <h2>Other contracts</h2>
+  <div class="item new"><b class="m">+ nameFromBytes</b> <span class="soft">function · 3 consumers</span></div>
+  <div class="item new"><b class="m">+ nameFromText</b> <span class="soft">function · 3 consumers</span></div>
+  <div class="item new"><b class="m">+ nameToBytes</b> <span class="soft">function · 2 consumers</span></div>
+  <p class="soft">▸ 2 more: splitNul, GitRepository (accepts more, not breaking)</p>
+</template>
+<template id="files">
+  <h2>Files · 24</h2>
+  <div class="file">▸ Source · 9</div>
+  <div class="file">▸ Tests · 6</div>
+  <div class="file">▸ Docs and specs · 9</div>
+</template>
+<template id="detail">
+  <h2>Selected: FileSystem · src/core/file-system.ts</h2>
+  <pre>- readLink(path: string): Promise&lt;string&gt;
++ readLink(path: string | Buffer): Promise&lt;Buffer&gt;</pre>
+  <h2>Consumers · 5</h2>
+  <div class="consumer m"><span>src/cli/run-hawat.ts</span><span><b>not changed</b> · show code</span></div>
+  <div class="consumer m"><span>src/core/model/create-model.ts</span><span><b>not changed</b> · show code</span></div>
+  <div class="consumer m"><span>src/store/open-browser.ts</span><span><b>not changed</b> · show code</span></div>
+  <div class="consumer m"><span>src/core/snapshot/working-tree-snapshot.ts</span><span class="soft">changed · show code</span></div>
+  <div class="consumer m"><span>src/store/open-browser.test.ts</span><span class="soft">changed · show code</span></div>
+</template>
+<template id="graph">
+  <h2>Around it</h2>
+  <svg viewBox="0 0 440 170" width="100%" style="max-width:520px">
+    <path d="M214 17 C244 17 244 80 270 80 M214 49 C244 49 244 80 270 80 M214 81 H270 M214 113 C244 113 244 80 270 80 M214 145 C244 145 244 80 270 80"/>
+    <g><rect x="4" y="4" width="210" height="26" rx="4"/><text x="12" y="21">run-hawat.ts</text></g>
+    <g><rect x="4" y="36" width="210" height="26" rx="4"/><text x="12" y="53">create-model.ts</text></g>
+    <g><rect x="4" y="68" width="210" height="26" rx="4"/><text x="12" y="85">open-browser.ts</text></g>
+    <g><rect x="4" y="100" width="210" height="26" rx="4" style="stroke-dasharray:4 3;stroke-width:2"/><text x="12" y="117">~ working-tree-snapshot.ts</text></g>
+    <g><rect x="4" y="132" width="210" height="26" rx="4" style="stroke-dasharray:4 3;stroke-width:2"/><text x="12" y="149">~ open-browser.test.ts</text></g>
+    <g><rect x="270" y="66" width="166" height="28" rx="4" style="stroke-width:4"/><text x="280" y="85">FileSystem</text></g>
+  </svg>
+  <p><button>Open full map</button></p>
+</template>
+<template id="code">
+  <h2>Code</h2>
+  <p class="soft">Nothing shown until you pick “show code” on the item or a consumer.</p>
+</template>
+<template id="inline">
+  <p class="soft">In this layout the selected item opens in place, under its row: consumers, graph, then code.</p>
+  <div class="item sel"><b class="m">⚠ ~ FileSystem</b></div>
+  <div data-p="detail graph" style="margin-left:24px"></div>
+</template>
+
+<script>
+  const fill = (root) => {
+    for (const holder of root.querySelectorAll("[data-p]")) {
+      for (const name of holder.dataset.p.split(" ")) {
+        const copy = document.getElementById(name).content.cloneNode(true);
+        fill(copy);
+        holder.append(copy);
+      }
+      holder.removeAttribute("data-p");
+    }
+  };
+  fill(document);
+  for (const button of document.querySelectorAll(".bar button")) {
+    button.onclick = () => {
+      for (const s of document.querySelectorAll("section")) s.classList.toggle("on", s.id === button.dataset.t);
+      for (const b of document.querySelectorAll(".bar button")) b.setAttribute("aria-pressed", b === button);
+    };
+  }
+</script>
