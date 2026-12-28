@@ -152,10 +152,13 @@ function functionReasons(was: ExtractedContract, now: ExtractedContract): string
       : [];
   }
   const [from, to] = [was.signatures[0], now.signatures[0]];
-  return from === undefined || to === undefined ? [] : signatureReasons(from, to);
+  return from === undefined || to === undefined ? [] : signatureReasons(from, to, widened);
 }
 
-function signatureReasons(was: Signature, now: Signature): string[] {
+type Accepts = (before: string, after: string) => boolean;
+
+// `accepts` says when a parameter's new type still takes everything the old one did.
+function signatureReasons(was: Signature, now: Signature, accepts?: Accepts): string[] {
   const reasons: string[] = [];
   for (const [position, before] of was.params.entries()) {
     const after = now.params[position];
@@ -163,7 +166,7 @@ function signatureReasons(was: Signature, now: Signature): string[] {
     else {
       if (before.optional && !after.optional)
         reasons.push(`parameter ${label(after)} now required`);
-      if (typeChanged(before.type, after.type))
+      if (typeChanged(before.type, after.type) && !accepts?.(before.type ?? "", after.type ?? ""))
         reasons.push(`parameter ${label(after)} type changed`);
     }
   }
@@ -172,6 +175,39 @@ function signatureReasons(was: Signature, now: Signature): string[] {
   }
   if (typeChanged(was.returns, now.returns)) reasons.push("return type changed");
   return reasons;
+}
+
+// Every alternative of the old type is still one of the new type's, compared as text.
+const widened: Accepts = (before, after) => {
+  const kept = new Set(alternatives(after));
+  return alternatives(before).every((alternative) => kept.has(alternative));
+};
+
+// The top-level members of a union type. A function type runs to the end of the text, and a
+// conditional type isn't a union.
+function alternatives(type: string): string[] {
+  const members: string[] = [];
+  let depth = 0;
+  let start = 0;
+  let isFunction = false;
+  for (const match of type.matchAll(
+    /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|=>|[<([{>)\]}|?]/g,
+  )) {
+    const [token] = match;
+    if (/^[<([{]$/.test(token)) depth += 1;
+    else if (/^[>)\]}]$/.test(token)) depth -= 1;
+    else if (depth > 0) continue;
+    else if (token === "=>") isFunction = true;
+    else if (token === "?") return [type];
+    else if (token === "|" && !isFunction) {
+      members.push(type.slice(start, match.index));
+      start = match.index + 1;
+    }
+  }
+  members.push(type.slice(start));
+  return members
+    .map((member) => member.trim().replace(/^\((.*=>.*)\)$/, "$1"))
+    .filter((member) => member !== "");
 }
 
 const isRequired = (param: Param) => !param.optional && !param.rest;
@@ -215,7 +251,9 @@ function fieldReasons(was: ExtractedContract, now: ExtractedContract, rules: Fie
 
 function methodReasons(was: Field, now: Field): string[] {
   if (was.overloads === undefined && now.overloads === undefined) {
-    return was.signature && now.signature ? signatureReasons(was.signature, now.signature) : [];
+    return was.signature && now.signature
+      ? signatureReasons(was.signature, now.signature, widened)
+      : [];
   }
   const kept = new Set((now.overloads ?? [now.signature]).map((signature) => signature?.form));
   return (was.overloads ?? [was.signature]).some((signature) => !kept.has(signature?.form))
