@@ -18,6 +18,7 @@ test.each([
   ],
   ["a leading bar and reordering", fn('"a" | "b"'), fn('| "b" | "c" | "a"')],
   ["a function type put in parentheses", fn("() => void"), fn("(() => void) | null")],
+  ["a function type returning a bracketed type", fn("(x: A) => (B)"), fn("((x: A) => (B)) | null")],
 ])("a widened %s parameter is not breaking", (_, base, head) => {
   expect(breaking(base, head)).toBe(false);
 });

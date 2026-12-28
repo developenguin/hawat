@@ -205,9 +205,12 @@ function alternatives(type: string): string[] {
     }
   }
   members.push(type.slice(start));
-  return members
-    .map((member) => member.trim().replace(/^\((.*=>.*)\)$/, "$1"))
-    .filter((member) => member !== "");
+  return (
+    members
+      // Only a function type wrapped whole: it then opens with a second bracket.
+      .map((member) => member.trim().replace(/^\(([(<].*=>.*)\)$/, "$1"))
+      .filter((member) => member !== "")
+  );
 }
 
 const isRequired = (param: Param) => !param.optional && !param.rest;
