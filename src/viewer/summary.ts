@@ -1,4 +1,5 @@
 import type { ChangeModel } from "../core/model/change-model.ts";
+import { orderContracts } from "./contract-order.ts";
 
 const named = 5;
 
@@ -8,11 +9,14 @@ const plural = (count: number) => `${count} breaking change${count === 1 ? "" : 
 
 type Contracts = Pick<ChangeModel, "contracts">;
 
+// A piece of the summary: plain text, or the name of a contract the reader can open.
+export type Part = string | { id: string; text: string };
+
 // The one-line risk summary (R2): the breaking changes, and which of them have consumers that
 // were not changed, in list order.
-export function summarize({ contracts }: Contracts): string {
-  const breaking = contracts.filter((contract) => contract.breaking);
-  if (breaking.length === 0) return "No breaking changes";
+export function summarize({ contracts }: Contracts): Part[] {
+  const { breaking } = orderContracts(contracts);
+  if (breaking.length === 0) return ["No breaking changes"];
   const tracked = breaking.filter((contract) => contract.consumers !== undefined);
   const exposed = tracked.flatMap((contract) => {
     const count = contract.consumers?.filter((consumer) => !consumer.changed).length ?? 0;
@@ -29,14 +33,16 @@ export function summarize({ contracts }: Contracts): string {
     );
     return `${name} in ${ambiguous ? path : fileName(path)}`;
   };
-  const names = exposed.slice(0, named).map((found) => `${label(found.contract)} (${found.count})`);
-  if (exposed.length > named) names.push(`and ${exposed.length - named} more`);
-  const parts = [`⚠ ${plural(breaking.length)}`];
+  const parts: Part[] = [`⚠ ${plural(breaking.length)}`];
   if (tracked.length > 0) {
-    const list = names.length === 0 ? "" : `: ${names.join(", ")}`;
-    parts.push(`${exposed.length} with consumers not changed${list}`);
+    parts.push(` · ${exposed.length} with consumers not changed`);
+    for (const [index, { contract, count }] of exposed.slice(0, named).entries()) {
+      parts.push(index === 0 ? ": " : ", ", { id: contract.id, text: label(contract) });
+      parts.push(` (${count})`);
+    }
+    if (exposed.length > named) parts.push(`, and ${exposed.length - named} more`);
   }
   const untracked = breaking.length - tracked.length;
-  if (untracked > 0) parts.push(`${untracked} not tracked`);
-  return parts.join(" · ");
+  if (untracked > 0) parts.push(` · ${untracked} not tracked`);
+  return parts;
 }

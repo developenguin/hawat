@@ -10,6 +10,7 @@ type RowProps = {
   // Rows that can be selected show their name as a button.
   onSelect?: () => void;
   selected?: boolean;
+  className?: string;
   children?: ReactNode;
 };
 
@@ -21,11 +22,14 @@ export function Row({
   meta,
   onSelect,
   selected = false,
+  className,
   children,
 }: RowProps) {
   const { symbol, label } = marker(status);
   return (
-    <li className={`row status-${status}${selected ? " selected" : ""}`}>
+    <li
+      className={`row status-${status}${selected ? " selected" : ""}${className === undefined ? "" : ` ${className}`}`}
+    >
       <span className="symbol" aria-hidden="true">
         {prefix}
         {symbol}

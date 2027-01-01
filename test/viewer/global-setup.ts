@@ -24,7 +24,8 @@ export type Manifest = Record<
   | "large"
   | "diff"
   | "views"
-  | "described",
+  | "described"
+  | "folding",
   ReviewFixture
 >;
 
@@ -125,6 +126,7 @@ export default async function setup() {
     large: await keep("large", largeRepository(), "master..feature"),
     diff: await keep("diff", diffRepository(), "master..feature"),
     views: await keep("views", viewsRepository(), "master..feature"),
+    folding: await keep("folding", foldingRepository(), "master..feature"),
   };
   writeFileSync(join(output, "manifest.json"), JSON.stringify(manifest));
   process.env["HAWAT_VIEWER_REVIEWS"] = output;
@@ -274,6 +276,36 @@ function largeRepository() {
   return buildFixtureRepository([
     { files: manyFiles(0) },
     { branch: "feature", files: manyFiles(1) },
+  ]);
+}
+
+const settings = (value: number) =>
+  Object.fromEntries(
+    Array.from({ length: 25 }, (_, index) => [
+      `config/setting${index}.ts`,
+      // The changed side exports one more thing: a contract that breaks nothing.
+      `export const setting${index} = ${value};\n${value === 0 ? "" : `export const added${index} = 1;\n`}`,
+    ]),
+  );
+
+// One breaking change with a consumer left behind, among 25 changed files that break nothing.
+function foldingRepository() {
+  const uses = 'import { price } from "./price.ts";\nexport const total = price(1);\n';
+  return buildFixtureRepository([
+    {
+      files: {
+        ...settings(0),
+        "src/price.ts": "export function price(n: number) {\n  return n;\n}\n",
+        "src/cart.ts": uses,
+      },
+    },
+    {
+      branch: "feature",
+      files: {
+        ...settings(1),
+        "src/price.ts": "export function price(n: number, currency: string) {\n  return n;\n}\n",
+      },
+    },
   ]);
 }
 

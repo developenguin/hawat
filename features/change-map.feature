@@ -5,6 +5,7 @@ Feature: Change map
     Given a change that modifies "src/cart.ts"
     And "src/checkout.ts" imports "src/cart.ts" and is unchanged
     When the user opens the review
+    And opens the full map
     Then the map shows "src/cart.ts" marked changed
     And "src/checkout.ts" as a secondary neighbour connected to it
 

@@ -1,12 +1,25 @@
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { type CodeTab, isCodeTab } from "./code-tabs.ts";
+import { orderContracts } from "./contract-order.ts";
 import type { MapState } from "./map-model.ts";
 import { type Selected, resolveSelection } from "./selection.ts";
 
-export type ViewState = { selected: string | undefined; map: MapState; tab: CodeTab };
+export type ViewState = {
+  selected: string | undefined;
+  // Chosen by the page on load, not by the reader or a link: not written to the link.
+  byDefault?: true;
+  screen: "review" | "map";
+  map: MapState;
+  tab: CodeTab;
+};
 type Model = Pick<ChangeModel, "files" | "contracts" | "neighbours" | "graph">;
 
-export const initialView: ViewState = { selected: undefined, map: "head", tab: "diff" };
+export const initialView: ViewState = {
+  selected: undefined,
+  screen: "review",
+  map: "head",
+  tab: "diff",
+};
 
 // Whether a selection exists in one of the two states of the map. A neighbour is drawn only
 // while something it imports, or that imports it, is.
@@ -19,8 +32,9 @@ function presentIn(model: Model, selected: Selected, map: MapState): boolean {
   return map === "base" ? status !== "new" && status !== "added" : status !== "removed";
 }
 
-// `#sel=<id>&state=head&tab=diff`. An id the model doesn't hold, or a state that isn't one, is ignored; a
-// selection that only exists in the other state shows that state.
+// `#sel=<id>&view=map&state=head&tab=diff`. An id the model doesn't hold, or a state that isn't
+// one, is ignored; a selection that only exists in the other state shows that state. Without a
+// selection, the first breaking contract is picked.
 export function parseHash(model: Model, hash: string): ViewState {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   const state = params.get("state");
@@ -28,14 +42,24 @@ export function parseHash(model: Model, hash: string): ViewState {
   const id = params.get("sel");
   const asked = params.get("tab");
   const tab = isCodeTab(asked) ? asked : initialView.tab;
-  const start = { ...initialView, map, tab };
-  return id === null ? start : { ...select(model, start, id), tab };
+  const screen = params.get("view") === "map" ? "map" : "review";
+  const start: ViewState = { ...initialView, screen, map, tab };
+  if (id !== null && resolveSelection(model, id) !== undefined) {
+    return { ...select(model, start, id), screen, tab };
+  }
+  const first = orderContracts(model.contracts).breaking[0]?.id;
+  return first === undefined ? start : { ...start, selected: first, byDefault: true };
 }
 
-// Head is the default, so only a selection or Base is written.
+// Head and the Review tab are the defaults, so only the rest is written.
 export function formatHash(view: ViewState): string {
-  if (view.selected === undefined) return view.map === "base" ? "#state=base" : "";
-  return `#sel=${encodeURIComponent(view.selected)}&state=${view.map}&tab=${view.tab}`;
+  const parts: string[] = [];
+  const picked = view.selected !== undefined && view.byDefault !== true;
+  if (picked) parts.push(`sel=${encodeURIComponent(view.selected ?? "")}`);
+  if (view.screen === "map") parts.push("view=map");
+  if (picked) parts.push(`state=${view.map}`, `tab=${view.tab}`);
+  else if (view.map === "base") parts.push("state=base");
+  return parts.length === 0 ? "" : `#${parts.join("&")}`;
 }
 
 // Selecting opens the Diff tab, and something that only exists in the other state shows that state.
@@ -45,6 +69,7 @@ export function select(model: Model, view: ViewState, id: string): ViewState {
   const other = view.map === "head" ? "base" : "head";
   return {
     selected: id,
+    screen: view.screen,
     map: presentIn(model, selected, view.map) ? view.map : other,
     tab: "diff",
   };

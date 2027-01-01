@@ -33,7 +33,12 @@ const model = {
 };
 
 test("the hash holds the selection and the map state, each value encoded", () => {
-  const view = { selected: "src/both.ts", map: "base" as const, tab: "base" as const };
+  const view = {
+    selected: "src/both.ts",
+    screen: "review" as const,
+    map: "base" as const,
+    tab: "base" as const,
+  };
   expect(formatHash(view)).toBe("#sel=src%2Fboth.ts&state=base&tab=base");
   expect(parseHash(model, formatHash(view))).toEqual(view);
   expect(formatHash(initialView)).toBe("");
@@ -43,11 +48,13 @@ test("the hash holds the selection and the map state, each value encoded", () =>
 test("a link to something that only exists at base opens at base", () => {
   expect(parseHash(model, "#sel=src%2Fgone.ts&state=head")).toEqual({
     selected: "src/gone.ts",
+    screen: "review",
     map: "base",
     tab: "diff",
   });
   expect(parseHash(model, "#sel=src%2Fmade.ts")).toEqual({
     selected: "src/made.ts",
+    screen: "review",
     map: "head",
     tab: "diff",
   });
@@ -63,11 +70,13 @@ test("an unknown id or state in the hash is ignored", () => {
 test("selecting a removed file while on head shows base, a new file while on base shows head", () => {
   expect(select(model, initialView, "src/gone.ts")).toEqual({
     selected: "src/gone.ts",
+    screen: "review",
     map: "base",
     tab: "diff",
   });
   expect(select(model, { ...initialView, map: "base" }, "src/made.ts")).toEqual({
     selected: "src/made.ts",
+    screen: "review",
     map: "head",
     tab: "diff",
   });
@@ -118,3 +127,25 @@ test.each([
     expect(shown.map).toBe(to);
   },
 );
+
+test("the full map is kept in the link, with or without a selection", () => {
+  expect(formatHash({ ...initialView, screen: "map" })).toBe("#view=map");
+  expect(parseHash(model, "#view=map")).toEqual({ ...initialView, screen: "map" });
+  expect(parseHash(model, "#sel=src%2Fboth.ts&view=map").screen).toBe("map");
+  expect(parseHash(model, "#view=nope").screen).toBe("review");
+});
+
+test("without a selection the first breaking contract is picked, and not written to the link", () => {
+  const breaking = {
+    id: "src/both.ts#contract:function:f",
+    path: "src/both.ts",
+    kind: "function" as const,
+    name: "f",
+    status: "changed" as const,
+    breaking: true,
+    breakingReasons: [],
+  };
+  const view = parseHash({ ...model, contracts: [breaking] }, "#sel=nope");
+  expect(view).toEqual({ ...initialView, selected: breaking.id, byDefault: true });
+  expect(formatHash(view)).toBe("");
+});

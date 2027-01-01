@@ -75,7 +75,7 @@ export function CodePane({
     return (
       <section className="pane" aria-label="Code">
         <h2>Code</h2>
-        <p className="empty">Select a contract, a file or something on the map to see its code.</p>
+        <p className="empty">Pick a contract or file.</p>
       </section>
     );
   }

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { reviewUrl, test } from "./reviews.ts";
+import { mapUrl, openMap, reviewUrl, test } from "./reviews.ts";
 
 const codePane = (page: Page) => page.getByRole("region", { name: "Code", exact: true });
 const select = (page: Page, name: string) =>
@@ -91,6 +91,7 @@ test("Unparseable file: a note and its text diff, the rest of the review intact"
   await expect(pane.locator(".diff-added .diff-code")).toHaveText("export const ok = ;");
   await expect(pane.locator(".syn-keyword")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Contracts" })).toBeVisible();
+  await openMap(page);
   await expect(page.locator("g.map-node").first()).toBeVisible();
   await expect(page.locator('g.map-node[aria-label^="src/broken.ts"] .map-entity')).toHaveCount(0);
 });
@@ -143,7 +144,7 @@ async function checkNodes(page: Page, state: "Head" | "Base") {
 }
 
 test("Statuses never rely on colour alone", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
+  await page.goto(mapUrl("map"));
   const seen = new Set([...(await checkNodes(page, "Head")), ...(await checkNodes(page, "Base"))]);
   expect([...seen].toSorted()).toEqual(["Changed", "New", "Removed", "Renamed", "Unchanged"]);
   const rows = await page.locator(".row").evaluateAll((elements) =>
@@ -158,12 +159,12 @@ test("Statuses never rely on colour alone", async ({ page }) => {
     expect(status).toBeDefined();
     expect(symbol.endsWith(statusSymbols[status ?? ""] ?? "?")).toBe(true);
   }
-  await page.goto(reviewUrl("diff"));
+  await page.goto(mapUrl("diff"));
   const breaking = page.locator('g.map-node[aria-label^="src/cart.tsx"]');
   await expect(breaking).toHaveAttribute("aria-label", "src/cart.tsx, Breaking, Changed");
   await expect(breaking).toContainText("⚠");
-  await expect(page.locator(".row", { hasText: "CartRow" })).toContainText("⚠ ~");
-  await expect(page.locator(".row", { hasText: "CartRow" })).toContainText("Breaking");
+  await expect(page.locator(".card", { hasText: "CartRow" })).toContainText("⚠ ~");
+  await expect(page.locator(".card", { hasText: "CartRow" })).toContainText("Breaking");
   await page.goto(reviewUrl("map"));
   await select(page, "cart.ts");
   const lines = codePane(page).locator(".diff-added, .diff-removed");

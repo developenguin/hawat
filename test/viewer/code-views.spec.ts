@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { reviewUrl, test } from "./reviews.ts";
+import { mapUrl, openMap, openReview, reviewUrl, test } from "./reviews.ts";
 
 const codePane = (page: Page) => page.getByRole("region", { name: "Code", exact: true });
 const tab = (page: Page, name: string) =>
@@ -38,7 +38,7 @@ test("the selected contract's lines are marked in the full file", async ({ page 
 test("a selection far down a long file is scrolled into view on Head and on Base", async ({
   page,
 }) => {
-  await page.goto(reviewUrl("views"));
+  await page.goto(mapUrl("views"));
   await page
     .locator('g.map-node[aria-label^="src/long.ts,"] [aria-label="target, Changed"]')
     .click();
@@ -54,6 +54,7 @@ test("a selection far down a long file is scrolled into view on Head and on Base
 
 test("a file with no marked lines is shown from the top", async ({ page }) => {
   await page.goto(reviewUrl("views"));
+  await page.locator("summary", { hasText: "Files ·" }).click();
   await list(page, "long.ts").click();
   await tab(page, "Head").click();
   await expect(codePane(page).locator("tr[aria-current='true']")).toHaveCount(0);
@@ -71,7 +72,7 @@ test("a new file has no Base tab and a removed file no Head tab", async ({ page 
 });
 
 test("Neighbour content: an unchanged neighbour shows its whole file at head", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
+  await page.goto(mapUrl("map"));
   await page.locator('g.map-node[aria-label^="src/checkout.ts"] .map-node-header').click();
   await expect(tab(page, "Diff")).toBeDisabled();
   await expect(tab(page, "Base")).toBeDisabled();
@@ -100,12 +101,14 @@ test("changing the map state keeps the tab", async ({ page }) => {
   await page.goto(reviewUrl("diff"));
   await list(page, "cart.tsx").click();
   await tab(page, "Head").click();
-  await page.getByRole("button", { name: "Base", exact: true }).first().click();
+  await openMap(page);
+  await page.getByRole("group", { name: "State" }).getByRole("button", { name: "Base" }).click();
+  await openReview(page);
   await expect(tab(page, "Head")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the tabs stay in view while a long file is scrolled", async ({ page }) => {
-  await page.goto(reviewUrl("views"));
+  await page.goto(mapUrl("views"));
   await page
     .locator('g.map-node[aria-label^="src/long.ts,"] [aria-label="target, Changed"]')
     .click();

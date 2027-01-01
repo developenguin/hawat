@@ -20,7 +20,10 @@ const contract = (name: string, path: string, consumers?: Consumer[]): ContractC
   ...(consumers && { consumers }),
 });
 
-const summary = (...contracts: ContractChange[]) => summarize({ contracts });
+const summary = (...contracts: ContractChange[]) =>
+  summarize({ contracts })
+    .map((part) => (typeof part === "string" ? part : part.text))
+    .join("");
 
 test("no breaking change", () => {
   expect(summary({ ...contract("a", "a.ts"), breaking: false })).toBe("No breaking changes");
@@ -54,7 +57,7 @@ test("default and repeated names get their file, or path", () => {
       contract("g", "y/index.ts", used),
     ),
   ).toBe(
-    "⚠ 5 breaking changes · 5 with consumers not changed: default in cart.ts (1), f in a.ts (1), f in b.ts (1), g in x/index.ts (1), g in y/index.ts (1)",
+    "⚠ 5 breaking changes · 5 with consumers not changed: f in a.ts (1), default in cart.ts (1), g in x/index.ts (1), f in b.ts (1), g in y/index.ts (1)",
   );
 });
 
@@ -73,4 +76,11 @@ test("at most five names", () => {
   expect(summary(...many)).toBe(
     "⚠ 7 breaking changes · 7 with consumers not changed: a (1), b (1), c (1), d (1), e (1), and 2 more",
   );
+});
+
+test("names point at their contract, those of files with something left behind first", () => {
+  const left = contract("z", "z.ts", [consumer("u.ts")]);
+  const done = contract("a", "a.ts", [consumer("u.ts", true)]);
+  const parts = summarize({ contracts: [done, left] });
+  expect(parts.filter((part) => typeof part !== "string")).toEqual([{ id: left.id, text: "z" }]);
 });

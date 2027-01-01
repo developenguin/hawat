@@ -135,25 +135,36 @@ h1 a {
   color: var(--text-secondary);
 }
 
+.screen-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--separator);
+}
+.screen-tabs [aria-pressed="true"] {
+  font-weight: 700;
+  border-color: var(--text);
+}
 .panes {
   display: grid;
   flex: 1;
-  grid-template-columns:
-    var(--left-width, minmax(220px, 1fr)) 0 minmax(360px, 2fr) 0
-    var(--right-width, minmax(320px, 1.5fr));
+  grid-template-columns: var(--left-width, minmax(320px, 2fr)) 0 minmax(360px, 3fr);
   min-height: 0;
+}
+.panes[hidden],
+.full-map[hidden] {
+  display: none;
 }
 .panes > :nth-child(1) {
   grid-column: 1;
 }
 .panes > :nth-child(2) {
   grid-column: 3;
-}
-.panes > :nth-child(3) {
-  grid-column: 5;
+  border-left: 1px solid var(--separator);
 }
 .resizer {
   position: relative;
+  grid-column: 2;
   grid-row: 1;
   width: 0;
   min-width: 0;
@@ -173,11 +184,12 @@ h1 a {
   background: var(--text-secondary);
   opacity: 0.35;
 }
-.resizer-left {
-  grid-column: 2;
+.full-map {
+  flex: 1;
+  min-height: 0;
 }
-.resizer-right {
-  grid-column: 4;
+.full-map .pane {
+  height: 100%;
 }
 .pane {
   min-width: 0;
@@ -185,27 +197,32 @@ h1 a {
   padding: 8px 16px;
   background: var(--pane);
 }
-.pane + .pane {
-  border-left: 1px solid var(--separator);
-}
 .pane h2 {
   margin: 0 0 4px;
   font-size: 0.875rem;
 }
+/* Narrow: one scrolling page, the top block with it. */
 @media (max-width: 999px) {
+  html,
+  body {
+    height: auto;
+  }
   .panes {
-    grid-template-columns: minmax(220px, 1fr) minmax(360px, 2fr);
+    display: block;
+  }
+  .panes > .pane {
+    overflow: visible;
   }
   .panes > :nth-child(2) {
-    grid-column: 2;
-  }
-  .panes > :nth-child(3) {
-    grid-column: 1 / -1;
     border-left: 0;
     border-top: 1px solid var(--separator);
   }
   .resizer {
     display: none;
+  }
+  .full-map {
+    flex: none;
+    height: 70vh;
   }
 }
 
@@ -597,4 +614,26 @@ summary {
 .summary {
   margin: 0;
   font-weight: 700;
+}
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-decoration: underline;
+}
+summary h2,
+summary h3 {
+  display: inline;
+}
+.row.card {
+  border-radius: 6px;
+  margin: 6px 0;
+  padding: 4px 8px;
+}
+.row.card:not(.status-new, .status-changed, .status-removed) {
+  border: 1px solid var(--separator);
+}
+/* Files are a plain tree: only the status stripe, no box (R3). */
+.tree .row {
+  border-width: 0 0 0 3px;
 }

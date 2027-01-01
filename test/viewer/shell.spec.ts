@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { reviewUrl, reviews, test } from "./reviews.ts";
+import { openMap, reviewUrl, reviews, test } from "./reviews.ts";
 
 // Runs `step` on each item, one after the other.
 const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
@@ -28,19 +28,26 @@ async function visitEverything(page: Page): Promise<number> {
   };
   // Selecting centres the map, which can push other nodes out of sight; Fit brings them back.
   let opened = 0;
-  const visit = async (targets: Locator) => {
+  const visit = async (targets: Locator, onMap: boolean) => {
     await inOrder(await targets.all(), async (target) => {
-      await page.getByRole("button", { name: "Fit" }).click();
+      // A pick on the map returns to Review.
+      if (onMap) {
+        await openMap(page);
+        await page.getByRole("button", { name: "Fit" }).click();
+      }
       await target.click();
       opened += await gaps();
       await openTabs();
     });
   };
-  await visit(page.locator(".row-select"));
+  await visit(page.locator(".row-select"), false);
+  await openMap(page);
   await inOrder(["Base", "Head"], async (name) => {
+    await openMap(page);
     await page.getByRole("group", { name: "State" }).getByRole("button", { name }).click();
-    await visit(page.locator(".map-node-header"));
-    await visit(page.locator(".map-entity"));
+    await visit(page.locator(".map-node-header"), true);
+    await openMap(page);
+    await visit(page.locator(".map-entity"), true);
   });
   return opened;
 }
