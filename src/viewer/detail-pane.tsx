@@ -186,9 +186,7 @@ export function DetailPane(props: DetailProps) {
           model={model}
           selected={selected}
           name={nameOf(selected)}
-          users={model.graph.head
-            .filter((edge) => edge.to === selected.neighbour.path)
-            .map((edge) => edge.from)}
+          users={undefined}
           onSelect={props.onSelect}
         />
         <CodeSection {...props} selected={selected} consumers={undefined} asked={asked} />

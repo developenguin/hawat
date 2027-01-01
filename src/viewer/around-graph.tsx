@@ -1,6 +1,7 @@
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { around } from "./around.ts";
 import type { Selected } from "./selection.ts";
+import { marker } from "./statuses.ts";
 
 // A side with more files than this shows these and a count of the rest (R6).
 const boxes = 8;
@@ -9,11 +10,13 @@ function Side({
   title,
   paths,
   none,
+  files,
   onSelect,
 }: {
   title: string;
   paths: string[];
   none: string;
+  files: ChangeModel["files"];
   onSelect: (id: string) => void;
 }) {
   return (
@@ -21,13 +24,23 @@ function Side({
       <h4>{title}</h4>
       {paths.length === 0 ? <p className="empty">{none}</p> : null}
       <ul>
-        {paths.slice(0, boxes).map((path) => (
-          <li key={path}>
-            <button type="button" className="box path" onClick={() => onSelect(path)}>
-              {path}
-            </button>
-          </li>
-        ))}
+        {paths.slice(0, boxes).map((path) => {
+          const status = files.find((file) => file.path === path)?.status;
+          const mark = status && marker(status);
+          return (
+            <li key={path}>
+              <button
+                type="button"
+                className={`box path${status ? ` status-${status}` : ""}`}
+                title={mark?.label}
+                onClick={() => onSelect(path)}
+              >
+                {mark ? <span aria-hidden="true">{mark.symbol} </span> : null}
+                {path}
+              </button>
+            </li>
+          );
+        })}
         {paths.length > boxes ? <li className="box more">+{paths.length - boxes} more</li> : null}
       </ul>
     </section>
@@ -50,6 +63,7 @@ export function AroundGraph({
 }) {
   const sides = around(model, selected, users);
   const ofContract = selected.kind === "file" && selected.contract !== undefined;
+  const { kind } = selected.kind === "file" ? selected.file : selected.neighbour;
   return (
     <section aria-label="Around it">
       <h3>Around it</h3>
@@ -59,6 +73,7 @@ export function AroundGraph({
           title="Used by"
           paths={sides.users ?? []}
           none={sides.users === undefined ? "Not tracked" : "Nothing found"}
+          files={model.files}
           onSelect={onSelect}
         />
         <span aria-hidden="true">→</span>
@@ -67,7 +82,9 @@ export function AroundGraph({
         <Side
           title={ofContract ? "Its file imports" : "Imports"}
           paths={sides.imports}
-          none="Nothing found"
+          // Imports aren't read from other files, or from ones that couldn't be parsed.
+          none={kind === "supported" ? "Nothing found" : "Not read"}
+          files={model.files}
           onSelect={onSelect}
         />
       </div>

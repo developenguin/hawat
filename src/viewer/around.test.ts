@@ -38,3 +38,11 @@ test("a removed file's imports come from base, a renamed one under its new path"
     imports: ["new.ts", "a.ts"],
   });
 });
+
+test("an unchanged file keeps the links only one side has", () => {
+  const selected = {
+    kind: "neighbour" as const,
+    neighbour: { path: "a.ts", kind: "supported" as const },
+  };
+  expect(around(model, selected, undefined)).toEqual({ users: ["gone.ts"], imports: [] });
+});

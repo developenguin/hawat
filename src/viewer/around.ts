@@ -4,17 +4,12 @@ import type { Selected } from "./selection.ts";
 
 type Model = Pick<ChangeModel, "files" | "graph">;
 
-// What a file imports: at head, or at base for a removed file.
-function importsOf(model: Model, selected: Selected) {
-  const removed = selected.kind === "file" && selected.file.status === "removed";
-  const path = selected.kind === "file" ? selected.file.path : selected.neighbour.path;
-  // Base links name a renamed file by its old path.
-  const own = removed || selected.kind !== "file" ? path : (selected.file.previousPath ?? path);
+// The import links of one state, a renamed file under its new path on both sides of a link.
+function links(model: Model, at: "base" | "head") {
+  if (at === "head") return model.graph.head;
   const renamed = new Map(model.files.map((file) => [file.previousPath, file.path]));
-  const at = removed ? "base" : "head";
-  return model.graph[at]
-    .filter((edge) => edge.from === (removed ? own : path))
-    .map((edge) => (removed ? (renamed.get(edge.to) ?? edge.to) : edge.to));
+  const now = (path: string) => renamed.get(path) ?? path;
+  return model.graph.base.map(({ from, to }) => ({ from: now(from), to: now(to) }));
 }
 
 // The files on either side of the selected item in the small graph: changed ones first, then by
@@ -26,5 +21,18 @@ export function around(model: Model, selected: Selected, users: string[] | undef
       (first, second) =>
         Number(changed.has(second)) - Number(changed.has(first)) || compareUtf8(first, second),
     );
-  return { users: users && order(users), imports: order(importsOf(model, selected)) };
+  if (selected.kind === "neighbour") {
+    // An unchanged file has no consumer list, and may be linked to a file only on one side.
+    const both = [...links(model, "base"), ...links(model, "head")];
+    const { path } = selected.neighbour;
+    return {
+      users: order(both.filter((link) => link.to === path).map((link) => link.from)),
+      imports: order(both.filter((link) => link.from === path).map((link) => link.to)),
+    };
+  }
+  const { path, status } = selected.file;
+  const imports = links(model, status === "removed" ? "base" : "head")
+    .filter((link) => link.from === path)
+    .map((link) => link.to);
+  return { users: users && order(users), imports: order(imports) };
 }

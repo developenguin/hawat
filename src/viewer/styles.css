@@ -292,6 +292,9 @@ summary {
   border-left: 1px solid var(--faint);
 }
 
+section[aria-label="Around it"] {
+  container-type: inline-size;
+}
 .around {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
@@ -304,10 +307,19 @@ summary {
 .box {
   display: block;
   margin: 2px 0;
-  border: 1px solid var(--faint);
+  border: 1px solid var(--separator);
   border-radius: 4px;
   padding: 2px 8px;
   text-align: left;
+}
+.box.status-new {
+  border: 2px solid var(--new);
+}
+.box.status-changed {
+  border: 2px dashed var(--changed);
+}
+.box.status-removed {
+  border: 2px dotted var(--faint);
 }
 .box.current {
   border: 2px solid var(--text);
@@ -318,6 +330,15 @@ summary {
 .box.more {
   border-style: dashed;
   color: var(--text-secondary);
+}
+/* Too narrow for three columns side by side: one above the other. */
+@container (max-width: 560px) {
+  .around {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .around > span[aria-hidden] {
+    display: none;
+  }
 }
 .map-toolbar {
   display: flex;
