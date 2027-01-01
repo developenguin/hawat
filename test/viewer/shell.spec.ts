@@ -109,7 +109,10 @@ const legendTexts: [string, string][] = [
   ["Changed", "Exists on both sides and differs."],
   ["Removed", "Deleted in this change."],
   ["Renamed", "Moved or renamed with identical content."],
-  ["Unchanged", "Not changed, shown because it imports or is imported by a changed file."],
+  [
+    "Unchanged",
+    "Not changed, shown because it uses or is used by a changed file, directly or through a re-export.",
+  ],
   [
     "Local · uncommitted work",
     "Includes uncommitted work. Others can't reproduce this review from commit SHAs.",

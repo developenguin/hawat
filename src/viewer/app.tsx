@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { ChangeMap, type MapFocus } from "./change-map.tsx";
 import { CodePane } from "./code-pane.tsx";
+import { foldsSafeItems } from "./contract-order.ts";
 import { ContractsList } from "./contracts-list.tsx";
 import { FilesList } from "./files-list.tsx";
 import { Header } from "./header.tsx";
@@ -12,17 +13,11 @@ import { mapTarget, resolveSelection } from "./selection.ts";
 import { usePaneWidths } from "./use-pane-widths.ts";
 import { formatHash, parseHash, select, setMapState, type ViewState } from "./view-state.ts";
 
-// Above this many non-breaking contracts and changed files, both start folded (R4).
-const foldAbove = 20;
 const narrow = "(max-width: 999px)";
 
-// A request to centre the map on what is selected; a new one every time.
-function focusOn(
-  model: ChangeModel,
-  id: string | undefined,
-  old: MapFocus | undefined,
-): MapFocus | undefined {
-  const selected = resolveSelection(model, id);
+// A request to centre the map on what the reader or a link selected; a new one every time.
+function focusOn(model: ChangeModel, view: ViewState, old?: MapFocus): MapFocus | undefined {
+  const selected = view.byDefault === true ? undefined : resolveSelection(model, view.selected);
   return selected === undefined
     ? undefined
     : { node: mapTarget(selected).node, seq: (old?.seq ?? -1) + 1 };
@@ -34,9 +29,7 @@ export function App({ model }: { model: ChangeModel }) {
   const resize = usePaneWidths(panes);
   const [view, setView] = useState<ViewState>(() => parseHash(model, location.hash));
   // Asks the map to centre on a node; every selection from a list or a file on the map asks again.
-  const [focus, setFocus] = useState<MapFocus | undefined>(() =>
-    focusOn(model, view.byDefault === true ? undefined : view.selected, undefined),
-  );
+  const [focus, setFocus] = useState<MapFocus | undefined>(() => focusOn(model, view));
   const onMap = view.screen === "map";
   // The map is drawn from the first time it is opened, and kept so pan and zoom stay.
   const [mapDrawn, setMapDrawn] = useState(onMap);
@@ -59,7 +52,7 @@ export function App({ model }: { model: ChangeModel }) {
     const follow = () => {
       const next = parseHash(model, location.hash);
       setView(next);
-      setFocus((old) => focusOn(model, next.selected, old) ?? old);
+      setFocus((old) => focusOn(model, next, old) ?? old);
     };
     addEventListener("hashchange", follow);
     return () => removeEventListener("hashchange", follow);
@@ -76,12 +69,7 @@ export function App({ model }: { model: ChangeModel }) {
   }, [legendOpen, onMap]);
   const selected = useMemo(() => resolveSelection(model, view.selected), [model, view.selected]);
   const target = selected === undefined ? undefined : mapTarget(selected);
-  const folds = useMemo(
-    () =>
-      model.contracts.filter((contract) => !contract.breaking).length + model.files.length >
-      foldAbove,
-    [model],
-  );
+  const folds = useMemo(() => foldsSafeItems(model.contracts, model.files.length), [model]);
   // `fromMap`: picked on the map, where an entity is picked without moving the map.
   const choose = (id: string, fromMap: boolean) => {
     const next = select(model, view, id);
@@ -90,7 +78,7 @@ export function App({ model }: { model: ChangeModel }) {
     const picked = resolveSelection(model, id);
     const pickedEntity =
       picked?.kind === "file" && picked.entity !== undefined && picked.contract === undefined;
-    if (!(fromMap && pickedEntity)) setFocus((old) => focusOn(model, next.selected, old) ?? old);
+    if (!(fromMap && pickedEntity)) setFocus((old) => focusOn(model, next, old) ?? old);
   };
   const pick = (id: string) => choose(id, false);
   return (

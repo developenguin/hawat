@@ -630,9 +630,6 @@ summary h3 {
   margin: 6px 0;
   padding: 4px 8px;
 }
-.row.card:not(.status-new, .status-changed, .status-removed) {
-  border: 1px solid var(--separator);
-}
 /* Files are a plain tree: only the status stripe, no box (R3). */
 .tree .row {
   border-width: 0 0 0 3px;

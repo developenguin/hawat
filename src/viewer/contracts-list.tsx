@@ -75,7 +75,9 @@ export function ContractsList({
       <Group title="⚠ Breaking" contracts={breaking} {...select} />
       <Group
         title="Other changes"
-        {...(folds ? { folded: `${other.length} other contracts` } : {})}
+        {...(folds
+          ? { folded: `${other.length} other contract${other.length === 1 ? "" : "s"}` }
+          : {})}
         contracts={other}
         {...select}
       />

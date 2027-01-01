@@ -23,7 +23,8 @@ export const markers: readonly Marker[] = [
     id: "unchanged",
     symbol: "",
     label: "Unchanged",
-    meaning: "Not changed, shown because it imports or is imported by a changed file.",
+    meaning:
+      "Not changed, shown because it uses or is used by a changed file, directly or through a re-export.",
   },
   {
     id: "local",

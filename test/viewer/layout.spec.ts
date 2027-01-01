@@ -88,3 +88,18 @@ test("Every changed file reachable: an image and a lockfile are listed and open"
   await files(page).getByRole("button", { name: "logo.png", exact: true }).click();
   await expect(codePane(page)).toContainText("Content not included in the review.");
 });
+
+test("a link without a selection doesn't move the map of an open review", async ({ page }) => {
+  await page.goto(`${reviewUrl("folding")}#view=map`);
+  const node = page.locator('g.map-node[aria-label^="src/price.ts,"] rect').first();
+  const before = await node.boundingBox();
+  await page.evaluate(() => {
+    location.hash = "#view=map&state=base";
+  });
+  await expect(page.getByRole("button", { name: "Base" })).toHaveAttribute("aria-pressed", "true");
+  // The map centres after it has drawn: give it two frames.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  expect(await node.boundingBox()).toEqual(before);
+});

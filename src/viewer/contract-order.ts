@@ -22,3 +22,9 @@ export function orderContracts(contracts: ContractChange[]) {
     other: contracts.filter((contract) => !contract.breaking).toSorted(byFile),
   };
 }
+
+// Above this many non-breaking contracts and changed files, both start folded (R4).
+const foldAbove = 20;
+
+export const foldsSafeItems = (contracts: ContractChange[], files: number) =>
+  contracts.filter((contract) => !contract.breaking).length + files > foldAbove;
