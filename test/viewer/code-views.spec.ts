@@ -79,6 +79,8 @@ test("a new file has no Base tab and a removed file no Head tab", async ({ page 
 
 test("Neighbour content: an unchanged neighbour shows its whole file at head", async ({ page }) => {
   await page.goto(mapUrl("map"));
+  // The map opens zoomed in on the selection; this shows all of it.
+  await page.getByRole("button", { name: "Fit all" }).click();
   await page.locator('g.map-node[aria-label^="src/checkout.ts"] .map-node-header').click();
   await showCode(page);
   await expect(tab(page, "Diff")).toBeDisabled();

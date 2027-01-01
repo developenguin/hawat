@@ -162,7 +162,7 @@ test("the palette follows the colour scheme and the font is inlined", async ({ p
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(await background()).toBe("rgb(255, 255, 255)");
   await page.emulateMedia({ colorScheme: "dark" });
-  expect(await background()).toBe("rgb(31, 31, 31)");
+  expect(await background()).toBe("rgb(30, 33, 40)");
   const loaded = await page.evaluate(
     async () => (await document.fonts.load('700 16px "JetBrains Mono"')).length,
   );

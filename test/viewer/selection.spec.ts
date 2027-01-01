@@ -11,6 +11,8 @@ test("selecting a file on the map shows its diff, marks the node and is kept in 
   page,
 }) => {
   await page.goto(mapUrl("map"));
+  // The map opens zoomed in on the selection; this shows all of it.
+  await page.getByRole("button", { name: "Fit all" }).click();
   await node(page, "src/cart.ts,").locator(".map-node-header").click();
   await showCode(page);
   await expect(codePane(page).locator(".diff-added")).toContainText("export const cart = 2;");
@@ -173,6 +175,8 @@ test("selecting a file inside a collapsed folder opens the folders around it", a
 
 test("an unchanged neighbour can be selected on the map", async ({ page }) => {
   await page.goto(mapUrl("map"));
+  // The map opens zoomed in on the selection; this shows all of it.
+  await page.getByRole("button", { name: "Fit all" }).click();
   await node(page, "src/checkout.ts").locator(".map-node-header").click();
   await expect(codePane(page).getByText("Unchanged in this change.")).toBeVisible();
   await openMap(page);
@@ -227,10 +231,10 @@ test("the keyboard reaches the tabs, contracts, files and then the code", async 
     "screen-tab",
     "contracts",
     "files",
-    "consumer",
-    "graph",
     "hide-code",
     "code-tab",
+    "consumer",
+    "graph",
     "border",
   ]);
   expect(areas.at(-1)).toBe("border");

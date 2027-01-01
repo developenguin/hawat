@@ -148,7 +148,7 @@ h1 a {
 .panes {
   display: grid;
   flex: 1;
-  grid-template-columns: var(--left-width, minmax(320px, 2fr)) 0 minmax(360px, 3fr);
+  grid-template-columns: var(--left-width, 390px) 0 minmax(360px, 3fr);
   min-height: 0;
 }
 .panes[hidden],
@@ -456,32 +456,6 @@ section[aria-label="Around it"] {
   padding-left: 2.2em;
   list-style: disc;
 }
-/* Side by side where there is room, else one above the other. */
-.forms {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 0 0 8px;
-}
-.forms > div {
-  flex: 1 1 22rem;
-  min-width: 0;
-}
-.forms dt {
-  font-weight: 700;
-}
-.forms dd {
-  margin: 4px 0 0;
-  border: 1px solid var(--separator);
-  border-radius: 4px;
-  padding: 6px 10px;
-  background: var(--background);
-}
-.forms code {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .diff-scroll {
   position: relative;
   overflow-x: auto;
@@ -689,52 +663,6 @@ summary h3 {
   position: absolute;
   inset: 0;
 }
-.item-header {
-  margin: -8px -16px 12px;
-  padding: 12px 16px;
-  border-bottom: 2px solid var(--text);
-  background: var(--background);
-}
-.item-header.status-new,
-.item-header.status-changed,
-.item-header.status-removed,
-.item-header.status-renamed,
-.item-header.status-unchanged {
-  border-width: 0 0 2px;
-  border-style: solid;
-  border-color: var(--text);
-}
-.pane .item-header h2 {
-  margin: 0;
-  font-size: 1.5rem;
-}
-.item-header p {
-  margin: 2px 0 0;
-}
-/* Each part of the detail under its own rule and heading. */
-.pane section[aria-label="Consumers"],
-.pane section[aria-label="Around it"],
-.pane section[aria-label="Code"] {
-  margin-top: 16px;
-  border-top: 1px solid var(--separator);
-  padding-top: 12px;
-}
-.pane section > h3 {
-  margin: 0 0 8px;
-  font-size: 1.125rem;
-}
-.around h4 {
-  margin: 0 0 4px;
-  color: var(--text-secondary);
-  font-size: 0.9375rem;
-}
-.around {
-  align-items: start;
-}
-.around > span {
-  margin-top: 1.9rem;
-}
-
 /* Status icons: the frame in the status colour and line style, the glyph in the text colour. */
 .icon {
   flex: none;
@@ -851,4 +779,320 @@ h3 > .icon,
 }
 .code-heading {
   margin-top: 8px;
+}
+
+/* The approved visual design: cards on a tinted canvas, one accent for what is picked. */
+button {
+  border-radius: 8px;
+  background: var(--background);
+  padding: 4px 14px;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+}
+.header,
+.intro,
+.screen-tabs {
+  border: 0;
+  background: var(--background);
+}
+.header {
+  padding: 12px 20px 0;
+}
+.intro {
+  padding: 10px 20px 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.summary {
+  display: contents;
+  font-weight: 400;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--separator);
+  border-radius: 999px;
+  padding: 3px 14px;
+  background: var(--pane);
+}
+.chip.warn {
+  border: 2px solid var(--text);
+  font-weight: 700;
+}
+.chip .link {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.description {
+  flex: 0 1 auto;
+}
+.screen-tabs {
+  gap: 4px;
+  padding: 6px 16px 0;
+  border-bottom: 1px solid var(--separator);
+}
+.screen-tabs button,
+.screen-tabs [aria-pressed="true"] {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+}
+.screen-tabs [aria-pressed="true"] {
+  border-bottom-color: var(--accent);
+}
+.map-toolbar [aria-pressed="true"],
+.code-tabs [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.tag {
+  align-self: center;
+  border: 1.5px solid var(--text);
+  border-radius: 6px;
+  padding: 0 7px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pane h2 {
+  font-size: 1rem;
+}
+nav.pane h2,
+nav.pane h3 {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.file-card {
+  border-radius: 12px;
+  padding: 10px 0 0;
+  box-shadow: 0 1px 4px rgb(16 24 40 / 10%);
+  overflow: hidden;
+}
+.pane .file-card h4 {
+  margin: 0;
+  padding: 0 14px 8px;
+  border-bottom: 1px solid var(--separator);
+}
+.file-card .row.card {
+  border-radius: 0;
+  padding: 8px 14px 8px 12px;
+}
+.card .tag {
+  margin-left: auto;
+}
+.card .meta,
+.card .note {
+  order: 1;
+}
+.card .meta {
+  flex-basis: 100%;
+  padding-left: 2.2em;
+}
+.pane .row.selected,
+.pane .row.selected:has(.row-select):hover {
+  background: var(--accent-soft);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+/* The detail: a header that stays, what changed on the left, what it affects on the right. */
+section.pane[aria-label="Detail"] {
+  container: detail / inline-size;
+  padding: 0 20px 40px;
+}
+.item-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0 12px;
+  background: var(--pane);
+}
+.item-header > .icon {
+  width: 2rem;
+  height: 2rem;
+}
+.pane .item-header h2 {
+  margin: 0;
+  font:
+    700 1.5rem "JetBrains Mono",
+    ui-monospace,
+    monospace;
+}
+.item-header p {
+  margin: 0;
+}
+.item-header .actions {
+  margin-left: auto;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 16px;
+}
+.split > div {
+  min-width: 0;
+}
+@container detail (max-width: 900px) {
+  .split {
+    display: block;
+  }
+}
+.pane section.panel,
+.pane section.panel[aria-label] {
+  margin: 0 0 16px;
+  border: 0;
+  border-radius: 14px;
+  padding: 14px 18px;
+  background: var(--background);
+  box-shadow: 0 1px 4px rgb(16 24 40 / 10%);
+}
+.pane section.panel h3 {
+  margin: 0 0 10px;
+  font-size: 1.1875rem;
+}
+.reason {
+  margin: 0 0 12px;
+  border-left: 4px solid var(--text);
+  padding: 2px 12px;
+  font-weight: 700;
+}
+/* Side by side where there is room, else one above the other. */
+.forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+}
+.forms > div {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.forms dt {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.forms dd {
+  margin: 4px 0 0;
+  border: 1px solid var(--separator);
+  border-radius: 10px;
+  padding: 8px 0;
+  background: var(--pane);
+  font-size: 0.9375rem;
+}
+.forms code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.forms .line {
+  display: block;
+  padding: 0 12px 0 2.2em;
+  text-indent: -1.2em;
+}
+.forms .line::before {
+  content: "  ";
+}
+.forms .line-added {
+  background: var(--added-tint);
+}
+.forms .line-added::before {
+  content: "+ ";
+}
+.forms .line-removed {
+  background: var(--removed-tint);
+}
+.forms .line-removed::before {
+  content: "− ";
+}
+.consumer {
+  border-top: 1px solid var(--separator);
+  padding: 8px 0;
+}
+.box {
+  border-radius: 10px;
+  background: var(--pane);
+}
+.box.current {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+@container (max-width: 560px) {
+  .around > span[aria-hidden] {
+    display: block;
+    justify-self: center;
+    margin: 0;
+    rotate: 90deg;
+  }
+}
+
+.full-map .pane {
+  position: relative;
+  overflow: hidden;
+}
+.map-toolbar {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 1;
+  flex-wrap: wrap;
+  margin: 0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: var(--background);
+  box-shadow: 0 1px 6px rgb(16 24 40 / 18%);
+}
+.map {
+  height: 100%;
+}
+.map-node rect {
+  rx: 10px;
+}
+.overview {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 220px;
+  height: 140px;
+  border: 1px solid var(--separator);
+  border-radius: 10px;
+  background: var(--background);
+}
+.overview rect {
+  fill: var(--faint);
+}
+.overview .overview-frame {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+/* The toolbar floats above the drawing, never over it. */
+.map {
+  height: calc(100% - 64px);
+  margin-top: 64px;
+}
+/* With code open the code's tabs stay instead of the item's header. */
+.pane:has([aria-label="Code"]) .item-header {
+  position: static;
+}
+.code-tabs {
+  top: 0;
+  background: var(--background);
+}
+/* The selection bar and hit areas stay square. */
+.map-node rect.map-selected,
+.map-node rect.map-hit {
+  rx: 0;
 }

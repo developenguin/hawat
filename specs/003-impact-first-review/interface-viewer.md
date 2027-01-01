@@ -63,3 +63,11 @@ Tab order: header, description, summary names, tabs, contracts, files, consumers
 - The item's code button reads "Show diff" ("Show file" for an unchanged one); a consumer's reads "Show import".
 - Contracts are grouped in a card per file (background only, no border), the file name large and its folder under it.
 - Statuses are drawn icons: a framed glyph for new, changed, removed and renamed (the frame keeps the status colour and line style), a solid triangle for breaking. Rows have no frame of their own. This replaces spec 001's text symbols and row borders; every status still has a shape and a text label (constitution 14).
+
+## Visual design (approved, from acceptance)
+Mockup: [mockups/visual-design.html](mockups/visual-design.html), layout B. Replaces "Top block" and the Detail layout above where they differ.
+- Neutrals (light / dark): background `#FFFFFF` / `#1E2128`, canvas `#F4F5F8` / `#14161B`, separators `#DFE2E8` / `#333844`. A blue accent (`#3B4CCA` / `#9AA8FF`) marks selection, focus and the open tab; the selected state also has a bar and bold text. Status colours stay.
+- Header: the summary is chips (breaking, consumers not changed, not tracked, totals). The description opens from a "Description" button.
+- List: a card per file; a breaking contract carries a "Breaking" tag instead of the triangle.
+- Detail: the item's header stays on top with "Show diff". Left: what changed (lines only one side has are tinted and signed) and code. Right: consumers ("not changed" tagged) and Around it. Under 900 px of detail width: one column.
+- Map: opens on the selected item at a readable size, a "Focus" button returns to it, "Fit all" shows everything, and an overview appears when zoomed in.

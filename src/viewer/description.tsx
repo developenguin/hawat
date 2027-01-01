@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -63,41 +62,16 @@ const components: Components = {
 };
 
 export function Description({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  const [cut, setCut] = useState(false);
-  const body = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const element = body.current;
-    if (element === null || open) return undefined;
-    const observer = new ResizeObserver(() =>
-      // Inline code makes a line a little taller: only half a line or more counts as cut.
-      setCut(element.scrollHeight > element.clientHeight + 10),
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [open]);
   return (
-    <>
-      <div
-        ref={body}
-        className={open ? "description" : "description description-collapsed"}
-        role="region"
-        aria-label="Description"
+    <div className="description" role="region" aria-label="Description">
+      <Markdown
+        remarkPlugins={[remarkGfm, withoutComments]}
+        components={components}
+        // The links above decide what is safe, and show the addresses they don't follow.
+        urlTransform={(url) => url}
       >
-        <Markdown
-          remarkPlugins={[remarkGfm, withoutComments]}
-          components={components}
-          // The links above decide what is safe, and show the addresses they don't follow.
-          urlTransform={(url) => url}
-        >
-          {text}
-        </Markdown>
-      </div>
-      {cut || open ? (
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? "Show less" : "Show all"}
-        </button>
-      ) : null}
-    </>
+        {text}
+      </Markdown>
+    </div>
   );
 }

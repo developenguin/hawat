@@ -16,7 +16,7 @@ export function ConsumersList({
   const [all, setAll] = useState(false);
   const shown = all ? consumers : consumers?.slice(0, first);
   return (
-    <section aria-label="Consumers">
+    <section className="panel" aria-label="Consumers">
       <h3>Consumers{consumers === undefined ? "" : ` · ${consumers.length}`}</h3>
       {shown === undefined ? (
         <p className="empty">Consumers are not tracked for this kind</p>
@@ -27,7 +27,9 @@ export function ConsumersList({
           {shown.map((consumer) => (
             <li key={consumer.path} className="consumer">
               <span className="path">{consumer.path}</span>
-              <span className="meta">{consumer.changed ? "changed" : "not changed"}</span>
+              <span className={consumer.changed ? "meta" : "tag"}>
+                {consumer.changed ? "changed" : "not changed"}
+              </span>
               <button
                 type="button"
                 aria-label={`Show import in ${consumer.path}`}

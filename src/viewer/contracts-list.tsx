@@ -18,12 +18,12 @@ function Card({ contract, selected, onSelect }: { contract: ContractChange } & S
     <Row
       className="card"
       status={contractMarker[contract.status]}
-      breaking={contract.breaking}
       name={contract.name}
-      meta={`${contract.kind} · ${contract.breaking ? "Breaking · " : ""}`}
+      meta={`${contract.kind} · `}
       selected={selected === contract.id}
       onSelect={() => onSelect(contract.id)}
     >
+      {contract.breaking ? <span className="tag">Breaking</span> : null}
       <span className="note">{consumerNote(contract)}</span>
       {[...new Set(contract.breakingReasons)].map((reason) => (
         <span key={reason} className="note">

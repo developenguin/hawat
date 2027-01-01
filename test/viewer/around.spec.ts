@@ -27,6 +27,7 @@ test("Hide unchanged files, and show them again as before", async ({ page }) => 
   const neighbour = node(page, "src/checkout.ts");
   const changed = node(page, "src/cart.ts,").locator("rect").first();
   await expect(neighbour).toHaveCount(1);
+  await page.getByRole("button", { name: "Fit all" }).click();
   const before = await changed.boundingBox();
   await page.locator("svg.map").dispatchEvent("wheel", { deltaY: -100 });
   await unchanged(page).uncheck();

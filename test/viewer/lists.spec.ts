@@ -12,12 +12,10 @@ test("Breaking change listed first", async ({ page }) => {
   expect(headings).toEqual(["Breaking · 3", "Other changes · 2"]);
   const breaking = page.getByRole("region", { name: "Breaking" }).locator(".row");
   const removed = breaking.filter({ hasText: "formatPrice" });
-  await expect(removed.locator(".icon-breaking")).toBeVisible();
+  await expect(removed.locator(".tag")).toHaveText("Breaking");
   await expect(removed.locator(".icon-removed")).toBeVisible();
-  await expect(removed).toContainText("function · Breaking · Removed");
-  await expect(breaking.filter({ hasText: "CartRow" })).toContainText(
-    "component · Breaking · Changed",
-  );
+  await expect(removed).toContainText("function · Removed");
+  await expect(breaking.filter({ hasText: "CartRow" })).toContainText("component · Changed");
   const other = page.getByRole("region", { name: "Other changes" });
   const added = other.locator(".row", { hasText: "formatCurrency" });
   await expect(added.locator(".icon-new")).toBeVisible();

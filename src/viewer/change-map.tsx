@@ -11,6 +11,7 @@ import {
   visibleIn,
 } from "./map-model.ts";
 import { fileOrder } from "./file-tree.ts";
+import { Overview } from "./overview.tsx";
 import { StatusIcon } from "./status-icon.tsx";
 import { marker } from "./statuses.ts";
 import { usePanZoom } from "./use-pan-zoom.ts";
@@ -227,6 +228,10 @@ export function ChangeMap({
         : [[`${from}\0${to}`, { from, to }] as const];
     }),
   );
+  const picked = map.nodes.find((node) => node.id === highlight.node);
+  const pickedBox =
+    picked && layout.owner.get(picked.id) === picked.id ? layout.boxes.get(picked.id) : undefined;
+  const focused = picked && pickedBox && { name: displayName(picked), box: pickedBox };
   const toggle = (path: string) => {
     setToggled(path);
     if (expanded.has(path)) choose([...descendantPaths(root, path)], false);
@@ -259,8 +264,23 @@ export function ChangeMap({
           />{" "}
           Show unchanged files
         </label>
+        {focused === undefined ? null : (
+          <button
+            type="button"
+            onClick={() =>
+              center(
+                focused.box.x + focused.box.width / 2,
+                focused.box.y + focused.box.height / 2,
+                layout.width,
+                layout.height,
+              )
+            }
+          >
+            Focus: {focused.name}
+          </button>
+        )}
         <button type="button" onClick={fit}>
-          Fit
+          Fit all
         </button>
       </div>
       <svg
@@ -363,6 +383,13 @@ export function ChangeMap({
             })}
         </g>
       </svg>
+      <Overview
+        svg={svg}
+        view={view}
+        width={layout.width}
+        height={layout.height}
+        boxes={layout.boxes}
+      />
     </section>
   );
 }

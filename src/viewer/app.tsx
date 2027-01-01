@@ -131,7 +131,12 @@ export function App({ model }: { model: ChangeModel }) {
             state={view.map}
             onState={(map) => setView(setMapState(model, view, map))}
             highlight={{ node: target?.node, entity: target?.entity }}
-            focus={onMap ? focus : undefined}
+            // The selection made on load is centred on too, once, when the map is first shown.
+            focus={
+              onMap
+                ? (focus ?? (target === undefined ? undefined : { node: target.node, seq: -1 }))
+                : undefined
+            }
             unchanged={view.unchanged}
             onUnchanged={(unchanged) => setView({ ...view, unchanged })}
             onSelect={(id) => choose(id, true)}

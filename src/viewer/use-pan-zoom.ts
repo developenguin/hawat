@@ -76,14 +76,18 @@ export function usePanZoom() {
     onLostPointerCapture: release,
   };
   const fit = useCallback(() => setView(fitted), []);
-  // Moves the drawing so the point (x, y) is in the middle of the drawing.
+  // Moves the drawing so the point (x, y) is in the middle, no smaller than readable size.
   const center = useCallback(
     (x: number, y: number, drawingWidth: number, drawingHeight: number) => {
-      setView((old) => ({
-        ...old,
-        x: drawingWidth / 2 - x * old.scale,
-        y: drawingHeight / 2 - y * old.scale,
-      }));
+      const pane = svg.current?.getBoundingClientRect();
+      // Pixels per drawing unit when fitted; 0 while the drawing isn't shown.
+      const across = pane ? Math.min(pane.width / drawingWidth, pane.height / drawingHeight) : 0;
+      setView((old) => {
+        // Under three quarters of its size, text is too small to read.
+        const small = across > 0 && old.scale * across < 0.75;
+        const scale = small ? 1 / across : old.scale;
+        return { scale, x: drawingWidth / 2 - x * scale, y: drawingHeight / 2 - y * scale };
+      });
     },
     [],
   );

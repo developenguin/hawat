@@ -66,7 +66,7 @@ export function AroundGraph({
   const ofContract = selected.kind === "file" && selected.contract !== undefined;
   const { kind } = selected.kind === "file" ? selected.file : selected.neighbour;
   return (
-    <section aria-label="Around it">
+    <section className="panel" aria-label="Around it">
       <h3>Around it</h3>
       {selected.kind === "neighbour" ? <p className="empty">Only files in this review</p> : null}
       <div className="around">

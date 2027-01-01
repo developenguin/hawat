@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AroundGraph } from "./around-graph.tsx";
 import type { ChangeModel, Consumer, ContractChange } from "../core/model/change-model.ts";
 import type { CodeTab } from "./code-tabs.ts";
@@ -11,7 +11,7 @@ import { resolveSelection, type Selected } from "./selection.ts";
 import { StatusIcon } from "./status-icon.tsx";
 import { contractMarker, type MarkerId, marker } from "./statuses.ts";
 
-// What is selected, set apart from everything about it: its name, its state and where it lives.
+// What is selected, set apart from everything about it, and kept in view.
 function ItemHeader({
   status,
   breaking = false,
@@ -19,6 +19,7 @@ function ItemHeader({
   meta,
   path,
   notes,
+  children,
 }: {
   status: MarkerId;
   breaking?: boolean;
@@ -26,55 +27,90 @@ function ItemHeader({
   meta: string;
   path?: string;
   notes: string[];
+  children?: ReactNode;
 }) {
   const { label } = marker(status);
   return (
-    <header className={`item-header status-${status}`}>
-      <h2>
-        {breaking ? <StatusIcon id="breaking" /> : null}
-        <StatusIcon id={status} />
-        <span className={status === "removed" ? "struck" : undefined}>{name}</span>
-      </h2>
-      <p className="meta">
-        {meta}
-        {label}
-      </p>
-      {path === undefined ? null : <p className="path">{path}</p>}
-      {notes.map((note) => (
-        <p key={note} className="note">
-          {note}
+    <header className="item-header">
+      <StatusIcon id={status} />
+      <div>
+        <h2 className={status === "removed" ? "struck" : undefined}>{name}</h2>
+        <p className="meta">
+          {meta}
+          {label}
+          {path === undefined ? null : (
+            <>
+              {" · "}
+              <span className="path">{path}</span>
+            </>
+          )}
         </p>
-      ))}
+        {notes.map((note) => (
+          <p key={note} className="note">
+            {note}
+          </p>
+        ))}
+      </div>
+      {breaking ? <span className="tag">Breaking</span> : null}
+      <span className="actions">{children}</span>
     </header>
   );
 }
 
-function ContractForms({ contract }: { contract: ContractChange }) {
+// A form's line without its indent and separator, to tell whether the other side has it.
+const bare = (line: string) => line.trim().replace(/[,;]$/, "");
+
+// A form's lines; those the other side doesn't have are tinted and signed.
+function Form({ form, other, mark }: { form: string; other: string | undefined; mark: string }) {
+  const theirs = other === undefined ? undefined : new Set(formatForm(other).split("\n").map(bare));
   return (
-    <>
-      {contract.breakingReasons.length === 0 ? null : (
-        <ul className="reasons">
-          {[...new Set(contract.breakingReasons)].map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      )}
+    <code>
+      {formatForm(form)
+        .split("\n")
+        .map((line, index) => (
+          <span
+            // eslint-disable-next-line react/no-array-index-key -- a form's lines never reorder
+            key={index}
+            className={theirs === undefined || theirs.has(bare(line)) ? "line" : `line ${mark}`}
+          >
+            {line}
+            {"\n"}
+          </span>
+        ))}
+    </code>
+  );
+}
+
+function WhatChanged({ contract }: { contract: ContractChange }) {
+  const { before, after } = contract;
+  return (
+    <section className="panel" aria-label="Contract">
+      <h3>What changed</h3>
+      <span className="visually-hidden">{contract.name}</span>
+      {[...new Set(contract.breakingReasons)].map((reason) => (
+        <p key={reason} className="reason">
+          {reason}
+        </p>
+      ))}
       <dl className="forms">
-        {[
-          ["Before", contract.before],
-          ["After", contract.after],
-        ].map(([side, form]) =>
-          form === undefined ? null : (
-            <div key={side}>
-              <dt>{side}</dt>
-              <dd>
-                <code>{formatForm(form)}</code>
-              </dd>
-            </div>
-          ),
+        {before === undefined ? null : (
+          <div>
+            <dt>Before</dt>
+            <dd>
+              <Form form={before} other={after} mark="line-removed" />
+            </dd>
+          </div>
+        )}
+        {after === undefined ? null : (
+          <div>
+            <dt>After</dt>
+            <dd>
+              <Form form={after} other={before} mark="line-added" />
+            </dd>
+          </div>
         )}
       </dl>
-    </>
+    </section>
   );
 }
 
@@ -124,6 +160,10 @@ function CodeSection({
   asked: number;
 }) {
   const section = useRef<HTMLElement>(null);
+  const open = tab !== undefined;
+  useEffect(() => {
+    if (open && consumer === undefined) section.current?.scrollIntoView({ block: "nearest" });
+  }, [open, consumer]);
   useEffect(() => {
     if (consumer === undefined || asked < 0) return;
     const marked = section.current?.querySelector('tr[aria-current="true"]');
@@ -132,42 +172,35 @@ function CodeSection({
   }, [consumer, asked]);
   const other = resolveSelection(model, consumer);
   const lines = consumers?.find((candidate) => candidate.path === consumer);
+  if (tab === undefined) return null;
   return (
-    <section aria-label="Code" ref={section}>
+    <section className="panel" aria-label="Code" ref={section}>
       <h3>Code</h3>
-      {tab === undefined ? (
-        <button type="button" onClick={() => onCode({ tab: "diff", consumer: undefined })}>
-          {selected.kind === "neighbour" ? "Show file" : "Show diff"}
+      <div className="code-heading">
+        <button type="button" onClick={() => onCode(closed)}>
+          Hide code
         </button>
-      ) : (
-        <>
-          <div className="code-heading">
-            <button type="button" onClick={() => onCode(closed)}>
-              Hide code
+        {other === undefined ? null : (
+          <>
+            <button
+              type="button"
+              className="link"
+              onClick={() => onCode({ tab: "diff", consumer: undefined })}
+            >
+              ← Back to {nameOf(selected)}
             </button>
-            {other === undefined ? null : (
-              <>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => onCode({ tab: "diff", consumer: undefined })}
-                >
-                  ← Back to {nameOf(selected)}
-                </button>
-                <span className="path">{consumer}</span>
-              </>
-            )}
-          </div>
-          <CodeView
-            key={consumer ?? ""}
-            selected={other ?? selected}
-            tab={tab}
-            onTab={(next) => onCode({ tab: next, consumer })}
-            captures={model.captures}
-            marked={lines && { [lines.side]: lines.lines }}
-          />
-        </>
-      )}
+            <span className="path">{consumer}</span>
+          </>
+        )}
+      </div>
+      <CodeView
+        key={consumer ?? ""}
+        selected={other ?? selected}
+        tab={tab}
+        onTab={(next) => onCode({ tab: next, consumer })}
+        captures={model.captures}
+        marked={lines && { [lines.side]: lines.lines }}
+      />
     </section>
   );
 }
@@ -184,6 +217,12 @@ export function DetailPane(props: DetailProps) {
     );
   }
   const selected = withContract(model, picked);
+  const showCode =
+    props.code.tab === undefined ? (
+      <button type="button" onClick={() => onCode({ tab: "diff", consumer: undefined })}>
+        {selected.kind === "neighbour" ? "Show file" : "Show diff"}
+      </button>
+    ) : null;
   const show = (consumer: Consumer) => {
     setAsked(asked + 1);
     onCode({ tab: consumer.side, consumer: consumer.path });
@@ -196,15 +235,23 @@ export function DetailPane(props: DetailProps) {
           name={selected.neighbour.path}
           meta=""
           notes={["Unchanged in this change."]}
-        />
-        <AroundGraph
-          model={model}
-          selected={selected}
-          name={nameOf(selected)}
-          users={undefined}
-          onSelect={props.onSelect}
-        />
-        <CodeSection {...props} selected={selected} consumers={undefined} asked={asked} />
+        >
+          {showCode}
+        </ItemHeader>
+        <div className="split">
+          <div>
+            <CodeSection {...props} selected={selected} consumers={undefined} asked={asked} />
+          </div>
+          <div>
+            <AroundGraph
+              model={model}
+              selected={selected}
+              name={nameOf(selected)}
+              users={undefined}
+              onSelect={props.onSelect}
+            />
+          </div>
+        </div>
       </section>
     );
   }
@@ -222,30 +269,38 @@ export function DetailPane(props: DetailProps) {
           meta={entity === undefined ? "file · " : `${entity.kind} · `}
           {...(entity === undefined ? {} : { path: fileTitle(file) })}
           notes={fileNotes(file)}
-        />
+        >
+          {showCode}
+        </ItemHeader>
       ) : (
-        <section aria-label="Contract">
-          <ItemHeader
-            status={contractMarker[contract.status]}
-            breaking={contract.breaking}
-            name={contract.name}
-            meta={`${contract.kind} · ${contract.breaking ? "Breaking · " : ""}`}
-            path={fileTitle(file)}
-            notes={fileNotes(file)}
-          />
-          <ContractForms contract={contract} />
-        </section>
+        <ItemHeader
+          status={contractMarker[contract.status]}
+          breaking={contract.breaking}
+          name={contract.name}
+          meta={`${contract.kind} · `}
+          path={fileTitle(file)}
+          notes={fileNotes(file)}
+        >
+          {showCode}
+        </ItemHeader>
       )}
-      <ConsumersList consumers={consumers} onShow={show} />
-      <AroundGraph
-        model={model}
-        selected={selected}
-        name={nameOf(selected)}
-        users={consumers?.map((consumer) => consumer.path)}
-        onSelect={props.onSelect}
-      />
-      {/* The code stays limited to what was picked: an entity, not the contract shown for it. */}
-      <CodeSection {...props} selected={picked} consumers={consumers} asked={asked} />
+      <div className="split">
+        <div>
+          {contract === undefined ? null : <WhatChanged contract={contract} />}
+          {/* The code stays limited to what was picked: an entity, not the contract shown for it. */}
+          <CodeSection {...props} selected={picked} consumers={consumers} asked={asked} />
+        </div>
+        <div>
+          <ConsumersList consumers={consumers} onShow={show} />
+          <AroundGraph
+            model={model}
+            selected={selected}
+            name={nameOf(selected)}
+            users={consumers?.map((consumer) => consumer.path)}
+            onSelect={props.onSelect}
+          />
+        </div>
+      </div>
     </section>
   );
 }

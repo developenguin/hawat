@@ -55,7 +55,8 @@ test("a contract shows its before and after, and only its own lines of the file"
   await page.goto(reviewUrl("diff"));
   await select(page, "CartRow");
   const pane = codePane(page);
-  await expect(pane.getByRole("region", { name: "Contract" })).toContainText("Breaking");
+  await expect(pane.locator(".item-header")).toContainText("Breaking");
+  await expect(pane.locator(".forms .line-added")).not.toHaveCount(0);
   await expect(pane.getByText("Before", { exact: true })).toBeVisible();
   await expect(pane.getByText("After", { exact: true })).toBeVisible();
   await expect(pane.locator(".diff-added .diff-code").first()).toContainText("currency");
@@ -167,9 +168,7 @@ test("Statuses never rely on colour alone", async ({ page }) => {
   const breaking = page.locator('g.map-node[aria-label^="src/cart.tsx"]');
   await expect(breaking).toHaveAttribute("aria-label", "src/cart.tsx, Breaking, Changed");
   await expect(breaking.locator(".map-node-header .icon-breaking")).toHaveCount(1);
-  await expect(page.locator(".card", { hasText: "CartRow" }).locator(".icon-breaking")).toHaveCount(
-    1,
-  );
+  await expect(page.locator(".card", { hasText: "CartRow" }).locator(".tag")).toHaveCount(1);
   await expect(page.locator(".card", { hasText: "CartRow" })).toContainText("Breaking");
   await page.goto(reviewUrl("map"));
   await select(page, "cart.ts");
