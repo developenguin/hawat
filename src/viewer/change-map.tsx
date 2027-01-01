@@ -19,7 +19,7 @@ import { usePanZoom } from "./use-pan-zoom.ts";
 // Above this many changed files and neighbours every folder starts collapsed.
 const collapseAbove = 150;
 
-const nameChars = (width: number, label: string) => Math.floor((width - 24 - label.length * 7) / 8);
+const nameChars = (width: number, label: string) => Math.floor((width - 24 - label.length * 8) / 9);
 const clip = (text: string, chars: number) =>
   text.length <= chars ? text : `${text.slice(0, Math.max(chars - 1, 1))}…`;
 

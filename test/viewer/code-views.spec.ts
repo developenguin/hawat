@@ -131,5 +131,7 @@ test("the tabs stay in view while a long file is scrolled", async ({ page }) => 
     page.getByRole("group", { name: "Code view" }).boundingBox(),
     codePane(page).boundingBox(),
   ]);
-  expect(Math.abs((tabs?.y ?? 0) - (pane?.y ?? 100))).toBeLessThan(1.5);
+  const header = await codePane(page).locator(".item-header").boundingBox();
+  expect(header?.y).toBeCloseTo(pane?.y ?? 0, 0);
+  expect(Math.abs((tabs?.y ?? 0) - (header?.y ?? 0) - (header?.height ?? 0))).toBeLessThan(1.5);
 });

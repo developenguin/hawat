@@ -12,6 +12,7 @@ test("Graph of the selected item: its consumers and what its file imports", asyn
   const users = graph(page).getByRole("region", { name: "Used by" });
   await expect(users.getByRole("button")).toHaveCount(8);
   await expect(users.getByRole("button").first()).toHaveText("src/updated.ts");
+  await expect(users.getByRole("button").first().locator(".icon-changed")).toBeVisible();
   await expect(users).toContainText("+15 more");
   const imports = graph(page).getByRole("region", { name: "Its file imports" });
   await expect(imports.getByRole("button")).toHaveText(["src/start.ts"]);

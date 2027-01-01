@@ -6,7 +6,7 @@ import { CodeView } from "./code-view.tsx";
 import { ConsumersList } from "./consumers-list.tsx";
 import { orderContracts } from "./contract-order.ts";
 import { fileNotes, fileTitle } from "./file-notes.ts";
-import { formatForm } from "./format-form.ts";
+import { type FormLine, formLines } from "./format-form.ts";
 import { resolveSelection, type Selected } from "./selection.ts";
 import { StatusIcon } from "./status-icon.tsx";
 import { contractMarker, type MarkerId, marker } from "./statuses.ts";
@@ -30,8 +30,19 @@ function ItemHeader({
   children?: ReactNode;
 }) {
   const { label } = marker(status);
+  const header = useRef<HTMLElement>(null);
+  // The code's tabs stay too, right under this header, whatever its height.
+  useEffect(() => {
+    const element = header.current;
+    if (element === null) return undefined;
+    const observer = new ResizeObserver(() =>
+      element.parentElement?.style.setProperty("--header-height", `${element.offsetHeight}px`),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <header className="item-header">
+    <header className="item-header" ref={header}>
       <StatusIcon id={status} />
       <div>
         <h2 className={status === "removed" ? "struck" : undefined}>{name}</h2>
@@ -57,32 +68,27 @@ function ItemHeader({
   );
 }
 
-// A form's line without its indent and separator, to tell whether the other side has it.
-const bare = (line: string) => line.trim().replace(/[,;]$/, "");
-
 // A form's lines; those the other side doesn't have are tinted and signed.
-function Form({ form, other, mark }: { form: string; other: string | undefined; mark: string }) {
-  const theirs = other === undefined ? undefined : new Set(formatForm(other).split("\n").map(bare));
+function Form({ lines, mark }: { lines: FormLine[]; mark: string }) {
   return (
     <code>
-      {formatForm(form)
-        .split("\n")
-        .map((line, index) => (
-          <span
-            // eslint-disable-next-line react/no-array-index-key -- a form's lines never reorder
-            key={index}
-            className={theirs === undefined || theirs.has(bare(line)) ? "line" : `line ${mark}`}
-          >
-            {line}
-            {"\n"}
-          </span>
-        ))}
+      {lines.map(({ text, changed }, index) => (
+        <span
+          // eslint-disable-next-line react/no-array-index-key -- a form's lines never reorder
+          key={index}
+          className={changed ? `line ${mark}` : "line"}
+        >
+          {text}
+          {"\n"}
+        </span>
+      ))}
     </code>
   );
 }
 
 function WhatChanged({ contract }: { contract: ContractChange }) {
   const { before, after } = contract;
+  const lines = formLines(before, after);
   return (
     <section className="panel" aria-label="Contract">
       <h3>What changed</h3>
@@ -97,7 +103,7 @@ function WhatChanged({ contract }: { contract: ContractChange }) {
           <div>
             <dt>Before</dt>
             <dd>
-              <Form form={before} other={after} mark="line-removed" />
+              <Form lines={lines.before} mark="line-removed" />
             </dd>
           </div>
         )}
@@ -105,7 +111,7 @@ function WhatChanged({ contract }: { contract: ContractChange }) {
           <div>
             <dt>After</dt>
             <dd>
-              <Form form={after} other={before} mark="line-added" />
+              <Form lines={lines.after} mark="line-added" />
             </dd>
           </div>
         )}
@@ -264,7 +270,7 @@ export function DetailPane(props: DetailProps) {
     <section className="pane" aria-label="Detail">
       {contract === undefined ? (
         <ItemHeader
-          status={file.status}
+          status={entity?.status ?? file.status}
           name={entity === undefined ? fileTitle(file) : entity.name}
           meta={entity === undefined ? "file · " : `${entity.kind} · `}
           {...(entity === undefined ? {} : { path: fileTitle(file) })}

@@ -53,7 +53,7 @@ Only a selection by the reader or from a link switches the map to Base or Head, 
 `#sel=<id>&view=map&unchanged=hidden&code=diff|base|head&consumer=<path>&state=base|head`. Absent: Review tab, unchanged shown, no code. Unknown values are ignored.
 
 ## Keyboard
-Tab order: header, description, summary names, tabs, contracts, files, consumers, graph, code. Escape on the Full map returns to Review.
+Tab order: header, summary names, description, tabs, contracts, files, code, consumers, graph. Escape on the Full map returns to Review.
 
 ## Readability (from acceptance)
 - A contract card or file row is picked by a click anywhere on it.

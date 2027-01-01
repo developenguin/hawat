@@ -6,13 +6,13 @@ A diff shows you lines, file by file. It doesn't tell you that a component now n
 
 Hawat does that part for you. Point it at a pull request, a range of commits or your unfinished work, and it makes one web page that shows:
 
-- **What it's for.** The pull request's title and description.
+- **What it's for.** The pull request's title, with its description one click away.
 - **What breaks.** Changed and removed promises to other code (props, function signatures, types, endpoints, routes, CSS classes), with the breaking ones first.
 - **Who it affects.** For each change, which files use it and which of those weren't changed.
 - **How it fits together.** A small graph around what you picked, and a map of all changed files.
 - **The code.** When you ask for it: the diff, before and after, and where a file imports the change.
 
-![A Hawat review: the description and risk summary on top, changed contracts on the left, the selected function's change and consumers on the right](docs/images/review.png)
+![A Hawat review: the risk summary on top, changed contracts per file on the left, the selected function's change beside its consumers](docs/images/review.png)
 
 ![The map: changed, new and unchanged files and how they import each other](docs/images/map.png)
 

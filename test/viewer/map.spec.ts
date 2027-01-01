@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { mapUrl, test } from "./reviews.ts";
+import { mapUrl, reviewUrl, test } from "./reviews.ts";
 
 const node = (page: Page, path: string) => page.locator(`g.map-node[aria-label^="${path}"]`);
 const edge = (page: Page, from: string, to: string) =>
@@ -271,4 +271,20 @@ test("zooming in never shrinks a map that a larger window left over the limit", 
   const enlarged = await onScreenScale(page);
   await page.locator("svg.map").dispatchEvent("wheel", { deltaY: -100 });
   await expect.poll(() => onScreenScale(page)).toBeCloseTo(enlarged, 3);
+});
+
+test("a large map opens on the selection at a readable size, with Focus, Fit all and an overview", async ({
+  page,
+}) => {
+  await page.setViewportSize(shortWindow);
+  await page.goto(`${reviewUrl("large")}#sel=pkg0%2Ffile0.ts&view=map`);
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(1, 1);
+  await page.getByRole("button", { name: "Fit all" }).click();
+  const overview = page.locator("svg.overview");
+  await expect(overview).toHaveCount(0);
+  await expect.poll(() => onScreenScale(page)).toBeLessThan(0.75);
+  await page.getByRole("button", { name: /^Focus: / }).click();
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(1, 1);
+  await expect(overview).toBeVisible();
+  await expect(page.locator("g.map-node:has(.map-selected)")).toBeInViewport();
 });
