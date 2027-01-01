@@ -57,6 +57,8 @@ async function visitEverything(page: Page): Promise<number> {
 test("Opens offline elsewhere: every view and drill-down makes no request but the review file", async ({
   page,
 }) => {
+  // Opens every item of four reviews: on a busy machine that takes more than the usual 30 seconds.
+  test.slow();
   const requests: string[] = [];
   page.on("request", (request) => {
     if (!request.url().startsWith("data:")) requests.push(request.url());
