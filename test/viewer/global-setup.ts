@@ -334,6 +334,7 @@ function consumersRepository() {
         "src/index.ts": 'export * from "./api.ts";\n',
         "src/far.ts": uses("./index.ts", "1"),
         "src/updated.ts": uses("./api.ts", "1"),
+        "src/whole.ts": 'import * as api from "./api.ts";\nexport const all = api;\n',
         "src/writer.ts": 'import { write } from "./api.ts";\nexport const copy = write;\n',
         "src/lonely.ts": lonely("number"),
         "styles/main.css": ".old { color: red; }\n.kept { color: blue; }\n",

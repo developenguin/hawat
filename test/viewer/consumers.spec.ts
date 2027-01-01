@@ -12,12 +12,12 @@ const read = "src/api.ts#contract:function:read";
 test("Consumers not changed first, and a long list shows the rest on request", async ({ page }) => {
   await at(page, read);
   await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText("read · src/api.ts");
-  await expect(consumers(page).getByRole("heading")).toHaveText("Consumers · 22");
+  await expect(consumers(page).getByRole("heading")).toHaveText("Consumers · 23");
   const rows = consumers(page).locator(".consumer");
   await expect(rows).toHaveCount(20);
   await expect(rows.first()).toContainText("not changed");
-  await consumers(page).getByRole("button", { name: "Show all 22" }).click();
-  await expect(rows).toHaveCount(22);
+  await consumers(page).getByRole("button", { name: "Show all 23" }).click();
+  await expect(rows).toHaveCount(23);
   await expect(rows.last()).toContainText("src/updated.ts");
   await expect(rows.last().locator(".meta")).toHaveText("changed");
 });
@@ -27,7 +27,7 @@ test("Re-exported name is followed to its importer, and another name is not list
 }) => {
   await at(page, read);
   await expect(consumers(page)).toContainText("src/far.ts");
-  await consumers(page).getByRole("button", { name: "Show all 22" }).click();
+  await consumers(page).getByRole("button", { name: "Show all 23" }).click();
   await expect(consumers(page)).not.toContainText("src/writer.ts");
   await expect(consumers(page)).not.toContainText("src/index.ts");
 });
@@ -77,8 +77,34 @@ test("Consumer code: the import lines marked, a way back, and a link that reopen
 
 test("a changed consumer has its diff too", async ({ page }) => {
   await at(page, read);
-  await consumers(page).getByRole("button", { name: "Show all 22" }).click();
+  await consumers(page).getByRole("button", { name: "Show all 23" }).click();
   await consumers(page).getByRole("button", { name: "Show code of src/updated.ts" }).click();
   await code(page).getByRole("button", { name: "Diff" }).click();
   await expect(code(page).locator(".diff-added")).toContainText("1, true");
+});
+
+test("Whole-module import: listed for each contract of the module", async ({ page }) => {
+  await at(page, read);
+  await consumers(page)
+    .getByRole("button", { name: /^Show all/ })
+    .click();
+  await expect(consumers(page)).toContainText("src/whole.ts");
+  await at(page, "src/api.ts#contract:variable:write");
+  await expect(consumers(page)).toContainText("src/whole.ts");
+});
+
+test("asking for a consumer's code again brings it back into view", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 500 });
+  await at(page, read);
+  const button = consumers(page).getByRole("button", { name: "Show code of src/far.ts" });
+  await button.click();
+  const marked = code(page).locator("tr[aria-current='true']");
+  await expect(marked).toBeInViewport();
+  await button.click();
+  await expect(marked).toBeInViewport();
+});
+
+test("a file that can't be parsed still says whether anything imports it", async ({ page }) => {
+  await page.goto(`${reviewUrl("rich")}#sel=src%2Fbroken.ts`);
+  await expect(consumers(page)).toContainText("No consumers found in this repository");
 });

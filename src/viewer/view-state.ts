@@ -94,5 +94,6 @@ export function select(model: Model, view: ViewState, id: string): ViewState {
 export function setMapState(model: Model, view: ViewState, map: MapState): ViewState {
   const selected = resolveSelection(model, view.selected);
   const keep = selected !== undefined && presentIn(model, selected, map);
-  return { ...view, selected: keep ? view.selected : undefined, map };
+  if (keep) return { ...view, map };
+  return { ...view, selected: undefined, tab: undefined, consumer: undefined, map };
 }

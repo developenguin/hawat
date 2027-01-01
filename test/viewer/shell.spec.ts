@@ -108,7 +108,10 @@ test("Short SHAs and branch names", async ({ page }) => {
 const legendTexts: [string, string][] = [
   ["Breaking", "A contract other code may depend on was removed or changed incompatibly."],
   ["New", "Added in this change."],
-  ["Changed", "Exists on both sides and differs."],
+  [
+    "Changed",
+    "Exists on both sides and differs. A changed consumer is not necessarily updated to match.",
+  ],
   ["Removed", "Deleted in this change."],
   ["Renamed", "Moved or renamed with identical content."],
   [

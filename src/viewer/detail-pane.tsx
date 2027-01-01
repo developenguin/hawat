@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   ChangeModel,
   Consumer,
@@ -64,6 +64,9 @@ function EntityDetails({ entity }: { entity: EntityChange }) {
   );
 }
 
+// The files imports are read from, as core's languageOf has them.
+const readFrom = /[^/]\.(?:tsx?|jsx?|mjs|cjs|html|css)$/;
+
 // What the reader asked to see of the code: which side, and whose when it is a consumer's.
 export type Code = { tab: CodeTab | undefined; consumer: string | undefined };
 
@@ -98,11 +101,20 @@ function CodeSection({
   consumers,
   code: { tab, consumer },
   onCode,
-}: DetailProps & { selected: Selected; consumers: Consumer[] | undefined }) {
+  asked,
+}: DetailProps & {
+  selected: Selected;
+  consumers: Consumer[] | undefined;
+  // Counts presses on a consumer, so asking again brings its code back into view.
+  asked: number;
+}) {
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (consumer !== undefined) section.current?.scrollIntoView({ block: "nearest" });
-  }, [consumer]);
+    if (consumer === undefined || asked < 0) return;
+    const marked = section.current?.querySelector('tr[aria-current="true"]');
+    if (marked) marked.scrollIntoView({ block: "center" });
+    else section.current?.scrollIntoView({ block: "nearest" });
+  }, [consumer, asked]);
   const other = resolveSelection(model, consumer);
   const lines = consumers?.find((candidate) => candidate.path === consumer);
   return (
@@ -147,6 +159,7 @@ function CodeSection({
 // Everything about the selected item: what changed in it, who uses it, and its code on request.
 export function DetailPane(props: DetailProps) {
   const { model, selected: picked, onCode } = props;
+  const [asked, setAsked] = useState(0);
   if (picked === undefined) {
     return (
       <section className="pane" aria-label="Detail">
@@ -155,7 +168,10 @@ export function DetailPane(props: DetailProps) {
     );
   }
   const selected = withContract(model, picked);
-  const show = (consumer: Consumer) => onCode({ tab: consumer.side, consumer: consumer.path });
+  const show = (consumer: Consumer) => {
+    setAsked(asked + 1);
+    onCode({ tab: consumer.side, consumer: consumer.path });
+  };
   if (selected.kind === "neighbour") {
     return (
       <section className="pane" aria-label="Detail">
@@ -164,14 +180,14 @@ export function DetailPane(props: DetailProps) {
           <Row status="unchanged" name={selected.neighbour.path} meta="" />
         </ul>
         <p className="empty">Unchanged in this change.</p>
-        <CodeSection {...props} selected={selected} consumers={undefined} />
+        <CodeSection {...props} selected={selected} consumers={undefined} asked={asked} />
       </section>
     );
   }
   const { file, contract, entity } = selected;
-  // A file of a kind nothing is read from can't tell who uses it.
-  const ofFile =
-    file.kind === "supported" || file.consumers.length > 0 ? file.consumers : undefined;
+  // A file of a language nothing is read from can't tell who uses it; one that only failed to
+  // parse is still one that can be imported.
+  const ofFile = readFrom.test(file.path) || file.consumers.length > 0 ? file.consumers : undefined;
   const consumers = contract === undefined ? ofFile : contract.consumers;
   return (
     <section className="pane" aria-label="Detail">
@@ -197,7 +213,7 @@ export function DetailPane(props: DetailProps) {
       </ul>
       <ConsumersList consumers={consumers} onShow={show} />
       {/* The code stays limited to what was picked: an entity, not the contract shown for it. */}
-      <CodeSection {...props} selected={picked} consumers={consumers} />
+      <CodeSection {...props} selected={picked} consumers={consumers} asked={asked} />
     </section>
   );
 }
