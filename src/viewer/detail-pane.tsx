@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AroundGraph } from "./around-graph.tsx";
 import type {
   ChangeModel,
   Consumer,
@@ -75,6 +76,7 @@ type DetailProps = {
   selected: Selected | undefined;
   code: Code;
   onCode: (code: Code) => void;
+  onSelect: (id: string) => void;
 };
 
 const closed: Code = { tab: undefined, consumer: undefined };
@@ -180,6 +182,15 @@ export function DetailPane(props: DetailProps) {
           <Row status="unchanged" name={selected.neighbour.path} meta="" />
         </ul>
         <p className="empty">Unchanged in this change.</p>
+        <AroundGraph
+          model={model}
+          selected={selected}
+          name={nameOf(selected)}
+          users={model.graph.head
+            .filter((edge) => edge.to === selected.neighbour.path)
+            .map((edge) => edge.from)}
+          onSelect={props.onSelect}
+        />
         <CodeSection {...props} selected={selected} consumers={undefined} asked={asked} />
       </section>
     );
@@ -212,6 +223,13 @@ export function DetailPane(props: DetailProps) {
         </Row>
       </ul>
       <ConsumersList consumers={consumers} onShow={show} />
+      <AroundGraph
+        model={model}
+        selected={selected}
+        name={nameOf(selected)}
+        users={consumers?.map((consumer) => consumer.path)}
+        onSelect={props.onSelect}
+      />
       {/* The code stays limited to what was picked: an entity, not the contract shown for it. */}
       <CodeSection {...props} selected={picked} consumers={consumers} asked={asked} />
     </section>

@@ -202,6 +202,7 @@ async function tabStops(page: Page, limit: number): Promise<string[]> {
       if (active.closest(".code-tabs")) return "code-tab";
       if (active.closest(".code-heading")) return "hide-code";
       if (active.closest(".consumer")) return "consumer";
+      if (active.closest(".around")) return "graph";
       if (active.closest(".diff-scroll")) return "code";
       if (active.matches(".resizer")) return "border";
       return "other";
@@ -227,6 +228,7 @@ test("the keyboard reaches the tabs, contracts, files and then the code", async 
     "contracts",
     "files",
     "consumer",
+    "graph",
     "hide-code",
     "code-tab",
     "border",

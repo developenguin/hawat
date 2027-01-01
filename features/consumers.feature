@@ -21,7 +21,6 @@ Feature: Consumers
     Then the review says its consumers are not tracked
 
   # Source: 003-impact-first-review — Scenario: Graph of the selected item
-  @wip
   Scenario: Graph of the selected item
     Given a selected contract
     Then the graph shows only its consumers and what its file imports

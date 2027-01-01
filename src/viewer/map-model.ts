@@ -109,3 +109,10 @@ export function visibleIn(map: MapData, state: MapState) {
   const shown = new Set(nodes.map((node) => node.id));
   return { nodes, edges: edges.filter((edge) => shown.has(edge.from) && shown.has(edge.to)) };
 }
+
+// The map without the files that didn't change, and without their connections.
+export function changedOnly({ nodes, edges }: MapData): MapData {
+  const kept = nodes.filter((node) => node.status !== "unchanged");
+  const known = new Set(kept.map((node) => node.id));
+  return { nodes: kept, edges: edges.filter((edge) => known.has(edge.from) && known.has(edge.to)) };
+}

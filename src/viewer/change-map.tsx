@@ -2,7 +2,14 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState, useLayoutEffe
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { allFolderPaths, buildFolders, descendantPaths } from "./map-folders.ts";
 import { type Box, folderHeader, headerHeight, layoutMap, rowHeight } from "./map-layout.ts";
-import { buildMap, displayName, type MapNode, type MapState, visibleIn } from "./map-model.ts";
+import {
+  buildMap,
+  changedOnly,
+  displayName,
+  type MapNode,
+  type MapState,
+  visibleIn,
+} from "./map-model.ts";
 import { fileOrder } from "./file-tree.ts";
 import { marker } from "./statuses.ts";
 import { usePanZoom } from "./use-pan-zoom.ts";
@@ -144,7 +151,12 @@ export function ChangeMap({
   highlight,
   focus,
   onSelect,
+  unchanged,
+  onUnchanged,
 }: {
+  // Whether the files that didn't change are drawn (R12).
+  unchanged: boolean;
+  onUnchanged: (unchanged: boolean) => void;
   model: ChangeModel;
   state: MapState;
   onState: (state: MapState) => void;
@@ -152,26 +164,36 @@ export function ChangeMap({
   // Asks the map to open the folders around a node and centre on it, once per `seq`.
   focus: MapFocus | undefined;
 } & Choose) {
-  const map = useMemo(() => buildMap(model), [model]);
+  const full = useMemo(() => buildMap(model), [model]);
+  const map = useMemo(() => (unchanged ? full : changedOnly(full)), [full, unchanged]);
   const root = useMemo(() => buildFolders(map.nodes.map((node) => node.id)), [map]);
   const order = useMemo(
     () => new Map(fileOrder(model.files).map((path, index) => [path, index])),
     [model],
   );
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() =>
-    map.nodes.length > collapseAbove ? new Set() : new Set(allFolderPaths(root)),
-  );
+  // Folders the reader opened or closed; the rest follow the number of files drawn.
+  const [choices, setChoices] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const expanded = useMemo(() => {
+    const open = map.nodes.length <= collapseAbove;
+    return new Set(allFolderPaths(root).filter((path) => choices.get(path) ?? open));
+  }, [map, root, choices]);
+  const choose = (paths: string[], open: boolean) =>
+    setChoices((current) => new Map([...current, ...paths.map((path) => [path, open] as const)]));
   const layout = useMemo(() => layoutMap(map, root, expanded), [map, root, expanded]);
   const { view, fit, center, keepInPlace, svg, handlers } = usePanZoom();
   const drawn = useRef(layout);
   // The last folder opened or closed, which stays put.
   const [toggled, setToggled] = useState<string | undefined>(undefined);
+  const drawnUnchanged = useRef(unchanged);
   useLayoutEffect(() => {
     const before = drawn.current;
     drawn.current = layout;
+    const filtered = drawnUnchanged.current !== unchanged;
+    drawnUnchanged.current = unchanged;
     if (before === layout) return;
-    keepInPlace(before, layout, cornerOf(before, toggled), cornerOf(layout, toggled));
-  }, [layout, toggled, keepInPlace]);
+    if (filtered) fit();
+    else keepInPlace(before, layout, cornerOf(before, toggled), cornerOf(layout, toggled));
+  }, [layout, toggled, keepInPlace, unchanged, fit]);
   const shown = visibleIn(map, state);
   const centred = useRef<number | undefined>(undefined);
   // A new request opens the folders around its node (adjusted while rendering, so the first
@@ -179,17 +201,24 @@ export function ChangeMap({
   const [opened, setOpened] = useState<number | undefined>(undefined);
   if (focus !== undefined && focus.seq !== opened) {
     setOpened(focus.seq);
-    const around = allFolderPaths(root).filter((path) => focus.node.startsWith(path));
-    setExpanded(new Set([...expanded, ...around]));
+    choose(
+      allFolderPaths(root).filter((path) => focus.node.startsWith(path)),
+      true,
+    );
   }
   useEffect(() => {
     if (focus === undefined || centred.current === focus.seq) return;
+    // A file that isn't drawn is not returned to later.
+    if (!map.nodes.some((node) => node.id === focus.node)) {
+      centred.current = focus.seq;
+      return;
+    }
     const box =
       layout.owner.get(focus.node) === focus.node ? layout.boxes.get(focus.node) : undefined;
     if (box === undefined) return;
     centred.current = focus.seq;
     center(box.x + box.width / 2, box.y + box.height / 2, layout.width, layout.height);
-  }, [focus, layout, center]);
+  }, [focus, map, layout, center]);
   const edges = new Map(
     shown.edges.flatMap((edge) => {
       const [from, to] = [layout.owner.get(edge.from), layout.owner.get(edge.to)];
@@ -200,13 +229,8 @@ export function ChangeMap({
   );
   const toggle = (path: string) => {
     setToggled(path);
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (current.has(path))
-        for (const descendant of descendantPaths(root, path)) next.delete(descendant);
-      else next.add(path);
-      return next;
-    });
+    if (expanded.has(path)) choose([...descendantPaths(root, path)], false);
+    else choose([path], true);
   };
   const activate = (path: string) => ({
     onClick: () => toggle(path),
@@ -227,6 +251,14 @@ export function ChangeMap({
             </button>
           ))}
         </div>
+        <label>
+          <input
+            type="checkbox"
+            checked={unchanged}
+            onChange={(event) => onUnchanged(event.currentTarget.checked)}
+          />{" "}
+          Show unchanged files
+        </label>
         <button type="button" onClick={fit}>
           Fit
         </button>

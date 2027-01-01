@@ -36,6 +36,7 @@ test("the hash holds the selection and the map state, each value encoded", () =>
   const view = {
     selected: "src/both.ts",
     screen: "review" as const,
+    unchanged: true,
     map: "base" as const,
     tab: "base" as const,
     consumer: undefined,
@@ -50,6 +51,7 @@ test("a link to something that only exists at base opens at base", () => {
   expect(parseHash(model, "#sel=src%2Fgone.ts&state=head")).toEqual({
     selected: "src/gone.ts",
     screen: "review",
+    unchanged: true,
     map: "base",
     tab: undefined,
     consumer: undefined,
@@ -57,6 +59,7 @@ test("a link to something that only exists at base opens at base", () => {
   expect(parseHash(model, "#sel=src%2Fmade.ts")).toEqual({
     selected: "src/made.ts",
     screen: "review",
+    unchanged: true,
     map: "head",
     tab: undefined,
     consumer: undefined,
@@ -74,6 +77,7 @@ test("selecting a removed file while on head shows base, a new file while on bas
   expect(select(model, initialView, "src/gone.ts")).toEqual({
     selected: "src/gone.ts",
     screen: "review",
+    unchanged: true,
     map: "base",
     tab: undefined,
     consumer: undefined,
@@ -81,6 +85,7 @@ test("selecting a removed file while on head shows base, a new file while on bas
   expect(select(model, { ...initialView, map: "base" }, "src/made.ts")).toEqual({
     selected: "src/made.ts",
     screen: "review",
+    unchanged: true,
     map: "head",
     tab: undefined,
     consumer: undefined,
@@ -167,4 +172,11 @@ test("opening code on the picked selection writes both to the link", () => {
   expect(formatHash(setCode(picked, { tab: "base", consumer: undefined }))).toBe(
     "#sel=src%2Fboth.ts&state=head&code=base",
   );
+});
+
+test("hiding unchanged files is kept in the link, also through a selection", () => {
+  const view = parseHash(model, "#view=map&unchanged=hidden");
+  expect(view.unchanged).toBe(false);
+  expect(formatHash(view)).toBe("#view=map&unchanged=hidden");
+  expect(select(model, view, "src/both.ts").unchanged).toBe(false);
 });

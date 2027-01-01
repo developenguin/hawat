@@ -6,11 +6,13 @@ A diff shows you lines, file by file. It doesn't tell you that a component now n
 
 Hawat does that part for you. Point it at a pull request, a range of commits or your unfinished work, and it makes one web page that shows:
 
+- **What it's for.** The pull request's title and description.
 - **What breaks.** Changed and removed promises to other code (props, function signatures, types, endpoints, routes, CSS classes), with the breaking ones first.
-- **How it fits together.** A map of the changed files, what they import and what imports them.
-- **The code.** One click from anything in a list or on the map to its diff, before and after.
+- **Who it affects.** For each change, which files use it and which of those weren't changed.
+- **How it fits together.** A small graph around what you picked, and a map of all changed files.
+- **The code.** When you ask for it: the diff, before and after, and where a file imports the change.
 
-![A Hawat review: changed contracts on the left, a map of the files in the middle, the selected component's change on the right](docs/images/review.png)
+![A Hawat review: the description and risk summary on top, changed contracts on the left, the selected function's change and consumers on the right](docs/images/review.png)
 
 ![The map: changed, new and unchanged files and how they import each other](docs/images/map.png)
 
@@ -98,8 +100,11 @@ Hawat is new. Known limits:
 - On a system TypeScript has no program for, Hawat can't review a repository with TypeScript or JavaScript in it.
 - Tested on Linux, with Chrome (as Chromium) and Firefox. Not yet tested on macOS, Windows or Safari.
 - "Breaking" is judged from the code's shape, not from who uses it. A function nobody calls still counts.
-- Imports through a workspace package name don't show on the map.
-- A TypeScript or JavaScript file with a syntax error is shown as plain text.
+- A consumer marked "changed" only means that its file changed, not that it was updated to match.
+- Consumers are found through imports. Code that uses something without importing it (a global, a name in a string) isn't listed.
+- Imports through a workspace package name aren't followed, on the map or in the consumer lists.
+- A TypeScript or JavaScript file with a syntax error is shown as plain text, and its own imports aren't read.
+- Consumers are listed for TypeScript and JavaScript contracts and for files; not for endpoints, routes, HTML or CSS contracts.
 - A review of current work can fail or show the wrong content when a file name contains a newline or starts with `"`.
 
 ## Contribute

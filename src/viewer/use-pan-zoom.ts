@@ -75,6 +75,7 @@ export function usePanZoom() {
     onPointerCancel: release,
     onLostPointerCapture: release,
   };
+  const fit = useCallback(() => setView(fitted), []);
   // Moves the drawing so the point (x, y) is in the middle of the drawing.
   const center = useCallback(
     (x: number, y: number, drawingWidth: number, drawingHeight: number) => {
@@ -113,5 +114,5 @@ export function usePanZoom() {
       };
     });
   }, []);
-  return { view, fit: () => setView(fitted), center, keepInPlace, svg, handlers };
+  return { view, fit, center, keepInPlace, svg, handlers };
 }

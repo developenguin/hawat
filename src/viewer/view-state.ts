@@ -9,6 +9,8 @@ export type ViewState = {
   // Chosen by the page on load, not by the reader or a link: not written to the link.
   byDefault?: true;
   screen: "review" | "map";
+  // Whether the full map draws the files that didn't change.
+  unchanged: boolean;
   map: MapState;
   // The code the reader asked for, if any, and whose: a consumer's instead of the item's own.
   tab: CodeTab | undefined;
@@ -19,6 +21,7 @@ type Model = Pick<ChangeModel, "files" | "contracts" | "neighbours" | "graph">;
 export const initialView: ViewState = {
   selected: undefined,
   screen: "review",
+  unchanged: true,
   map: "head",
   tab: undefined,
   consumer: undefined,
@@ -35,7 +38,7 @@ function presentIn(model: Model, selected: Selected, map: MapState): boolean {
   return map === "base" ? status !== "new" && status !== "added" : status !== "removed";
 }
 
-// `#sel=<id>&view=map&state=head&code=diff&consumer=<path>`. An id the model doesn't hold, or a
+// `#sel=<id>&view=map&unchanged=hidden&state=head&code=diff&consumer=<path>`. An id the model doesn't hold, or a
 // value that isn't one, is ignored; a selection that only exists in the other state shows that
 // state. Without a selection, the first breaking contract is picked.
 export function parseHash(model: Model, hash: string): ViewState {
@@ -48,7 +51,8 @@ export function parseHash(model: Model, hash: string): ViewState {
   const other = params.get("consumer") ?? undefined;
   const consumer = tab && resolveSelection(model, other) ? other : undefined;
   const screen = params.get("view") === "map" ? "map" : "review";
-  const start: ViewState = { ...initialView, screen, map };
+  const unchanged = params.get("unchanged") !== "hidden";
+  const start: ViewState = { ...initialView, screen, unchanged, map };
   if (id !== null && resolveSelection(model, id) !== undefined) {
     return { ...select(model, start, id), screen, tab, consumer };
   }
@@ -62,6 +66,7 @@ export function formatHash(view: ViewState): string {
   const picked = view.selected !== undefined && view.byDefault !== true;
   if (picked) parts.push(`sel=${encodeURIComponent(view.selected ?? "")}`);
   if (view.screen === "map") parts.push("view=map");
+  if (!view.unchanged) parts.push("unchanged=hidden");
   if (picked) parts.push(`state=${view.map}`);
   else if (view.map === "base") parts.push("state=base");
   if (view.tab !== undefined) parts.push(`code=${view.tab}`);
@@ -84,6 +89,7 @@ export function select(model: Model, view: ViewState, id: string): ViewState {
   return {
     selected: id,
     screen: view.screen,
+    unchanged: view.unchanged,
     map: presentIn(model, selected, view.map) ? view.map : other,
     tab: undefined,
     consumer: undefined,

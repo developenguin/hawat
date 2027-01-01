@@ -114,6 +114,7 @@ export function App({ model }: { model: ChangeModel }) {
           selected={selected}
           code={{ tab: view.tab, consumer: view.consumer }}
           onCode={(code) => setView(setCode(view, code))}
+          onSelect={pick}
         />
         <button
           type="button"
@@ -131,6 +132,8 @@ export function App({ model }: { model: ChangeModel }) {
             onState={(map) => setView(setMapState(model, view, map))}
             highlight={{ node: target?.node, entity: target?.entity }}
             focus={onMap ? focus : undefined}
+            unchanged={view.unchanged}
+            onUnchanged={(unchanged) => setView({ ...view, unchanged })}
             onSelect={(id) => choose(id, true)}
           />
         </div>

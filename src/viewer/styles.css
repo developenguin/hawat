@@ -292,8 +292,37 @@ summary {
   border-left: 1px solid var(--faint);
 }
 
+.around {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.around h4 {
+  margin-top: 0;
+}
+.box {
+  display: block;
+  margin: 2px 0;
+  border: 1px solid var(--faint);
+  border-radius: 4px;
+  padding: 2px 8px;
+  text-align: left;
+}
+.box.current {
+  border: 2px solid var(--text);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  max-width: 14rem;
+}
+.box.more {
+  border-style: dashed;
+  color: var(--text-secondary);
+}
 .map-toolbar {
   display: flex;
+  gap: 12px;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
 }

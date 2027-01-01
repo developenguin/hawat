@@ -58,14 +58,12 @@ Feature: Change map
     Then the map connects "src/app.tsx" to "src/cart.ts"
 
   # Source: 003-impact-first-review — Scenario: Hide unchanged files
-  @wip
   Scenario: Hide unchanged files
     Given the full map
     When the reader hides unchanged files
     Then only changed files and the connections between them show
 
   # Source: 003-impact-first-review — Scenario: Show unchanged files again
-  @wip
   Scenario: Show unchanged files again
     Given they are hidden
     When the reader shows them

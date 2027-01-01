@@ -312,7 +312,7 @@ function foldingRepository() {
 }
 
 const api = (signature: string) =>
-  `export function read(${signature}) {\n  return 1;\n}\nexport const write = 1;\n`;
+  `import { start } from "./start.ts";\nexport function read(${signature}) {\n  return start;\n}\nexport const write = 1;\n`;
 const uses = (from: string, argument: string) =>
   `import { read } from "${from}";\n\nexport const value = read(${argument});\n`;
 const lonely = (type: string) => `export function alone(n: ${type}) {\n  return n;\n}\n`;
@@ -331,6 +331,7 @@ function consumersRepository() {
       files: {
         ...users,
         "src/api.ts": api("n: number"),
+        "src/start.ts": "export const start = 1;\n",
         "src/index.ts": 'export * from "./api.ts";\n',
         "src/far.ts": uses("./index.ts", "1"),
         "src/updated.ts": uses("./api.ts", "1"),
