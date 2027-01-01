@@ -186,3 +186,21 @@ test("a browser that can't unpack the data says the review can't be opened", asy
   await page.goto(reviewUrl("range"));
   await expectFailure(page, /DecompressionStream/);
 });
+
+test("a review whose address can't be changed still works", async ({ page }) => {
+  await page.addInitScript(() => {
+    history.replaceState = () => {
+      throw new DOMException("refused", "SecurityError");
+    };
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(reviewUrl("rich"));
+  await page.getByRole("button", { name: "logo.png", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "logo.png", exact: true })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  expect(errors).toEqual([]);
+});
