@@ -58,7 +58,6 @@ Feature: Consumers
     Then that file shows with its import lines marked
 
   # Source: 003-impact-first-review — interface-viewer: Detail — Scenario: Untracked breaking change in the summary
-  @wip
   Scenario: Untracked breaking change in the summary
     Given a change that only removes a CSS class
     Then the summary counts it as not tracked

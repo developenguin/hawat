@@ -559,3 +559,42 @@ summary {
 .load-failure footer {
   font-style: normal;
 }
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-height: 50vh;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--separator);
+}
+.description {
+  align-self: stretch;
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.description-collapsed {
+  flex-shrink: 0;
+  max-height: calc(6 * 1.4em);
+  overflow: hidden;
+}
+.description > :first-child {
+  margin-top: 0;
+}
+.description > :last-child {
+  margin-bottom: 0;
+}
+.description pre {
+  overflow-x: auto;
+}
+.description th,
+.description td {
+  border: 1px solid var(--separator);
+  padding: 2px 8px;
+}
+.summary {
+  margin: 0;
+  font-weight: 700;
+}

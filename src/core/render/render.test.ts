@@ -12,6 +12,7 @@ const pullRequest: Target = {
   kind: "pull-request",
   number: 42,
   title: "</script><script>alert(1)</script> <!-- & $& {{js}}",
+  description: "",
   url: "https://github.com/a/b/pull/42",
   base: { sha: "b".repeat(40), label: "master" },
   head: { sha: "c".repeat(40), label: "feature" },
