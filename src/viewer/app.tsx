@@ -5,6 +5,7 @@ import { CodePane } from "./code-pane.tsx";
 import { ContractsList } from "./contracts-list.tsx";
 import { FilesList } from "./files-list.tsx";
 import { Header } from "./header.tsx";
+import { Intro } from "./intro.tsx";
 import { Legend } from "./legend.tsx";
 import { mapTarget, resolveSelection } from "./selection.ts";
 import { usePaneWidths } from "./use-pane-widths.ts";
@@ -76,6 +77,7 @@ export function App({ model }: { model: ChangeModel }) {
         onToggleLegend={() => setLegendOpen((open) => !open)}
       />
       {legendOpen ? <Legend /> : null}
+      <Intro model={model} />
       <main className="panes" ref={panes}>
         <nav className="pane" aria-label="Contracts and files">
           <ContractsList

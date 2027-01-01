@@ -46,7 +46,12 @@ test("the fingerprint covers the files, the version and the build, and is stable
 });
 
 test("a pull request target carries its number, title and URL", () => {
-  const pullRequest = { number: 42, title: "Add cart", url: "https://github.com/a/b/pull/42" };
+  const pullRequest = {
+    number: 42,
+    title: "Add cart",
+    description: "",
+    url: "https://github.com/a/b/pull/42",
+  };
   expect(
     modelTarget({ base: revision("1", "master"), head: revision("2", "feature"), pullRequest }),
   ).toEqual({

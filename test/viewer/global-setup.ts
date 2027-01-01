@@ -23,18 +23,32 @@ export type Manifest = Record<
   | "entities"
   | "large"
   | "diff"
-  | "views",
+  | "views"
+  | "described",
   ReviewFixture
 >;
 
 const pullRequestTitle = "Move cart pricing to currency-aware API";
 
-function fakeGh(base: string, head: string): CommandRunner {
+const description = `# Why
+
+Carts need a **currency**. <!-- a secret note -->
+
+- [x] done
+- <script>alert(1)</script>
+
+![a diagram](https://example.invalid/diagram.png)
+[docs](https://example.invalid/docs) [relative](docs/x.md) [evil](javascript:alert(1))
+
+${"More detail.\n\n".repeat(20)}The last line.`;
+
+function fakeGh(base: string, head: string, body = ""): CommandRunner {
   return async (request) => {
     if (request.command !== "gh") return runCommand(request);
     const pullRequest = {
       number: 42,
       title: pullRequestTitle,
+      body,
       url: "https://github.com/acme/shop/pull/42",
       state: "OPEN",
       baseRefName: "master",
@@ -71,7 +85,8 @@ export default async function setup() {
   const head = git(repository, "rev-parse", "feature").trim();
 
   const keep = async (name: keyof Manifest, directory: string, ...args: string[]) => {
-    const runner = name === "pr" ? fakeGh(base, head) : runCommand;
+    const gh = { pr: fakeGh(base, head), described: fakeGh(base, head, description) };
+    const runner = name === "pr" || name === "described" ? gh[name] : runCommand;
     const { exitCode, output: written, error } = await runCliWith(runner, directory, ...args);
     if (exitCode !== 0) throw new Error(`hawat ${args.join(" ")} failed: ${error}`);
     const source = written.trimEnd();
@@ -88,6 +103,7 @@ export default async function setup() {
 
   const manifest: Manifest = {
     pr: await keep("pr", repository, "42"),
+    described: await keep("described", repository, "42"),
     range: await keep("range", repository, "master..feature"),
     local: await keep("local", localRepository()),
     rich: await keep("rich", richRepository(), "master..feature"),

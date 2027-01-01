@@ -14,7 +14,7 @@ import {
 type PullRequestTarget = Extract<Target, { kind: "pull-request" }>;
 
 const viewFields =
-  "number,title,url,state,baseRefName,headRefName,baseRefOid,headRefOid,mergeCommit";
+  "number,title,body,url,state,baseRefName,headRefName,baseRefOid,headRefOid,mergeCommit";
 const notFoundPatterns = ["Could not resolve to a PullRequest", "no pull requests found"];
 const unreachablePatterns = [
   "dial tcp",
@@ -111,7 +111,12 @@ export async function resolvePullRequest(
   return {
     base: { commit: await findCommonCommit(repository, base, head), label: base.label },
     head,
-    pullRequest: { number: pullRequest.number, title: pullRequest.title, url: pullRequest.url },
+    pullRequest: {
+      number: pullRequest.number,
+      title: pullRequest.title,
+      description: pullRequest.description,
+      url: pullRequest.url,
+    },
   };
 }
 
@@ -165,6 +170,8 @@ function parsePullRequestView(json: string) {
   return {
     number,
     title: text("title"),
+    // GitHub keeps the line endings of whatever wrote the description.
+    description: text("body").replaceAll("\r\n", "\n"),
     url: text("url"),
     state: text("state"),
     baseRefName: text("baseRefName"),

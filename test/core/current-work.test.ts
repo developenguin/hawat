@@ -22,7 +22,8 @@ function repositoryWithOrigin(options: { setHead: boolean }) {
     { branch: "master", files: { "c.ts": "c" } },
   ]);
   addBareOrigin(directory);
-  if (options.setHead) git(directory, "remote", "set-head", "origin", "master");
+  // git 2.48 and newer set origin/HEAD on fetch, older ones don't: either way, state it.
+  git(directory, "remote", "set-head", "origin", options.setHead ? "master" : "--delete");
   return directory;
 }
 

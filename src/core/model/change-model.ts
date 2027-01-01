@@ -5,6 +5,7 @@ export type Target =
       kind: "pull-request";
       number: number;
       title: string;
+      description: string; // "" when empty
       url: string;
       base: Revision;
       head: Revision;

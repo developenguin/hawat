@@ -6,7 +6,12 @@ import type { Target } from "./parse-target.ts";
 
 export type Revision = { commit: string; label: string };
 
-export type PullRequestDetails = { number: number; title: string; url: string };
+export type PullRequestDetails = {
+  number: number;
+  title: string;
+  description: string;
+  url: string;
+};
 
 export type ResolvedTarget = { base: Revision; head: Revision; pullRequest?: PullRequestDetails };
 

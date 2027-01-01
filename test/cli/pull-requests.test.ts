@@ -43,6 +43,7 @@ function ghShowing(fields: Record<string, unknown>): CommandRunner {
   const pullRequest = JSON.stringify({
     number: 42,
     title: "Add feature",
+    body: "",
     url: "https://github.com/acme/shop/pull/42",
     state: "OPEN",
     baseRefName: "master",
@@ -61,6 +62,7 @@ function pullRequests(baseRefOid: string, headRefOid: string): CommandRunner {
     const stdout = JSON.stringify({
       number,
       title: `Add feature ${number}`,
+      body: "",
       url: `https://github.com/acme/shop/pull/${number}`,
       state: "OPEN",
       baseRefName: "master",
@@ -165,6 +167,19 @@ describe("PR targets", () => {
     expect(retitled).not.toBe(first);
     expect(embeddedModel(retitled).fingerprint).not.toBe(embeddedModel(first).fingerprint);
     expect(existsSync(first) && existsSync(retitled)).toBe(true);
+  });
+
+  test("Edited description changes the fingerprint", async () => {
+    const { clone, base, head } = cloneWithoutPullRequestCommits();
+    const review = async (body: string) => {
+      const gh = ghShowing({ baseRefOid: base, headRefOid: head, body });
+      const { output } = await runCliWith(gh, clone, "42");
+      return embeddedModel(output.trimEnd());
+    };
+    const first = await review("One\r\ntwo");
+    expect(first.target).toMatchObject({ description: "One\ntwo" });
+    expect((await review("One\ntwo")).fingerprint).toBe(first.fingerprint);
+    expect((await review("One\nthree")).fingerprint).not.toBe(first.fingerprint);
   });
 
   test("Two reviews at once: PRs 42 and 43 fetched together match each run alone", async () => {
