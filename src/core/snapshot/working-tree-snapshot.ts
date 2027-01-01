@@ -163,11 +163,23 @@ async function hashFiles(repository: GitRepository, paths: readonly string[]): P
   if (paths.length === 0) return [];
   const output = await repository.runOrThrow(
     ["hash-object", "--stdin-paths"],
-    Buffer.concat(paths.flatMap((path) => [nameToBytes(path), Buffer.from("\n")])),
+    Buffer.concat(paths.flatMap((path) => [asLine(nameToBytes(path)), Buffer.from("\n")])),
   );
   const ids = output.toString("utf8").split("\n").filter(Boolean);
   if (ids.length !== paths.length) throw new Error("git hash-object returned an id per path");
   return ids;
+}
+
+const escapes: Record<string, string> = { '"': '\\"', "\\": "\\\\", "\n": "\\n", "\r": "\\r" };
+
+// A name as one line of `--stdin-paths` input. git takes a line starting with a quote as a quoted
+// name and drops a trailing carriage return, so such names, and any with a newline, are quoted.
+// latin1 keeps every byte as it is.
+function asLine(name: Buffer): Buffer {
+  const text = name.toString("latin1");
+  if (!/^"|\n|\r$/.test(text)) return name;
+  const quoted = text.replaceAll(/["\\\n\r]/g, (character) => escapes[character] ?? character);
+  return Buffer.from(`"${quoted}"`, "latin1");
 }
 
 async function syntheticFile(

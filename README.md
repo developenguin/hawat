@@ -100,7 +100,6 @@ Hawat is new. Known limits:
 - "Breaking" is judged from the code's shape, not from who uses it. A function nobody calls still counts.
 - Imports through a workspace package name don't show on the map.
 - A TypeScript or JavaScript file with a syntax error is shown as plain text.
-- A review of current work can fail or show the wrong content when a file name contains a newline or starts with `"`.
 
 ## Contribute
 
