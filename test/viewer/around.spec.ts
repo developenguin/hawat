@@ -11,7 +11,7 @@ test("Graph of the selected item: its consumers and what its file imports", asyn
   );
   const users = graph(page).getByRole("region", { name: "Used by" });
   await expect(users.getByRole("button")).toHaveCount(8);
-  await expect(users.getByRole("button").first()).toHaveText("~ src/updated.ts");
+  await expect(users.getByRole("button").first()).toHaveText("src/updated.ts");
   await expect(users).toContainText("+15 more");
   const imports = graph(page).getByRole("region", { name: "Its file imports" });
   await expect(imports.getByRole("button")).toHaveText(["src/start.ts"]);
@@ -19,7 +19,7 @@ test("Graph of the selected item: its consumers and what its file imports", asyn
   const detail = page.getByRole("region", { name: "Detail", exact: true });
   await expect(detail.getByRole("heading", { level: 2 })).toHaveText("src/start.ts");
   await expect(graph(page)).toContainText("Only files in this review");
-  await expect(users.getByRole("button")).toHaveText(["~ src/api.ts"]);
+  await expect(users.getByRole("button")).toHaveText(["src/api.ts"]);
 });
 
 test("Hide unchanged files, and show them again as before", async ({ page }) => {

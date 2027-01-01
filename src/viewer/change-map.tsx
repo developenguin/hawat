@@ -11,6 +11,7 @@ import {
   visibleIn,
 } from "./map-model.ts";
 import { fileOrder } from "./file-tree.ts";
+import { StatusIcon } from "./status-icon.tsx";
 import { marker } from "./statuses.ts";
 import { usePanZoom } from "./use-pan-zoom.ts";
 
@@ -39,11 +40,10 @@ function Node({
   highlight,
   onSelect,
 }: { node: MapNode; box: Box; state: MapState; highlight: Highlight } & Choose) {
-  const { symbol, label } = marker(node.status);
-  const text = clip(
-    `${node.breaking ? "⚠ " : ""}${symbol} ${displayName(node)}`,
-    nameChars(box.width, label),
-  );
+  const { label } = marker(node.status);
+  // Where the name starts, after the icons: 18 each.
+  const iconCount = (node.breaking ? 1 : 0) + (node.status === "unchanged" ? 0 : 1);
+  const text = clip(displayName(node), nameChars(box.width, label) - iconCount * 2);
   const name = `${node.label}, ${node.breaking ? "Breaking, " : ""}${label}`;
   const selected = highlight.node === node.id && highlight.entity === undefined;
   const choose = () => onSelect(node.id);
@@ -83,7 +83,9 @@ function Node({
         onKeyDown={activateWith(choose)}
       >
         <rect className="map-hit" width={box.width} height={headerHeight} />
-        <text x={8} y={20} className="map-name">
+        {node.breaking ? <StatusIcon id="breaking" x={6} y={8} size={16} /> : null}
+        <StatusIcon id={node.status} x={node.breaking ? 24 : 6} y={8} size={16} />
+        <text x={8 + iconCount * 18} y={20} className="map-name">
           {text}
         </text>
         <text x={box.width - 8} y={20} textAnchor="end" className="map-label">
@@ -109,11 +111,9 @@ function Node({
           >
             <rect className="map-hit" y={top} width={box.width} height={rowHeight} />
             {chosen ? <rect className="map-selected" y={top} width={6} height={rowHeight} /> : null}
-            <text x={16} y={top + 14} className="map-name">
-              {clip(
-                `${entityMarker.symbol} ${entity.name}`,
-                nameChars(box.width, entityMarker.label) - 1,
-              )}
+            <StatusIcon id={entity.status} x={12} y={top + 3} size={14} />
+            <text x={30} y={top + 14} className="map-name">
+              {clip(entity.name, nameChars(box.width, entityMarker.label) - 3)}
             </text>
             <text x={box.width - 8} y={top + 14} textAnchor="end" className="map-label">
               {entityMarker.label}

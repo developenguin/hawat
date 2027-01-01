@@ -66,7 +66,7 @@ test("No intent for a range: the risk summary comes first", async ({ page }) => 
   await page.goto(reviewUrl("range"));
   await expect(page.getByRole("region", { name: "Description" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Show all" })).toHaveCount(0);
-  await expect(page.getByText("⚠ 1 breaking change · 0 with consumers not changed")).toBeVisible();
+  await expect(page.getByText("1 breaking change · 0 with consumers not changed")).toBeVisible();
 });
 
 test("No breaking changes", async ({ page }) => {

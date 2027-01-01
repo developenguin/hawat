@@ -61,3 +61,5 @@ Tab order: header, description, summary names, tabs, contracts, files, consumers
 - The selected item has its own header: name large, kind and status, path. Consumers, Around it and Code each sit under a rule and a heading.
 - Before and after forms over 60 characters put each object member and parameter on its own line; side by side where there is room, else stacked.
 - The item's code button reads "Show diff" ("Show file" for an unchanged one); a consumer's reads "Show import".
+- Contracts are grouped in a card per file (background only, no border), the file name large and its folder under it.
+- Statuses are drawn icons: a framed glyph for new, changed, removed and renamed (the frame keeps the status colour and line style), a solid triangle for breaking. Rows have no frame of their own. This replaces spec 001's text symbols and row borders; every status still has a shape and a text label (constitution 14).

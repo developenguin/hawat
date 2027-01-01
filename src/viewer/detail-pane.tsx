@@ -8,6 +8,7 @@ import { orderContracts } from "./contract-order.ts";
 import { fileNotes, fileTitle } from "./file-notes.ts";
 import { formatForm } from "./format-form.ts";
 import { resolveSelection, type Selected } from "./selection.ts";
+import { StatusIcon } from "./status-icon.tsx";
 import { contractMarker, type MarkerId, marker } from "./statuses.ts";
 
 // What is selected, set apart from everything about it: its name, its state and where it lives.
@@ -26,14 +27,12 @@ function ItemHeader({
   path?: string;
   notes: string[];
 }) {
-  const { symbol, label } = marker(status);
+  const { label } = marker(status);
   return (
     <header className={`item-header status-${status}`}>
       <h2>
-        <span aria-hidden="true">
-          {breaking ? "⚠ " : ""}
-          {symbol}{" "}
-        </span>
+        {breaking ? <StatusIcon id="breaking" /> : null}
+        <StatusIcon id={status} />
         <span className={status === "removed" ? "struck" : undefined}>{name}</span>
       </h2>
       <p className="meta">

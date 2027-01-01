@@ -4,18 +4,19 @@ import { openMap, reviewUrl, test, showCode } from "./reviews.ts";
 const codePane = (page: Page) => page.getByRole("region", { name: "Detail", exact: true });
 const contracts = (page: Page) => page.getByRole("region", { name: "Contracts" });
 const files = (page: Page) => page.getByRole("region", { name: /^Files/ });
-const border = (locator: Locator) =>
-  locator.first().evaluate((element) => getComputedStyle(element).borderTopWidth);
+const background = (locator: Locator) =>
+  locator.first().evaluate((element) => getComputedStyle(element).backgroundColor);
 
-test("Contracts and files told apart: breaking first, cards against tree rows", async ({
+test("Contracts and files told apart: breaking first, file cards against tree rows", async ({
   page,
 }) => {
   await page.goto(reviewUrl("rich"));
   await expect(contracts(page).getByRole("heading", { level: 3 }).first()).toContainText(
     "Breaking",
   );
-  expect(await border(contracts(page).locator(".card"))).not.toBe("0px");
-  expect(await border(files(page).locator(".row"))).toBe("0px");
+  expect(await background(contracts(page).locator(".file-card"))).not.toBe(
+    await background(files(page).locator(".row")),
+  );
   await expect(contracts(page).locator(".card").first()).toContainText(/consumers?|not tracked/);
 });
 

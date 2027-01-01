@@ -1,6 +1,7 @@
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { around } from "./around.ts";
 import type { Selected } from "./selection.ts";
+import { StatusIcon } from "./status-icon.tsx";
 import { marker } from "./statuses.ts";
 
 // A side with more files than this shows these and a count of the rest (R6).
@@ -31,11 +32,11 @@ function Side({
             <li key={path}>
               <button
                 type="button"
-                className={`box path${status ? ` status-${status}` : ""}`}
+                className="box path"
                 title={mark?.label}
                 onClick={() => onSelect(path)}
               >
-                {mark ? <span aria-hidden="true">{mark.symbol} </span> : null}
+                {status ? <StatusIcon id={status} /> : null}
                 {path}
               </button>
             </li>

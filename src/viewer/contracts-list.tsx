@@ -3,6 +3,7 @@ import { orderContracts } from "./contract-order.ts";
 import { Fold } from "./fold.tsx";
 import { Row } from "./row.tsx";
 import type { SelectProps as Select } from "./selection.ts";
+import { StatusIcon } from "./status-icon.tsx";
 import { contractMarker } from "./statuses.ts";
 
 function consumerNote({ consumers }: ContractChange) {
@@ -17,7 +18,7 @@ function Card({ contract, selected, onSelect }: { contract: ContractChange } & S
     <Row
       className="card"
       status={contractMarker[contract.status]}
-      prefix={contract.breaking ? "⚠ " : ""}
+      breaking={contract.breaking}
       name={contract.name}
       meta={`${contract.kind} · ${contract.breaking ? "Breaking · " : ""}`}
       selected={selected === contract.id}
@@ -45,11 +46,19 @@ function Group({ title, folded, contracts, ...select }: GroupProps) {
         folds={folded !== undefined}
         holds={contracts.some((contract) => contract.id === select.selected)}
         selected={select.selected}
-        heading={<h3>{folded ?? `${title} · ${contracts.length}`}</h3>}
+        heading={
+          <h3>
+            {title === "Breaking" ? <StatusIcon id="breaking" /> : null}
+            {folded ?? `${title} · ${contracts.length}`}
+          </h3>
+        }
       >
         {[...byFile].map(([path, inFile]) => (
-          <div key={path}>
-            <h4 className="path">{path}</h4>
+          <div key={path} className="file-card">
+            <h4 aria-label={path}>
+              <span className="file-name">{path.slice(path.lastIndexOf("/") + 1)}</span>
+              <span className="file-folder">{path.slice(0, path.lastIndexOf("/") + 1)}</span>
+            </h4>
             <ul>
               {inFile.map((contract) => (
                 <Card key={contract.id} contract={contract} {...select} />
@@ -72,7 +81,7 @@ export function ContractsList({
     <section aria-labelledby="contracts-heading">
       <h2 id="contracts-heading">Contracts · {contracts.length}</h2>
       {contracts.length === 0 ? <p className="empty">No contracts changed</p> : null}
-      <Group title="⚠ Breaking" contracts={breaking} {...select} />
+      <Group title="Breaking" contracts={breaking} {...select} />
       <Group
         title="Other changes"
         {...(folds

@@ -312,15 +312,6 @@ section[aria-label="Around it"] {
   padding: 2px 8px;
   text-align: left;
 }
-.box.status-new {
-  border: 2px solid var(--new);
-}
-.box.status-changed {
-  border: 2px dashed var(--changed);
-}
-.box.status-removed {
-  border: 2px dotted var(--faint);
-}
 .box.current {
   border: 2px solid var(--text);
   font-weight: 700;
@@ -685,34 +676,6 @@ summary h2,
 summary h3 {
   display: inline;
 }
-.row.card {
-  border-radius: 6px;
-  margin: 6px 0;
-  padding: 4px 8px;
-}
-/* Files are a plain tree: only the status stripe, no box (R3). */
-.tree .row {
-  border-width: 0 0 0 3px;
-}
-.pane h2 {
-  overflow-wrap: anywhere;
-}
-.consumer,
-.code-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-}
-.consumer {
-  margin: 4px 0;
-}
-.consumer button {
-  margin-left: auto;
-}
-.code-heading {
-  margin-top: 8px;
-}
 /* A row that can be picked is picked by a click anywhere on it. */
 .row:has(.row-select) {
   position: relative;
@@ -770,4 +733,122 @@ summary h3 {
 }
 .around > span {
   margin-top: 1.9rem;
+}
+
+/* Status icons: the frame in the status colour and line style, the glyph in the text colour. */
+.icon {
+  flex: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.28em;
+}
+svg.icon {
+  width: 1.25em;
+  height: 1.25em;
+}
+.icon + .icon {
+  margin-left: 2px;
+}
+h2 > .icon,
+h3 > .icon,
+.summary .icon,
+.box .icon {
+  margin-right: 6px;
+}
+.icon-frame {
+  stroke: var(--faint);
+  stroke-width: 2.5;
+}
+.icon-new .icon-frame {
+  stroke: var(--new);
+}
+.icon-changed .icon-frame {
+  stroke: var(--changed);
+  stroke-dasharray: 5 2.5;
+}
+.icon-removed .icon-frame {
+  stroke-dasharray: 1 3.5;
+  stroke: var(--text-secondary);
+}
+.icon-glyph {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+.icon-solid {
+  fill: var(--breaking);
+}
+.icon-knockout {
+  stroke: var(--background);
+  stroke-width: 2.4;
+}
+
+/* Rows carry their status in the icon, so they need no frame of their own. */
+.pane .row {
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 4px 8px;
+}
+.pane .row.selected {
+  background: var(--marked-band);
+  box-shadow: inset 4px 0 0 var(--text);
+}
+.pane .row .symbol {
+  display: inline-flex;
+  align-self: center;
+  min-width: 1.75em;
+}
+.pane .row:has(.row-select):hover {
+  background: var(--marked-band);
+}
+.file-card {
+  margin: 10px 0;
+  border-radius: 8px;
+  padding: 10px 8px 8px;
+  background: var(--background);
+}
+.pane .file-card h4 {
+  margin: 0 8px 6px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.file-name,
+.file-folder {
+  display: block;
+}
+.file-name {
+  font-size: 1.0625rem;
+}
+.file-folder {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.file-card ul {
+  margin: 0;
+}
+.file-card .row + .row {
+  border-top: 1px solid var(--separator);
+  border-radius: 0;
+}
+.pane h2 {
+  overflow-wrap: anywhere;
+}
+.consumer,
+.code-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.consumer {
+  margin: 4px 0;
+}
+.consumer button {
+  margin-left: auto;
+}
+.code-heading {
+  margin-top: 8px;
 }

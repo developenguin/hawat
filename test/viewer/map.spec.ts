@@ -8,7 +8,7 @@ const edge = (page: Page, from: string, to: string) =>
 test("Changed files and neighbours", async ({ page }) => {
   await page.goto(mapUrl("map"));
   await expect(node(page, "src/cart.ts,")).toHaveAttribute("aria-label", "src/cart.ts, Changed");
-  await expect(node(page, "src/cart.ts,")).toContainText("~");
+  await expect(node(page, "src/cart.ts,").locator(".map-node-header .icon-changed")).toHaveCount(1);
   await expect(node(page, "src/checkout.ts")).toHaveAttribute(
     "aria-label",
     "src/checkout.ts, Unchanged",
@@ -71,8 +71,8 @@ test("CSS and HTML connections", async ({ page }) => {
 test("Entities inside a file", async ({ page }) => {
   await page.goto(mapUrl("entities"));
   const file = node(page, "src/cart.tsx,");
-  await expect(file.locator('[aria-label="applyDiscount, New"]')).toContainText("+ applyDiscount");
-  await expect(file.locator('[aria-label="CartRow, Changed"]')).toContainText("~ CartRow");
+  await expect(file.locator('[aria-label="applyDiscount, New"]')).toContainText("applyDiscount");
+  await expect(file.locator('[aria-label="CartRow, Changed"]')).toContainText("CartRow");
   await expect(file.locator('[aria-label^="keep"]')).toHaveCount(0);
   const before = await file.boundingBox();
   await page.getByRole("button", { name: "Base" }).click();

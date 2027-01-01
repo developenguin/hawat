@@ -9,17 +9,18 @@ const contractsPane = (page: import("@playwright/test").Page) =>
 test("Breaking change listed first", async ({ page }) => {
   await page.goto(reviewUrl("rich"));
   const headings = await contractsPane(page).getByRole("heading", { level: 3 }).allTextContents();
-  expect(headings).toEqual(["⚠ Breaking · 3", "Other changes · 2"]);
-  const breaking = page.getByRole("region", { name: "⚠ Breaking" }).locator(".row");
+  expect(headings).toEqual(["Breaking · 3", "Other changes · 2"]);
+  const breaking = page.getByRole("region", { name: "Breaking" }).locator(".row");
   const removed = breaking.filter({ hasText: "formatPrice" });
-  await expect(removed).toContainText("⚠ −");
+  await expect(removed.locator(".icon-breaking")).toBeVisible();
+  await expect(removed.locator(".icon-removed")).toBeVisible();
   await expect(removed).toContainText("function · Breaking · Removed");
   await expect(breaking.filter({ hasText: "CartRow" })).toContainText(
     "component · Breaking · Changed",
   );
   const other = page.getByRole("region", { name: "Other changes" });
   const added = other.locator(".row", { hasText: "formatCurrency" });
-  await expect(added).toContainText("+");
+  await expect(added.locator(".icon-new")).toBeVisible();
   await expect(added).toContainText("function · New");
   await expect(other.getByRole("heading", { name: "src/cart/pricing.ts" })).toBeVisible();
 });
@@ -54,14 +55,14 @@ test("the files list shows new, changed and removed files with a symbol and a la
   const files = page.getByRole("region", { name: /^Files/ });
   await expect(files.getByRole("heading", { level: 2 })).toHaveText("Files · 7");
   const expected: [string, string, string][] = [
-    ["added.ts", "+", "New"],
-    ["legacy.ts", "−", "Removed"],
-    ["pricing.ts", "~", "Changed"],
+    ["added.ts", "new", "New"],
+    ["legacy.ts", "removed", "Removed"],
+    ["pricing.ts", "changed", "Changed"],
   ];
   await Promise.all(
-    expected.map(async ([name, symbol, label]) => {
+    expected.map(async ([name, icon, label]) => {
       const row = files.locator(".row", { hasText: name });
-      await expect(row).toContainText(symbol);
+      await expect(row.locator(`.icon-${icon}`)).toBeVisible();
       await expect(row).toContainText(label);
     }),
   );

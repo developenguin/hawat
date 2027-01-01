@@ -118,11 +118,11 @@ test("a file with only a note says no lines changed", async ({ page }) => {
   await expect(pane).toContainText("No lines changed.");
 });
 
-const statusSymbols: Record<string, string> = {
-  New: "+",
-  Changed: "~",
-  Removed: "−",
-  Renamed: "→",
+const statusIcons: Record<string, string> = {
+  New: "new",
+  Changed: "changed",
+  Removed: "removed",
+  Renamed: "renamed",
 };
 
 // Checks the status of every map node shown in one state and returns the statuses it saw.
@@ -131,15 +131,17 @@ async function checkNodes(page: Page, state: "Head" | "Base") {
   const nodes = await page.locator("g.map-node[aria-label]").evaluateAll((elements) =>
     elements.map((element) => ({
       name: element.getAttribute("aria-label") ?? "",
-      text: element.querySelector(".map-node-header .map-name")?.textContent ?? "",
+      icons: [...element.querySelectorAll(".map-node-header .icon")].map(
+        (icon) => icon.getAttribute("class") ?? "",
+      ),
       label: element.querySelector(".map-node-header .map-label")?.textContent ?? "",
     })),
   );
-  return nodes.map(({ name, text, label }) => {
+  return nodes.map(({ name, icons, label }) => {
     const status = name.split(", ").at(-1) ?? "";
     expect(label).toBe(status);
     if (status !== "Unchanged") {
-      expect(text.replace(/^⚠ /, "").startsWith(statusSymbols[status] ?? "?")).toBe(true);
+      expect(icons.at(-1)).toBe(`icon icon-${statusIcons[status]}`);
     }
     return status;
   });
@@ -151,21 +153,23 @@ test("Statuses never rely on colour alone", async ({ page }) => {
   expect([...seen].toSorted()).toEqual(["Changed", "New", "Removed", "Renamed", "Unchanged"]);
   const rows = await page.locator(".row").evaluateAll((elements) =>
     elements.map((element) => ({
-      symbol: element.querySelector(".symbol")?.textContent ?? "",
+      icon: element.querySelector(".symbol .icon:last-child")?.getAttribute("class") ?? "",
       meta: element.querySelector(".meta")?.textContent ?? "",
     })),
   );
   expect(rows.length).toBeGreaterThan(5);
-  for (const { symbol, meta } of rows) {
-    const status = Object.keys(statusSymbols).find((label) => meta.endsWith(label));
+  for (const { icon, meta } of rows) {
+    const status = Object.keys(statusIcons).find((label) => meta.endsWith(label));
     expect(status).toBeDefined();
-    expect(symbol.endsWith(statusSymbols[status ?? ""] ?? "?")).toBe(true);
+    expect(icon).toBe(`icon icon-${statusIcons[status ?? ""]}`);
   }
   await page.goto(mapUrl("diff"));
   const breaking = page.locator('g.map-node[aria-label^="src/cart.tsx"]');
   await expect(breaking).toHaveAttribute("aria-label", "src/cart.tsx, Breaking, Changed");
-  await expect(breaking).toContainText("⚠");
-  await expect(page.locator(".card", { hasText: "CartRow" })).toContainText("⚠ ~");
+  await expect(breaking.locator(".map-node-header .icon-breaking")).toHaveCount(1);
+  await expect(page.locator(".card", { hasText: "CartRow" }).locator(".icon-breaking")).toHaveCount(
+    1,
+  );
   await expect(page.locator(".card", { hasText: "CartRow" })).toContainText("Breaking");
   await page.goto(reviewUrl("map"));
   await select(page, "cart.ts");
