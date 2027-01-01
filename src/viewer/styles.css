@@ -412,6 +412,7 @@ summary {
   font-size: 0.8125rem;
 }
 .pane .reasons {
+  padding-left: 2.2em;
   list-style: disc;
 }
 .forms {
