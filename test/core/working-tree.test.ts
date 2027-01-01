@@ -174,3 +174,21 @@ describe("working-tree snapshot", () => {
     expect(model.neighbours.map((neighbour) => neighbour.path)).toEqual(["src/checkout.ts"]);
   });
 });
+
+// Windows refuses to create such files.
+describe.skipIf(process.platform === "win32")("names git reads as more than a name", () => {
+  test("a newline, a leading quote and a trailing carriage return keep their own content", async () => {
+    const directory = committedRepository();
+    writeFileSync(join(directory, "a.txt"), "plain\n");
+    git(directory, "add", "a.txt");
+    git(directory, "commit", "--quiet", "-m", "a");
+    const names = ['"a.txt"', '"open', "back\\slash\nline", "end\r"];
+    for (const name of names) writeFileSync(join(directory, name), `${JSON.stringify(name)}\n`);
+
+    const model = await localModelOf(directory);
+
+    expect(model.files.map((file) => [file.path, file.head?.text])).toEqual(
+      names.toSorted().map((name) => [name, `${JSON.stringify(name)}\n`]),
+    );
+  });
+});
