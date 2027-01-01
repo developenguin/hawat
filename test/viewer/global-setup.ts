@@ -38,6 +38,17 @@ Carts need a **currency**. <!-- a secret note -->
 - <script>alert(1)</script>
 
 ![a diagram](https://example.invalid/diagram.png)
+
+<div>
+<!-- a hidden opening
+
+and its hidden end -->
+</div>
+
+A footnote[^1].
+
+[^1]: The note.
+
 [docs](https://example.invalid/docs) [relative](docs/x.md) [evil](javascript:alert(1))
 
 ${"More detail.\n\n".repeat(20)}The last line.`;

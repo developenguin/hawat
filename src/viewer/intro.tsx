@@ -1,5 +1,6 @@
 import type { ChangeModel } from "../core/model/change-model.ts";
-import { Description, hasText } from "./description.tsx";
+import { hasText } from "./description-text.ts";
+import { Description } from "./description.tsx";
 import { summarize } from "./summary.ts";
 
 // What the change is for and what it risks, above everything else (R1, R2).

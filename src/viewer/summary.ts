@@ -19,9 +19,11 @@ export function summarize({ contracts }: Contracts): string {
     return count === 0 ? [] : [{ contract, count }];
   });
   // A default export or a name used twice needs its file; a file name used twice, its path.
-  const label = ({ name, path }: (typeof breaking)[number]) => {
-    const namesakes = breaking.filter((other) => other.name === name);
-    if (name !== "default" && namesakes.length === 1) return name;
+  const label = ({ kind, name: plain, path }: (typeof breaking)[number]) => {
+    const namesakes = breaking.filter((other) => other.name === plain);
+    const twice = namesakes.filter((other) => other.path === path).length > 1;
+    const name = twice ? `${kind} ${plain}` : plain;
+    if (plain !== "default" && namesakes.length === 1) return name;
     const ambiguous = namesakes.some(
       (other) => other.path !== path && fileName(other.path) === fileName(path),
     );

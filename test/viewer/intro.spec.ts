@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 import { reviewUrl, test } from "./reviews.ts";
 
 test("Intent first: title and description, formatted, loading nothing", async ({ page }) => {
@@ -13,6 +13,9 @@ test("Intent first: title and description, formatted, loading nothing", async ({
   await expect(description.getByRole("heading", { name: "Why" })).toBeVisible();
   await expect(description.locator("strong")).toHaveText("currency");
   await expect(description).not.toContainText("secret note");
+  await expect(description).not.toContainText("hidden");
+  await expect(description).toContainText("The note.");
+  await expect(description).not.toContainText("#user-content");
   await expect(description).toContainText("<script>alert(1)</script>");
   await expect(description).toContainText("a diagram");
   await expect(description.locator("img, script")).toHaveCount(0);
@@ -24,6 +27,25 @@ test("Intent first: title and description, formatted, loading nothing", async ({
   // Firefox doesn't report the file itself.
   expect(requests.filter((url) => url !== reviewUrl("described"))).toEqual([]);
   expect(dialogs).toBe(0);
+});
+
+const top = async (locator: Locator) => (await locator.boundingBox())?.y ?? Number.NaN;
+
+test("The title, the description and the summary come before the lists", async ({ page }) => {
+  await page.goto(reviewUrl("described"));
+  const order = await Promise.all(
+    [
+      page.getByRole("heading", { level: 1 }),
+      page.getByRole("region", { name: "Description" }),
+      page.getByText(/breaking change/),
+      page.getByRole("navigation", { name: "Contracts and files" }),
+    ].map(top),
+  );
+  expect(order).toEqual(order.toSorted((first, second) => first - second));
+  await page.goto(reviewUrl("range"));
+  expect(await top(page.getByText(/breaking change/))).toBeLessThan(
+    await top(page.getByRole("navigation", { name: "Contracts and files" })),
+  );
 });
 
 test("A long description is cut until the reader asks for all of it", async ({ page }) => {

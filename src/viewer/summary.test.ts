@@ -58,6 +58,14 @@ test("default and repeated names get their file, or path", () => {
   );
 });
 
+test("two kinds of one name in one file are told apart", () => {
+  const used = [consumer("u.ts")];
+  const type = { ...contract("Foo", "a.ts", used), kind: "type" as const };
+  expect(summary(contract("Foo", "a.ts", used), type)).toBe(
+    "⚠ 2 breaking changes · 2 with consumers not changed: function Foo in a.ts (1), type Foo in a.ts (1)",
+  );
+});
+
 test("at most five names", () => {
   const many = ["a", "b", "c", "d", "e", "f", "g"].map((name) =>
     contract(name, "a.ts", [consumer("u.ts")]),
