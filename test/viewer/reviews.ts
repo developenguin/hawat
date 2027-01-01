@@ -15,7 +15,7 @@ export const openReview = (page: Page) =>
   page.getByRole("button", { name: "Review", exact: true }).click();
 
 export const showCode = (page: Page) =>
-  page.getByRole("button", { name: "Show code", exact: true }).click();
+  page.getByRole("button", { name: /^Show (diff|file)$/ }).click();
 
 // The page draws once its data is unpacked: `goto` returns only when it has, so no check runs
 // against an empty page.

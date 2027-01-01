@@ -1,31 +1,58 @@
 import { useEffect, useRef, useState } from "react";
 import { AroundGraph } from "./around-graph.tsx";
-import type {
-  ChangeModel,
-  Consumer,
-  ContractChange,
-  EntityChange,
-} from "../core/model/change-model.ts";
+import type { ChangeModel, Consumer, ContractChange } from "../core/model/change-model.ts";
 import type { CodeTab } from "./code-tabs.ts";
 import { CodeView } from "./code-view.tsx";
 import { ConsumersList } from "./consumers-list.tsx";
 import { orderContracts } from "./contract-order.ts";
 import { fileNotes, fileTitle } from "./file-notes.ts";
-import { Row } from "./row.tsx";
+import { formatForm } from "./format-form.ts";
 import { resolveSelection, type Selected } from "./selection.ts";
-import { contractMarker } from "./statuses.ts";
+import { contractMarker, type MarkerId, marker } from "./statuses.ts";
 
-function ContractDetails({ contract }: { contract: ContractChange }) {
+// What is selected, set apart from everything about it: its name, its state and where it lives.
+function ItemHeader({
+  status,
+  breaking = false,
+  name,
+  meta,
+  path,
+  notes,
+}: {
+  status: MarkerId;
+  breaking?: boolean;
+  name: string;
+  meta: string;
+  path?: string;
+  notes: string[];
+}) {
+  const { symbol, label } = marker(status);
   return (
-    <section aria-label="Contract">
-      <ul>
-        <Row
-          status={contractMarker[contract.status]}
-          prefix={contract.breaking ? "⚠ " : ""}
-          name={contract.name}
-          meta={`${contract.kind} · ${contract.breaking ? "Breaking · " : ""}`}
-        />
-      </ul>
+    <header className={`item-header status-${status}`}>
+      <h2>
+        <span aria-hidden="true">
+          {breaking ? "⚠ " : ""}
+          {symbol}{" "}
+        </span>
+        <span className={status === "removed" ? "struck" : undefined}>{name}</span>
+      </h2>
+      <p className="meta">
+        {meta}
+        {label}
+      </p>
+      {path === undefined ? null : <p className="path">{path}</p>}
+      {notes.map((note) => (
+        <p key={note} className="note">
+          {note}
+        </p>
+      ))}
+    </header>
+  );
+}
+
+function ContractForms({ contract }: { contract: ContractChange }) {
+  return (
+    <>
       {contract.breakingReasons.length === 0 ? null : (
         <ul className="reasons">
           {[...new Set(contract.breakingReasons)].map((reason) => (
@@ -34,34 +61,21 @@ function ContractDetails({ contract }: { contract: ContractChange }) {
         </ul>
       )}
       <dl className="forms">
-        {contract.before === undefined ? null : (
-          <>
-            <dt>Before</dt>
-            <dd>
-              <code>{contract.before}</code>
-            </dd>
-          </>
-        )}
-        {contract.after === undefined ? null : (
-          <>
-            <dt>After</dt>
-            <dd>
-              <code>{contract.after}</code>
-            </dd>
-          </>
+        {[
+          ["Before", contract.before],
+          ["After", contract.after],
+        ].map(([side, form]) =>
+          form === undefined ? null : (
+            <div key={side}>
+              <dt>{side}</dt>
+              <dd>
+                <code>{formatForm(form)}</code>
+              </dd>
+            </div>
+          ),
         )}
       </dl>
-    </section>
-  );
-}
-
-const entityMarker = { new: "new", changed: "changed", removed: "removed" } as const;
-
-function EntityDetails({ entity }: { entity: EntityChange }) {
-  return (
-    <ul>
-      <Row status={entityMarker[entity.status]} name={entity.name} meta={`${entity.kind} · `} />
-    </ul>
+    </>
   );
 }
 
@@ -121,9 +135,10 @@ function CodeSection({
   const lines = consumers?.find((candidate) => candidate.path === consumer);
   return (
     <section aria-label="Code" ref={section}>
+      <h3>Code</h3>
       {tab === undefined ? (
         <button type="button" onClick={() => onCode({ tab: "diff", consumer: undefined })}>
-          Show code
+          {selected.kind === "neighbour" ? "Show file" : "Show diff"}
         </button>
       ) : (
         <>
@@ -177,11 +192,12 @@ export function DetailPane(props: DetailProps) {
   if (selected.kind === "neighbour") {
     return (
       <section className="pane" aria-label="Detail">
-        <h2>{selected.neighbour.path}</h2>
-        <ul>
-          <Row status="unchanged" name={selected.neighbour.path} meta="" />
-        </ul>
-        <p className="empty">Unchanged in this change.</p>
+        <ItemHeader
+          status="unchanged"
+          name={selected.neighbour.path}
+          meta=""
+          notes={["Unchanged in this change."]}
+        />
         <AroundGraph
           model={model}
           selected={selected}
@@ -200,26 +216,27 @@ export function DetailPane(props: DetailProps) {
   const consumers = contract === undefined ? ofFile : contract.consumers;
   return (
     <section className="pane" aria-label="Detail">
-      <h2>{contract === undefined ? fileTitle(file) : `${contract.name} · ${file.path}`}</h2>
-      {contract === undefined ? null : <ContractDetails contract={contract} />}
-      {contract === undefined && entity !== undefined ? <EntityDetails entity={entity} /> : null}
-      <ul>
-        <Row
+      {contract === undefined ? (
+        <ItemHeader
           status={file.status}
-          name={
-            <span className={file.status === "removed" ? "struck" : undefined}>
-              {fileTitle(file)}
-            </span>
-          }
-          meta=""
-        >
-          {fileNotes(file).map((note) => (
-            <span key={note} className="note">
-              {note}
-            </span>
-          ))}
-        </Row>
-      </ul>
+          name={entity === undefined ? fileTitle(file) : entity.name}
+          meta={entity === undefined ? "file · " : `${entity.kind} · `}
+          {...(entity === undefined ? {} : { path: fileTitle(file) })}
+          notes={fileNotes(file)}
+        />
+      ) : (
+        <section aria-label="Contract">
+          <ItemHeader
+            status={contractMarker[contract.status]}
+            breaking={contract.breaking}
+            name={contract.name}
+            meta={`${contract.kind} · ${contract.breaking ? "Breaking · " : ""}`}
+            path={fileTitle(file)}
+            notes={fileNotes(file)}
+          />
+          <ContractForms contract={contract} />
+        </section>
+      )}
       <ConsumersList consumers={consumers} onShow={show} />
       <AroundGraph
         model={model}

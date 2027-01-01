@@ -104,3 +104,14 @@ test("a link without a selection doesn't move the map of an open review", async 
   );
   expect(await node.boundingBox()).toEqual(before);
 });
+
+test("a card or a file row is picked by a click anywhere on it", async ({ page }) => {
+  await page.goto(reviewUrl("rich"));
+  const row = files(page).locator(".row", { hasText: "logo.png" });
+  // Forced: the click lands where the text is, on the button stretched over the row.
+  await row.locator(".meta").click({ force: true });
+  await expect(codePane(page).getByRole("heading", { level: 2 })).toContainText("logo.png");
+  const card = contracts(page).locator(".card", { hasText: "formatCurrency" });
+  await card.locator(".note").first().click({ force: true });
+  await expect(codePane(page).getByRole("heading", { level: 2 })).toContainText("formatCurrency");
+});

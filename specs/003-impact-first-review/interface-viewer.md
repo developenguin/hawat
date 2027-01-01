@@ -54,3 +54,10 @@ Only a selection by the reader or from a link switches the map to Base or Head, 
 
 ## Keyboard
 Tab order: header, description, summary names, tabs, contracts, files, consumers, graph, code. Escape on the Full map returns to Review.
+
+## Readability (from acceptance)
+- A contract card or file row is picked by a click anywhere on it.
+- Base text is 18 px; secondary text no smaller than 15 px.
+- The selected item has its own header: name large, kind and status, path. Consumers, Around it and Code each sit under a rule and a heading.
+- Before and after forms over 60 characters put each object member and parameter on its own line; side by side where there is room, else stacked.
+- The item's code button reads "Show diff" ("Show file" for an unchanged one); a consumer's reads "Show import".

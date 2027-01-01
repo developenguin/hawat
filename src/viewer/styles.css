@@ -12,7 +12,7 @@ body {
   background: var(--background);
   color: var(--text);
   font:
-    16px / 1.4 system-ui,
+    1.125rem / 1.45 system-ui,
     sans-serif;
 }
 #root {
@@ -50,7 +50,7 @@ button {
 }
 h1 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.25rem;
 }
 h1 a {
   color: inherit;
@@ -198,8 +198,8 @@ h1 a {
   background: var(--pane);
 }
 .pane h2 {
-  margin: 0 0 4px;
-  font-size: 0.875rem;
+  margin: 0 0 6px;
+  font-size: 1.125rem;
 }
 /* Narrow: one scrolling page, the top block with it. */
 @media (max-width: 999px) {
@@ -237,7 +237,7 @@ h1 a {
 .pane h3,
 .pane h4 {
   margin: 8px 0 2px;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
 }
 .path,
 .count,
@@ -272,12 +272,12 @@ summary {
   word-break: break-all;
 }
 .row .meta {
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
 }
 .row .note {
   flex-basis: 100%;
   padding-left: 2.2em;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
 }
 .row.status-new {
   border-left: 3px solid var(--new);
@@ -459,27 +459,36 @@ section[aria-label="Around it"] {
   margin: 0 0 8px;
   padding-left: 2.2em;
   color: var(--text-secondary);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
 }
 .pane .reasons {
   padding-left: 2.2em;
   list-style: disc;
 }
+/* Side by side where there is room, else one above the other. */
 .forms {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 2px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin: 0 0 8px;
 }
-.forms dt {
-  color: var(--text-secondary);
+.forms > div {
+  flex: 1 1 22rem;
+  min-width: 0;
 }
-.forms code {
-  white-space: pre;
+.forms dt {
+  font-weight: 700;
 }
 .forms dd {
-  margin: 0;
-  overflow-x: auto;
+  margin: 4px 0 0;
+  border: 1px solid var(--separator);
+  border-radius: 4px;
+  padding: 6px 10px;
+  background: var(--background);
+}
+.forms code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .diff-scroll {
@@ -492,7 +501,7 @@ section[aria-label="Around it"] {
   border-collapse: collapse;
   min-width: 100%;
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
 }
 .diff-gap td {
@@ -703,4 +712,62 @@ summary h3 {
 }
 .code-heading {
   margin-top: 8px;
+}
+/* A row that can be picked is picked by a click anywhere on it. */
+.row:has(.row-select) {
+  position: relative;
+  cursor: pointer;
+}
+.row:has(.row-select):hover {
+  background: var(--background);
+}
+.row-select::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.item-header {
+  margin: -8px -16px 12px;
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--text);
+  background: var(--background);
+}
+.item-header.status-new,
+.item-header.status-changed,
+.item-header.status-removed,
+.item-header.status-renamed,
+.item-header.status-unchanged {
+  border-width: 0 0 2px;
+  border-style: solid;
+  border-color: var(--text);
+}
+.pane .item-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.item-header p {
+  margin: 2px 0 0;
+}
+/* Each part of the detail under its own rule and heading. */
+.pane section[aria-label="Consumers"],
+.pane section[aria-label="Around it"],
+.pane section[aria-label="Code"] {
+  margin-top: 16px;
+  border-top: 1px solid var(--separator);
+  padding-top: 12px;
+}
+.pane section > h3 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+.around h4 {
+  margin: 0 0 4px;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+.around {
+  align-items: start;
+}
+.around > span {
+  margin-top: 1.9rem;
 }

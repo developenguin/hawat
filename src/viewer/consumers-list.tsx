@@ -30,10 +30,10 @@ export function ConsumersList({
               <span className="meta">{consumer.changed ? "changed" : "not changed"}</span>
               <button
                 type="button"
-                aria-label={`Show code of ${consumer.path}`}
+                aria-label={`Show import in ${consumer.path}`}
                 onClick={() => onShow(consumer)}
               >
-                Show code
+                Show import
               </button>
             </li>
           ))}

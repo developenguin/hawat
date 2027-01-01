@@ -36,7 +36,7 @@ async function visitEverything(page: Page): Promise<number> {
         await page.getByRole("button", { name: "Fit" }).click();
       }
       await target.click();
-      const show = page.getByRole("button", { name: "Show code", exact: true });
+      const show = page.getByRole("button", { name: /^Show (diff|file)$/ });
       if ((await show.count()) > 0) await show.click();
       opened += await gaps();
       await openTabs();

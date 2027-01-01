@@ -11,7 +11,7 @@ const read = "src/api.ts#contract:function:read";
 
 test("Consumers not changed first, and a long list shows the rest on request", async ({ page }) => {
   await at(page, read);
-  await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText("read · src/api.ts");
+  await expect(detail(page).getByRole("heading", { level: 2 })).toContainText("read");
   await expect(consumers(page).getByRole("heading")).toHaveText("Consumers · 23");
   const rows = consumers(page).locator(".consumer");
   await expect(rows).toHaveCount(10);
@@ -63,7 +63,7 @@ test("Consumer code: the import lines marked, a way back, and a link that reopen
   page,
 }) => {
   await at(page, read);
-  await consumers(page).getByRole("button", { name: "Show code of src/far.ts" }).click();
+  await consumers(page).getByRole("button", { name: "Show import in src/far.ts" }).click();
   const table = code(page).getByRole("table", { name: "src/far.ts in full" });
   await expect(table.locator("tr[aria-current='true']")).toHaveText([/import \{ read \}/]);
   const url = page.url();
@@ -78,7 +78,7 @@ test("Consumer code: the import lines marked, a way back, and a link that reopen
 test("a changed consumer has its diff too", async ({ page }) => {
   await at(page, read);
   await consumers(page).getByRole("button", { name: "Show all 23" }).click();
-  await consumers(page).getByRole("button", { name: "Show code of src/updated.ts" }).click();
+  await consumers(page).getByRole("button", { name: "Show import in src/updated.ts" }).click();
   await code(page).getByRole("button", { name: "Diff" }).click();
   await expect(code(page).locator(".diff-added")).toContainText("1, true");
 });
@@ -96,7 +96,7 @@ test("Whole-module import: listed for each contract of the module", async ({ pag
 test("asking for a consumer's code again brings it back into view", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 500 });
   await at(page, read);
-  const button = consumers(page).getByRole("button", { name: "Show code of src/far.ts" });
+  const button = consumers(page).getByRole("button", { name: "Show import in src/far.ts" });
   await button.click();
   const marked = code(page).locator("tr[aria-current='true']");
   await expect(marked).toBeInViewport();
