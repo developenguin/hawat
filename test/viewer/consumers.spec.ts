@@ -14,7 +14,7 @@ test("Consumers not changed first, and a long list shows the rest on request", a
   await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText("read · src/api.ts");
   await expect(consumers(page).getByRole("heading")).toHaveText("Consumers · 23");
   const rows = consumers(page).locator(".consumer");
-  await expect(rows).toHaveCount(20);
+  await expect(rows).toHaveCount(10);
   await expect(rows.first()).toContainText("not changed");
   await consumers(page).getByRole("button", { name: "Show all 23" }).click();
   await expect(rows).toHaveCount(23);

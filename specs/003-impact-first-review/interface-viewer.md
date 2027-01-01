@@ -32,7 +32,7 @@ Where the mockup differs, this file wins. Every spec 001 rule not mentioned here
 | Code | "Show code": Diff / Base / Head as today | same |
 
 - No consumers: "No consumers found in this repository". Not tracked: "Consumers are not tracked for this kind", also for a file that isn't TypeScript, JavaScript, HTML or CSS and has no importer found.
-- Lists over 20 consumers show the first 20 and "Show all N".
+- Lists over 10 consumers show the first 10 and "Show all N".
 - Small graph: at most 8 boxes a side, then one "+K more" box; a click selects that file.
 - "Show code" on a consumer shows that file with its import lines marked, with a link back to the item.
 - "Show code" becomes "Hide code". Opening another item closes the code.

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Consumer } from "../core/model/change-model.ts";
 
 // Longer lists start with this many (R5).
-const first = 20;
+const first = 10;
 
 // Who uses the selected item, those left unchanged first (the model's order).
 export function ConsumersList({
