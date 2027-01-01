@@ -11,7 +11,6 @@ Feature: Review layout
     Then the breaking one shows and the rest are folded
 
   # Source: 003-impact-first-review — Scenario: Code only on request
-  @wip
   Scenario: Code only on request
     Given a selected item
     Then no code shows until the reader opens it

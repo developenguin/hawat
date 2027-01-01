@@ -25,7 +25,8 @@ export type Manifest = Record<
   | "diff"
   | "views"
   | "described"
-  | "folding",
+  | "folding"
+  | "consumers",
   ReviewFixture
 >;
 
@@ -127,6 +128,7 @@ export default async function setup() {
     diff: await keep("diff", diffRepository(), "master..feature"),
     views: await keep("views", viewsRepository(), "master..feature"),
     folding: await keep("folding", foldingRepository(), "master..feature"),
+    consumers: await keep("consumers", consumersRepository(), "master..feature"),
   };
   writeFileSync(join(output, "manifest.json"), JSON.stringify(manifest));
   process.env["HAWAT_VIEWER_REVIEWS"] = output;
@@ -304,6 +306,47 @@ function foldingRepository() {
       files: {
         ...settings(1),
         "src/price.ts": "export function price(n: number, currency: string) {\n  return n;\n}\n",
+      },
+    },
+  ]);
+}
+
+const api = (signature: string) =>
+  `export function read(${signature}) {\n  return 1;\n}\nexport const write = 1;\n`;
+const uses = (from: string, argument: string) =>
+  `import { read } from "${from}";\n\nexport const value = read(${argument});\n`;
+const lonely = (type: string) => `export function alone(n: ${type}) {\n  return n;\n}\n`;
+
+// A changed function with 22 consumers, one of them changed with it, reached partly through an
+// index file; a function nothing imports; a removed CSS class; a stylesheet a page links.
+function consumersRepository() {
+  const users = Object.fromEntries(
+    Array.from({ length: 20 }, (_, index) => [
+      `src/users/user${String(index).padStart(2, "0")}.ts`,
+      uses("../api.ts", "1"),
+    ]),
+  );
+  return buildFixtureRepository([
+    {
+      files: {
+        ...users,
+        "src/api.ts": api("n: number"),
+        "src/index.ts": 'export * from "./api.ts";\n',
+        "src/far.ts": uses("./index.ts", "1"),
+        "src/updated.ts": uses("./api.ts", "1"),
+        "src/writer.ts": 'import { write } from "./api.ts";\nexport const copy = write;\n',
+        "src/lonely.ts": lonely("number"),
+        "styles/main.css": ".old { color: red; }\n.kept { color: blue; }\n",
+        "index.html": '<link rel="stylesheet" href="styles/main.css">\n',
+      },
+    },
+    {
+      branch: "feature",
+      files: {
+        "src/api.ts": api("n: number, strict: boolean"),
+        "src/updated.ts": uses("./api.ts", "1, true"),
+        "src/lonely.ts": lonely("string"),
+        "styles/main.css": ".kept { color: blue; }\n",
       },
     },
   ]);

@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
-import { mapUrl, openMap, openReview, reviewUrl, test } from "./reviews.ts";
+import { mapUrl, openMap, openReview, reviewUrl, test, showCode } from "./reviews.ts";
 
-const codePane = (page: Page) => page.getByRole("region", { name: "Code", exact: true });
+const codePane = (page: Page) => page.getByRole("region", { name: "Detail", exact: true });
 const node = (page: Page, path: string) => page.locator(`g.map-node[aria-label^="${path}"]`);
 const mapState = (page: Page, name: string) =>
   page.getByRole("group", { name: "State" }).getByRole("button", { name });
@@ -12,8 +12,9 @@ test("selecting a file on the map shows its diff, marks the node and is kept in 
 }) => {
   await page.goto(mapUrl("map"));
   await node(page, "src/cart.ts,").locator(".map-node-header").click();
+  await showCode(page);
   await expect(codePane(page).locator(".diff-added")).toContainText("export const cart = 2;");
-  expect(new URL(page.url()).hash).toBe("#sel=src%2Fcart.ts&state=head&tab=diff");
+  expect(new URL(page.url()).hash).toBe("#sel=src%2Fcart.ts&state=head&code=diff");
   await openMap(page);
   await expect(node(page, "src/cart.ts,").locator(".map-selected")).toHaveCount(1);
 });
@@ -32,8 +33,9 @@ test("selecting a contract marks its file and its entity on the map", async ({ p
 test("selecting an entity on the map shows the diff of that entity only", async ({ page }) => {
   await page.goto(mapUrl("diff"));
   await node(page, "src/cart.tsx,").locator('[aria-label="CartRow, Changed"]').click();
+  await showCode(page);
   const pane = codePane(page);
-  await expect(pane.getByText("component · Changed")).toBeVisible();
+  await expect(pane.getByRole("region", { name: "Contract" })).toContainText("CartRow");
   await expect(pane.getByText("Only changes to the entity itself are shown")).toBeVisible();
   await expect(pane.locator(".diff-code", { hasText: "export const total = 1" })).toHaveCount(0);
   await expect(pane.locator(".diff-added .diff-code").first()).toContainText("currency");
@@ -46,9 +48,10 @@ test("Removed file opens base: selecting a removed file switches the map to base
   await expect(mapState(page, "Head")).toHaveAttribute("aria-pressed", "true");
   await openReview(page);
   await list(page, "legacy.ts").click();
+  await showCode(page);
   await expect(codePane(page).locator(".diff-added")).toHaveCount(0);
   await expect(codePane(page).locator(".diff-removed")).toContainText("export const legacy = 1;");
-  expect(new URL(page.url()).hash).toBe("#sel=src%2Flegacy.ts&state=base&tab=diff");
+  expect(new URL(page.url()).hash).toBe("#sel=src%2Flegacy.ts&state=base&code=diff");
   await openMap(page);
   await expect(mapState(page, "Base")).toHaveAttribute("aria-pressed", "true");
   await expect(node(page, "src/legacy.ts,")).toHaveCount(1);
@@ -73,6 +76,7 @@ test("switching the map keeps a selection that exists there and drops one that d
     await openReview(page);
   };
   await list(page, "cart.ts").click();
+  await showCode(page);
   await toBase();
   await expect(codePane(page).locator(".diff")).toHaveCount(1);
   await list(page, "modern.ts").click();
@@ -82,7 +86,7 @@ test("switching the map keeps a selection that exists there and drops one that d
 });
 
 test("a link with a selection reopens it, and an unknown id is ignored", async ({ page }) => {
-  await page.goto(`${reviewUrl("diff")}#sel=src%2Fcart.tsx&state=head`);
+  await page.goto(`${reviewUrl("diff")}#sel=src%2Fcart.tsx&state=head&code=diff`);
   await expect(codePane(page).locator(".diff-added").first()).toBeVisible();
   await openMap(page);
   await expect(node(page, "src/cart.tsx,").locator(".map-selected")).toHaveCount(1);
@@ -123,6 +127,7 @@ test("a link pasted into an open review selects, opens the folders and centres",
   expect(Math.abs(target.x + target.width / 2 - (area.x + area.width / 2))).toBeLessThan(3);
   expect(Math.abs(target.y + target.height / 2 - (area.y + area.height / 2))).toBeLessThan(3);
   await openReview(page);
+  await showCode(page);
   await expect(codePane(page).locator(".diff")).toHaveCount(1);
 });
 
@@ -195,6 +200,8 @@ async function tabStops(page: Page, limit: number): Promise<string[]> {
       if (active.matches(".map-node-header")) return `node:${active.getAttribute("aria-label")}`;
       if (active.matches(".map-entity")) return "entity";
       if (active.closest(".code-tabs")) return "code-tab";
+      if (active.closest(".code-heading")) return "hide-code";
+      if (active.closest(".consumer")) return "consumer";
       if (active.closest(".diff-scroll")) return "code";
       if (active.matches(".resizer")) return "border";
       return "other";
@@ -212,13 +219,15 @@ const firstOfEach = (areas: unknown[]) =>
   areas.filter((area, index) => areas.indexOf(area) === index);
 
 test("the keyboard reaches the tabs, contracts, files and then the code", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
+  await page.goto(`${reviewUrl("map")}#sel=src%2Fcart.ts&code=diff`);
   const areas = areasOf(await tabStops(page, 80));
   expect(firstOfEach(areas)).toEqual([
     "header",
     "screen-tab",
     "contracts",
     "files",
+    "consumer",
+    "hide-code",
     "code-tab",
     "border",
   ]);
@@ -251,5 +260,6 @@ test("Enter on a focused map node selects it", async ({ page }) => {
   await page.goto(mapUrl("map"));
   await node(page, "src/cart.ts,").locator(".map-node-header").focus();
   await page.keyboard.press("Enter");
+  await showCode(page);
   await expect(codePane(page).locator(".diff")).toHaveCount(1);
 });

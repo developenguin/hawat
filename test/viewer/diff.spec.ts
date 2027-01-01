@@ -1,9 +1,11 @@
 import { expect, type Page } from "@playwright/test";
-import { mapUrl, openMap, reviewUrl, test } from "./reviews.ts";
+import { mapUrl, openMap, reviewUrl, test, showCode } from "./reviews.ts";
 
-const codePane = (page: Page) => page.getByRole("region", { name: "Code", exact: true });
-const select = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true }).click();
+const codePane = (page: Page) => page.getByRole("region", { name: "Detail", exact: true });
+const select = async (page: Page, name: string) => {
+  await page.getByRole("button", { name, exact: true }).click();
+  await showCode(page);
+};
 
 test("a selected file shows its diff with both line numbers, a symbol and the status", async ({
   page,

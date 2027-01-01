@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { openMap, reviewUrl, test } from "./reviews.ts";
+import { openMap, reviewUrl, test, showCode } from "./reviews.ts";
 
-const codePane = (page: Page) => page.getByRole("region", { name: "Code", exact: true });
+const codePane = (page: Page) => page.getByRole("region", { name: "Detail", exact: true });
 const contracts = (page: Page) => page.getByRole("region", { name: "Contracts" });
 const files = (page: Page) => page.getByRole("region", { name: /^Files/ });
 const border = (locator: Locator) =>
@@ -86,6 +86,7 @@ test("Every changed file reachable: an image and a lockfile are listed and open"
     ),
   );
   await files(page).getByRole("button", { name: "logo.png", exact: true }).click();
+  await showCode(page);
   await expect(codePane(page)).toContainText("Content not included in the review.");
 });
 

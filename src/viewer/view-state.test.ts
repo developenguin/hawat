@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { FileChange } from "../core/model/change-model.ts";
-import { formatHash, initialView, parseHash, select, setMapState } from "./view-state.ts";
+import { formatHash, initialView, parseHash, select, setCode, setMapState } from "./view-state.ts";
 
 const file = (path: string, status: FileChange["status"]): FileChange => ({
   path,
@@ -38,8 +38,9 @@ test("the hash holds the selection and the map state, each value encoded", () =>
     screen: "review" as const,
     map: "base" as const,
     tab: "base" as const,
+    consumer: undefined,
   };
-  expect(formatHash(view)).toBe("#sel=src%2Fboth.ts&state=base&tab=base");
+  expect(formatHash(view)).toBe("#sel=src%2Fboth.ts&state=base&code=base");
   expect(parseHash(model, formatHash(view))).toEqual(view);
   expect(formatHash(initialView)).toBe("");
   expect(formatHash({ ...initialView, map: "base" })).toBe("#state=base");
@@ -50,21 +51,23 @@ test("a link to something that only exists at base opens at base", () => {
     selected: "src/gone.ts",
     screen: "review",
     map: "base",
-    tab: "diff",
+    tab: undefined,
+    consumer: undefined,
   });
   expect(parseHash(model, "#sel=src%2Fmade.ts")).toEqual({
     selected: "src/made.ts",
     screen: "review",
     map: "head",
-    tab: "diff",
+    tab: undefined,
+    consumer: undefined,
   });
 });
 
 test("an unknown id or state in the hash is ignored", () => {
   expect(parseHash(model, "#sel=nope&state=sideways")).toEqual(initialView);
   expect(parseHash(model, "#state=base")).toEqual({ ...initialView, map: "base" });
-  expect(parseHash(model, "#sel=src%2Fboth.ts&tab=head").tab).toBe("head");
-  expect(parseHash(model, "#sel=src%2Fboth.ts&tab=nope").tab).toBe("diff");
+  expect(parseHash(model, "#sel=src%2Fboth.ts&code=head").tab).toBe("head");
+  expect(parseHash(model, "#sel=src%2Fboth.ts&code=nope").tab).toBeUndefined();
 });
 
 test("selecting a removed file while on head shows base, a new file while on base shows head", () => {
@@ -72,13 +75,15 @@ test("selecting a removed file while on head shows base, a new file while on bas
     selected: "src/gone.ts",
     screen: "review",
     map: "base",
-    tab: "diff",
+    tab: undefined,
+    consumer: undefined,
   });
   expect(select(model, { ...initialView, map: "base" }, "src/made.ts")).toEqual({
     selected: "src/made.ts",
     screen: "review",
     map: "head",
-    tab: "diff",
+    tab: undefined,
+    consumer: undefined,
   });
   expect(select(model, { ...initialView, map: "base" }, "src/both.ts").map).toBe("base");
   expect(select(model, { ...initialView, map: "head" }, "src/near.ts").map).toBe("head");
@@ -148,4 +153,18 @@ test("without a selection the first breaking contract is picked, and not written
   const view = parseHash({ ...model, contracts: [breaking] }, "#sel=nope");
   expect(view).toEqual({ ...initialView, selected: breaking.id, byDefault: true });
   expect(formatHash(view)).toBe("");
+});
+
+test("a consumer is kept in the link only with its code, and only if the review has it", () => {
+  const hash = "#sel=src%2Fboth.ts&state=head&code=head&consumer=src%2Fnear.ts";
+  expect(formatHash(parseHash(model, hash))).toBe(hash);
+  expect(parseHash(model, "#sel=src%2Fboth.ts&consumer=src%2Fnear.ts").consumer).toBeUndefined();
+  expect(parseHash(model, "#sel=src%2Fboth.ts&code=head&consumer=nope").consumer).toBeUndefined();
+});
+
+test("opening code on the picked selection writes both to the link", () => {
+  const picked = { ...initialView, selected: "src/both.ts", byDefault: true as const };
+  expect(formatHash(setCode(picked, { tab: "base", consumer: undefined }))).toBe(
+    "#sel=src%2Fboth.ts&state=head&code=base",
+  );
 });

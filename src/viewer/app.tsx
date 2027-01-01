@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeModel } from "../core/model/change-model.ts";
 import { ChangeMap, type MapFocus } from "./change-map.tsx";
-import { CodePane } from "./code-pane.tsx";
 import { foldsSafeItems } from "./contract-order.ts";
 import { ContractsList } from "./contracts-list.tsx";
+import { DetailPane } from "./detail-pane.tsx";
 import { FilesList } from "./files-list.tsx";
 import { Header } from "./header.tsx";
 import { Intro } from "./intro.tsx";
@@ -11,7 +11,14 @@ import { Legend } from "./legend.tsx";
 import { ScreenTabs } from "./screen-tabs.tsx";
 import { mapTarget, resolveSelection } from "./selection.ts";
 import { usePaneWidths } from "./use-pane-widths.ts";
-import { formatHash, parseHash, select, setMapState, type ViewState } from "./view-state.ts";
+import {
+  formatHash,
+  parseHash,
+  select,
+  setCode,
+  setMapState,
+  type ViewState,
+} from "./view-state.ts";
 
 const narrow = "(max-width: 999px)";
 
@@ -101,12 +108,12 @@ export function App({ model }: { model: ChangeModel }) {
           />
           <FilesList files={model.files} folds={folds} selected={view.selected} onSelect={pick} />
         </nav>
-        <CodePane
+        <DetailPane
           key={view.selected ?? ""}
+          model={model}
           selected={selected}
-          tab={view.tab}
-          onTab={(tab) => setView({ ...view, tab })}
-          captures={model.captures}
+          code={{ tab: view.tab, consumer: view.consumer }}
+          onCode={(code) => setView(setCode(view, code))}
         />
         <button
           type="button"

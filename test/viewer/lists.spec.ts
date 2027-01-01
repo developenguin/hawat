@@ -8,7 +8,7 @@ const contractsPane = (page: import("@playwright/test").Page) =>
 
 test("Breaking change listed first", async ({ page }) => {
   await page.goto(reviewUrl("rich"));
-  const headings = await page.getByRole("heading", { level: 3 }).allTextContents();
+  const headings = await contractsPane(page).getByRole("heading", { level: 3 }).allTextContents();
   expect(headings).toEqual(["⚠ Breaking · 3", "Other changes · 2"]);
   const breaking = page.getByRole("region", { name: "⚠ Breaking" }).locator(".row");
   const removed = breaking.filter({ hasText: "formatPrice" });

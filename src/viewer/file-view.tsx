@@ -14,12 +14,13 @@ export function FileView({
 }: {
   content: FileContent;
   captures: readonly string[];
-  marked?: Range | undefined;
+  marked?: Range[] | undefined;
   label: string;
 }) {
   const lines = useMemo(() => textLines(content.text), [content]);
   const starts = useMemo(() => lineStarts(content.text), [content]);
   const firstMarked = useRef<HTMLTableRowElement>(null);
+  const firstLine = marked?.[0]?.startLine;
   useEffect(() => {
     firstMarked.current?.scrollIntoView({ block: "center" });
   }, []);
@@ -30,11 +31,12 @@ export function FileView({
           {lines.map((text, index) => {
             const number = index + 1;
             const isMarked =
-              marked !== undefined && number >= marked.startLine && number <= marked.endLine;
+              marked?.some((range) => number >= range.startLine && number <= range.endLine) ??
+              false;
             return (
               <tr
                 key={number}
-                ref={isMarked && number === marked.startLine ? firstMarked : undefined}
+                ref={number === firstLine ? firstMarked : undefined}
                 className={`diff-line diff-context${isMarked ? " diff-marked" : ""}`}
                 aria-current={isMarked ? "true" : undefined}
               >

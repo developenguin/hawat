@@ -1,0 +1,49 @@
+import { useState } from "react";
+import type { Consumer } from "../core/model/change-model.ts";
+
+// Longer lists start with this many (R5).
+const first = 20;
+
+// Who uses the selected item, those left unchanged first (the model's order).
+export function ConsumersList({
+  consumers,
+  onShow,
+}: {
+  // Undefined: not tracked for this kind.
+  consumers: Consumer[] | undefined;
+  onShow: (consumer: Consumer) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? consumers : consumers?.slice(0, first);
+  return (
+    <section aria-label="Consumers">
+      <h3>Consumers{consumers === undefined ? "" : ` · ${consumers.length}`}</h3>
+      {shown === undefined ? (
+        <p className="empty">Consumers are not tracked for this kind</p>
+      ) : shown.length === 0 ? (
+        <p className="empty">No consumers found in this repository</p>
+      ) : (
+        <ul>
+          {shown.map((consumer) => (
+            <li key={consumer.path} className="consumer">
+              <span className="path">{consumer.path}</span>
+              <span className="meta">{consumer.changed ? "changed" : "not changed"}</span>
+              <button
+                type="button"
+                aria-label={`Show code of ${consumer.path}`}
+                onClick={() => onShow(consumer)}
+              >
+                Show code
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {consumers !== undefined && shown !== undefined && shown.length < consumers.length ? (
+        <button type="button" onClick={() => setAll(true)}>
+          Show all {consumers.length}
+        </button>
+      ) : null}
+    </section>
+  );
+}

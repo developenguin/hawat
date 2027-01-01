@@ -54,7 +54,7 @@ test("a narrow window stacks the columns into one scrolling page", async ({ page
   // The selection on load doesn't move the page; one the reader makes goes to its detail.
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.getByRole("button", { name: "logo.png", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Code", exact: true })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Detail", exact: true })).toBeInViewport();
   await expect(page.getByText(/breaking change/).first()).not.toBeInViewport();
 });
 

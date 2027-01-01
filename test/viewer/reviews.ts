@@ -14,6 +14,9 @@ export const openMap = (page: Page) => page.getByRole("button", { name: "Full ma
 export const openReview = (page: Page) =>
   page.getByRole("button", { name: "Review", exact: true }).click();
 
+export const showCode = (page: Page) =>
+  page.getByRole("button", { name: "Show code", exact: true }).click();
+
 // The page draws once its data is unpacked: `goto` returns only when it has, so no check runs
 // against an empty page.
 export const test = base.extend({

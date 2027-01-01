@@ -635,3 +635,22 @@ summary h3 {
 .tree .row {
   border-width: 0 0 0 3px;
 }
+.pane h2 {
+  overflow-wrap: anywhere;
+}
+.consumer,
+.code-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.consumer {
+  margin: 4px 0;
+}
+.consumer button {
+  margin-left: auto;
+}
+.code-heading {
+  margin-top: 8px;
+}

@@ -10,7 +10,9 @@ export type ViewState = {
   byDefault?: true;
   screen: "review" | "map";
   map: MapState;
-  tab: CodeTab;
+  // The code the reader asked for, if any, and whose: a consumer's instead of the item's own.
+  tab: CodeTab | undefined;
+  consumer: string | undefined;
 };
 type Model = Pick<ChangeModel, "files" | "contracts" | "neighbours" | "graph">;
 
@@ -18,7 +20,8 @@ export const initialView: ViewState = {
   selected: undefined,
   screen: "review",
   map: "head",
-  tab: "diff",
+  tab: undefined,
+  consumer: undefined,
 };
 
 // Whether a selection exists in one of the two states of the map. A neighbour is drawn only
@@ -32,37 +35,48 @@ function presentIn(model: Model, selected: Selected, map: MapState): boolean {
   return map === "base" ? status !== "new" && status !== "added" : status !== "removed";
 }
 
-// `#sel=<id>&view=map&state=head&tab=diff`. An id the model doesn't hold, or a state that isn't
-// one, is ignored; a selection that only exists in the other state shows that state. Without a
-// selection, the first breaking contract is picked.
+// `#sel=<id>&view=map&state=head&code=diff&consumer=<path>`. An id the model doesn't hold, or a
+// value that isn't one, is ignored; a selection that only exists in the other state shows that
+// state. Without a selection, the first breaking contract is picked.
 export function parseHash(model: Model, hash: string): ViewState {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   const state = params.get("state");
   const map = state === "base" || state === "head" ? state : initialView.map;
   const id = params.get("sel");
-  const asked = params.get("tab");
-  const tab = isCodeTab(asked) ? asked : initialView.tab;
+  const asked = params.get("code");
+  const tab = isCodeTab(asked) ? asked : undefined;
+  const other = params.get("consumer") ?? undefined;
+  const consumer = tab && resolveSelection(model, other) ? other : undefined;
   const screen = params.get("view") === "map" ? "map" : "review";
-  const start: ViewState = { ...initialView, screen, map, tab };
+  const start: ViewState = { ...initialView, screen, map };
   if (id !== null && resolveSelection(model, id) !== undefined) {
-    return { ...select(model, start, id), screen, tab };
+    return { ...select(model, start, id), screen, tab, consumer };
   }
   const first = orderContracts(model.contracts).breaking[0]?.id;
   return first === undefined ? start : { ...start, selected: first, byDefault: true };
 }
 
-// Head and the Review tab are the defaults, so only the rest is written.
+// Head, the Review tab and closed code are the defaults, so only the rest is written.
 export function formatHash(view: ViewState): string {
   const parts: string[] = [];
   const picked = view.selected !== undefined && view.byDefault !== true;
   if (picked) parts.push(`sel=${encodeURIComponent(view.selected ?? "")}`);
   if (view.screen === "map") parts.push("view=map");
-  if (picked) parts.push(`state=${view.map}`, `tab=${view.tab}`);
+  if (picked) parts.push(`state=${view.map}`);
   else if (view.map === "base") parts.push("state=base");
+  if (view.tab !== undefined) parts.push(`code=${view.tab}`);
+  if (view.consumer !== undefined) parts.push(`consumer=${encodeURIComponent(view.consumer)}`);
   return parts.length === 0 ? "" : `#${parts.join("&")}`;
 }
 
-// Selecting opens the Diff tab, and something that only exists in the other state shows that state.
+// Opening or closing code is the reader's own doing, so the selection goes into the link too.
+export function setCode(view: ViewState, code: Pick<ViewState, "tab" | "consumer">): ViewState {
+  const next = { ...view, ...code };
+  delete next.byDefault;
+  return next;
+}
+
+// Selecting closes the code, and something that only exists in the other state shows that state.
 export function select(model: Model, view: ViewState, id: string): ViewState {
   const selected = resolveSelection(model, id);
   if (selected === undefined) return view;
@@ -71,7 +85,8 @@ export function select(model: Model, view: ViewState, id: string): ViewState {
     selected: id,
     screen: view.screen,
     map: presentIn(model, selected, view.map) ? view.map : other,
-    tab: "diff",
+    tab: undefined,
+    consumer: undefined,
   };
 }
 
