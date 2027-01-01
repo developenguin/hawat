@@ -38,7 +38,11 @@ export function App({ model }: { model: ChangeModel }) {
   useEffect(() => {
     const hash = formatHash(view);
     if (hash !== location.hash) {
-      history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
+      try {
+        history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
+      } catch {
+        // Some places showing the file (a sandboxed preview) refuse: the link just stays behind.
+      }
     }
   }, [view]);
   useEffect(() => {
