@@ -17,8 +17,8 @@ Terms from spec 001 apply. "User" means a person; code that depends on other cod
 
 ## Requirements
 
-- R1: The review opens on the intent: for a PR, its title and description, formatted, without comments or images, loading nothing. A range or current-work review shows none.
-- R2: Directly under it, a risk summary: how many breaking changes there are, and how many of those have consumers that were not changed. With none, it says so.
+- R1: The review opens on the intent: for a PR, its title, with its description behind a "Description" button, formatted, without comments or images, loading nothing. A range or current-work review shows none.
+- R2: Under the title, a risk summary: how many breaking changes there are, and how many of those have consumers that were not changed. With none, it says so.
 - R3: Then what changed: contracts first, breaking ones at the top, then files. Contracts and files are told apart by more than their heading.
 - R4: On a large change the reader sees breaking changes without scrolling past safe ones: non-breaking contracts and files start folded when there are more than 20 of them.
 - R5: Selecting an item lists its consumers, each marked changed or not, consumers that were not changed first. With no consumers it says none were found in this repository. For contracts whose consumers are not tracked (endpoints, routes, HTML, CSS) it says so, never "none".
@@ -40,7 +40,7 @@ Terms from spec 001 apply. "User" means a person; code that depends on other cod
 ## Scenarios
 
 ### R1
-- Given a PR with a title and description, when reviewed, then both show first, formatted.
+- Given a PR with a title and description, when reviewed, then the title shows first and the description opens from it, formatted.
 - Given a description with an image link, when the review is opened, then nothing is loaded from the network.
 - Given a range, when reviewed, then no intent section shows and the risk summary comes first.
 

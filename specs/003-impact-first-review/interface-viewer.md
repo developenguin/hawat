@@ -32,7 +32,7 @@ Where the mockup differs, this file wins. Every spec 001 rule not mentioned here
 | Code | "Show code": Diff / Base / Head as today | same |
 
 - No consumers: "No consumers found in this repository". Not tracked: "Consumers are not tracked for this kind", also for a file that isn't TypeScript, JavaScript, HTML or CSS and has no importer found.
-- Lists over 20 consumers show the first 20 and "Show all N".
+- Lists over 10 consumers show the first 10 and "Show all N".
 - Small graph: at most 8 boxes a side, then one "+K more" box; a click selects that file.
 - "Show code" on a consumer shows that file with its import lines marked, with a link back to the item.
 - "Show code" becomes "Hide code". Opening another item closes the code.
@@ -53,4 +53,21 @@ Only a selection by the reader or from a link switches the map to Base or Head, 
 `#sel=<id>&view=map&unchanged=hidden&code=diff|base|head&consumer=<path>&state=base|head`. Absent: Review tab, unchanged shown, no code. Unknown values are ignored.
 
 ## Keyboard
-Tab order: header, description, summary names, tabs, contracts, files, consumers, graph, code. Escape on the Full map returns to Review.
+Tab order: header, summary names, description, tabs, contracts, files, code, consumers, graph. Escape on the Full map returns to Review.
+
+## Readability (from acceptance)
+- A contract card or file row is picked by a click anywhere on it.
+- Base text is 18 px; secondary text no smaller than 15 px.
+- The selected item has its own header: name large, kind and status, path. Consumers, Around it and Code each sit under a rule and a heading.
+- Before and after forms over 60 characters put each object member and parameter on its own line; side by side where there is room, else stacked.
+- The item's code button reads "Show diff" ("Show file" for an unchanged one); a consumer's reads "Show import".
+- Contracts are grouped in a card per file (background only, no border), the file name large and its folder under it.
+- Statuses are drawn icons: a framed glyph for new, changed, removed and renamed (the frame keeps the status colour and line style), a solid triangle for breaking. Rows have no frame of their own. This replaces spec 001's text symbols and row borders; every status still has a shape and a text label (constitution 14).
+
+## Visual design (approved, from acceptance)
+Mockup: [mockups/visual-design.html](mockups/visual-design.html), layout B. Replaces "Top block" and the Detail layout above where they differ.
+- Neutrals (light / dark): background `#FFFFFF` / `#1E2128`, canvas `#F4F5F8` / `#14161B`, separators `#DFE2E8` / `#333844`. A blue accent (`#3B4CCA` / `#9AA8FF`) marks selection, focus and the open tab; the selected state also has a bar and bold text. Status colours stay.
+- Header: the summary is chips (breaking, consumers not changed, not tracked, totals). The description opens from a "Description" button.
+- List: a card per file; a breaking contract carries a "Breaking" tag instead of the triangle.
+- Detail: the item's header stays on top with "Show diff". Left: what changed (lines only one side has are tinted and signed) and code. Right: consumers ("not changed" tagged) and Around it. Under 900 px of detail width: one column.
+- Map: opens on the selected item at a readable size, a "Focus" button returns to it, "Fit all" shows everything, and an overview appears when zoomed in.

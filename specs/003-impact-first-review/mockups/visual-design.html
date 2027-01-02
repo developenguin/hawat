@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hawat viewer: visual design mockup</title>
+<style>
+@font-face{font-family:JBM;src:url(../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2)}
+@font-face{font-family:JBM;font-weight:700;src:url(../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2)}
+:root{color-scheme:light;--canvas:#eef0f4;--card:#fff;--sunk:#f6f7f9;--line:#dfe2e8;--text:#171a21;--dim:#565d6b;--accent:#3b4cca;--accent-soft:#e8eafb;--new:#0a4f8f;--chg:#b56400;--gone:#6b7280;--add:#dfe8f5;--del:#f6ead9;--shadow:0 1px 2px #1018280f,0 4px 14px #1018280d}
+:root[data-theme=dark]{color-scheme:dark;--canvas:#14161b;--card:#1e2128;--sunk:#181b21;--line:#333844;--text:#eef0f5;--dim:#a7adba;--accent:#9aa8ff;--accent-soft:#2a2f4d;--new:#74bdf0;--chg:#c98212;--gone:#9098a6;--add:#233349;--del:#3d301d;--shadow:0 1px 2px #0006}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--text);font:1rem/1.5 system-ui,sans-serif;font-size:17px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.mono,code,pre{font-family:JBM,ui-monospace,monospace}
+.dim{color:var(--dim);font-size:15px}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+button:focus-visible{outline:3px solid var(--accent)}
+.mock{display:flex;gap:18px;padding:6px 16px;border-bottom:2px dashed var(--accent);font-size:14px;align-items:center;flex-wrap:wrap}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px 0}
+.top{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:22px;margin:0}
+.top .right{margin-left:auto;display:flex;gap:12px;align-items:center}
+.chips{display:flex;gap:10px;margin:10px 0;flex-wrap:wrap;align-items:center}
+.chip{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 14px;background:var(--sunk)}
+.chip b{font-size:19px}
+.chip.warn{border:2px solid var(--text)}
+nav{display:flex;gap:4px}
+nav button{border:0;border-radius:0;background:none;border-bottom:3px solid transparent;padding:6px 14px}
+nav button[aria-pressed=true]{background:none;border-bottom-color:var(--accent)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:390px 1fr}
+aside{overflow:auto;padding:14px;border-right:1px solid var(--line)}
+aside h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:6px 4px 10px;display:flex;gap:8px;align-items:center}
+.file{background:var(--card);border-radius:12px;box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+.file>div{padding:10px 14px 8px;border-bottom:1px solid var(--line)}
+.file .name{font-weight:700;display:block}
+.file .folder{display:block;color:var(--dim);font-size:15px}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;width:100%;text-align:left;border:0;border-left:4px solid transparent;border-radius:0;padding:10px 14px 10px 10px;align-items:center}
+.item:hover{background:var(--sunk)}
+.item[aria-current=true]{background:var(--accent-soft);border-left-color:var(--accent)}
+.item .n{font-family:JBM,ui-monospace,monospace;font-weight:600;overflow-wrap:anywhere}
+.item small{grid-column:2/-1;color:var(--dim);font-size:15px}
+.icons{display:flex;gap:4px}
+.ico{width:22px;height:22px;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.4;flex:none}
+.tag{font-size:13px;font-weight:700;border:1.5px solid var(--text);border-radius:6px;padding:0 7px;white-space:nowrap}
+.detail{overflow:auto;padding:0 24px 40px}
+.title{position:sticky;top:0;background:var(--canvas);padding:18px 0 12px;display:flex;gap:14px;align-items:center;z-index:1;flex-wrap:wrap}
+.title .ico{width:34px;height:34px}
+.title h2{margin:0;font:700 28px JBM,ui-monospace,monospace}
+.title .right{margin-left:auto}
+.panel{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:16px}
+.panel h3{margin:0 0 12px;font-size:19px;display:flex;gap:10px;align-items:center}
+.panel h3 .right{margin-left:auto;font-weight:400}
+.reason{border-left:4px solid var(--text);padding:2px 12px;margin:0 0 14px;font-weight:600}
+.ba{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.ba h4{margin:0 0 6px;font-size:15px;color:var(--dim)}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 0;font-size:15px;line-height:1.7;white-space:pre-wrap}
+pre span{display:block;padding:0 14px 0 34px;text-indent:-20px}
+pre .a{background:var(--add)} pre .d{background:var(--del)}
+.row{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row .right{margin-left:auto}
+.graph{display:grid;grid-template-columns:1fr 50px auto 50px 1fr;align-items:center}
+.graph h4{margin:0 0 6px;color:var(--dim);font-size:15px}
+.node{display:flex;gap:8px;align-items:center;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px;font:15px JBM,ui-monospace,monospace;overflow-wrap:anywhere}
+.node.me{border:2px solid var(--accent);background:var(--accent-soft);font-weight:700;margin:0}
+.wire{height:2px;background:var(--line);position:relative}
+.wire:after{content:"";position:absolute;right:0;top:-4px;border:5px solid transparent;border-left-color:var(--dim)}
+.split{display:block}
+body.b .split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+body.b .graph{grid-template-columns:1fr}
+body.b .wire{width:2px;height:22px;margin:0 auto}
+body.b .wire:after{top:auto;bottom:0;right:-4px;border-left-color:transparent;border-top-color:var(--dim)}
+body.b .node.me{margin-bottom:0;justify-content:center}
+.map{grid-column:1/-1;position:relative;overflow:hidden;background:var(--canvas)}
+.map svg{width:100%;height:100%}
+.map .bar{position:absolute;left:14px;top:12px;display:flex;gap:10px;align-items:center;background:var(--card);box-shadow:var(--shadow);border-radius:12px;padding:8px 12px}
+.map .mini{position:absolute;right:14px;bottom:14px;width:220px;height:140px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+[hidden]{display:none!important}
+@media(max-width:1100px){body.b .split{display:block}}
+</style>
+
+<div class="mock">
+  <b>Mockup</b>
+  <span>Detail layout: <button data-layout="a" aria-pressed="true">A · one column</button> <button data-layout="b" aria-pressed="false">B · change left, impact right</button></span>
+  <button id="theme">Light / dark</button>
+  <span class="dim">Example data. Click items and the tabs.</span>
+</div>
+
+<header>
+  <div class="top">
+    <h1>Show what a change affects</h1><span class="dim">#43 · <span class="mono">master → impact-view</span></span>
+    <span class="right"><span class="dim mono">fp b30a1dee</span><button>Legend</button></span>
+  </div>
+  <div class="chips" id="chips"></div>
+  <nav><button data-tab="review" aria-pressed="true">Review</button><button data-tab="map" aria-pressed="false">Full map</button></nav>
+</header>
+<main></main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const svg = (body) => `<svg class="ico" viewBox="0 0 20 20" aria-hidden="true">${body}</svg>`;
+const framed = (colour, dash, glyph) => svg(`<rect x="2" y="2" width="16" height="16" rx="4" style="stroke:var(${colour});stroke-dasharray:${dash}"/><path d="${glyph}" style="stroke:var(--text)"/>`);
+const icon = {
+  new: framed("--new", "none", "M10 6v8M6 10h8"),
+  changed: framed("--chg", "5 2.5", "M5.5 11.5C7 8 8.5 8 10 10s3 2 4.5-1.5"),
+  removed: framed("--gone", "1 3.5", "M6 10h8"),
+  warn: svg('<path d="M10 2 19 18H1z" style="fill:var(--text)"/><path d="M10 8v4.5M10 15.2v.3" style="stroke:var(--card)"/>'),
+};
+const items = [
+  { file: "src/core/money.ts", name: "formatCurrency", kind: "function", status: "changed", breaking: true,
+    reason: "Required parameter “currency” added", use: "3 consumers · 2 not changed",
+    before: ["(", "  amount: number", "): string"], after: ["(", "  amount: number,", "  currency: Currency", "): string"],
+    consumers: [["src/cart/summary.tsx", 0], ["src/invoice/pdf.ts", 0], ["src/checkout/total.ts", 1]] },
+  { file: "src/viewer/change-map.tsx", name: "ChangeMap", kind: "component", status: "changed", breaking: true,
+    reason: "Prop type changed: two required props added", use: "1 consumer · 0 not changed",
+    before: ["{", "  model: ChangeModel;", "  state: MapState;", "  highlight: Highlight;", "}"],
+    after: ["{", "  unchanged: boolean;", "  onUnchanged: (on: boolean) => void;", "  model: ChangeModel;", "  state: MapState;", "  highlight: Highlight;", "}"],
+    consumers: [["src/viewer/app.tsx", 1]] },
+  { file: "src/viewer/code-pane.tsx", name: "CodePane", kind: "component", status: "removed", breaking: true,
+    reason: "Removed", use: "1 consumer · 0 not changed", before: ["{", "  model: ChangeModel;", "}"], consumers: [["src/viewer/app.tsx", 1]] },
+  { file: "src/viewer/status-icon.tsx", name: "StatusIcon", kind: "component", status: "new", breaking: false,
+    use: "6 consumers · 0 not changed", after: ["{", "  id: MarkerId;", "  size?: number;", "}"], consumers: [["src/viewer/row.tsx", 1], ["src/viewer/legend.tsx", 1]] },
+];
+const label = { new: "New", changed: "Changed", removed: "Removed" };
+let current = 0, tab = "review";
+
+$("#chips").innerHTML = `
+  <span class="chip warn">${icon.warn}<b>3</b> breaking</span>
+  <span class="chip"><b>1</b> with consumers not changed: <button class="mono" data-item="0">formatCurrency (2)</button></span>
+  <span class="chip"><b>61</b> contracts · <b>52</b> files</span>
+  <button>Description ▾</button>`;
+
+function list() {
+  const group = (title, mark, pick) => `<h2>${mark}${title}</h2>` + items.map((it, i) => !pick(it) ? "" : `
+    <section class="file"><div><span class="name mono">${it.file.split("/").pop()}</span><span class="folder mono">${it.file.replace(/[^/]+$/, "")}</span></div>
+    <button class="item" data-item="${i}" aria-current="${i === current}">
+      <span class="icons">${icon[it.status]}</span><span class="n">${it.name}</span>
+      ${it.breaking ? '<span class="tag">Breaking</span>' : "<span></span>"}
+      <small>${it.kind} · ${label[it.status]} · ${it.use}</small></button></section>`).join("");
+  return group("Breaking · 3", icon.warn, (i) => i.breaking) + group("Other changes · 58", "", (i) => !i.breaking);
+}
+
+// Lines that only one side has are tinted and signed.
+const code = (lines, other, cls, sign) => `<pre>${lines.map((l) => {
+  const bare = (s) => s.replace(/,$/, "");
+  const only = other && !other.map(bare).includes(bare(l));
+  return `<span class="${only ? cls : ""}">${only ? sign : " "} ${l.replace(/ /g, "&nbsp;").replace(/</g, "&lt;")}</span>`;
+}).join("")}</pre>`;
+
+const node = (path, status = "changed") => `<div class="node">${icon[status]}${path}</div>`;
+
+function detail() {
+  const it = items[current];
+  return `<div class="title">${icon[it.status]}<div><h2>${it.name}</h2>
+      <span class="dim">${it.kind} · ${label[it.status]} · <span class="mono">${it.file}</span></span></div>
+      ${it.breaking ? `<span class="tag">Breaking</span>` : ""}<span class="right"><button>Show diff</button></span></div>
+    <div class="split"><div>
+      <div class="panel"><h3>What changed</h3>
+        ${it.reason ? `<p class="reason">${it.reason}</p>` : ""}
+        <div class="ba">
+          ${it.before ? `<div><h4>Before</h4>${code(it.before, it.after, "d", "−")}</div>` : ""}
+          ${it.after ? `<div><h4>After</h4>${code(it.after, it.before, "a", "+")}</div>` : ""}
+        </div></div>
+    </div><div>
+      <div class="panel"><h3>Consumers <span class="dim right">${it.use}</span></h3>
+        ${it.consumers.map(([p, done]) => `<div class="row">${done ? icon.changed : ""}<span class="mono">${p}</span>
+          ${done ? '<span class="dim">changed</span>' : '<span class="tag">Not changed</span>'}<button class="right">Show import</button></div>`).join("")}
+      </div>
+      <div class="panel"><h3>Around it</h3><div class="graph">
+        <div><h4>Used by</h4>${it.consumers.map(([p, done]) => done ? node(p) : `<div class="node">${p}</div>`).join("")}</div>
+        <div class="wire"></div><div class="node me">${it.name}</div><div class="wire"></div>
+        <div><h4>Its file imports</h4>${node("src/viewer/statuses.ts")}${node("src/viewer/status-icon.tsx", "new")}<div class="node">src/core/model/change-model.ts</div></div>
+      </div></div>
+    </div></div>`;
+}
+
+// The map opens on the selected item's neighbourhood at a readable size, with a small overview.
+function map() {
+  const it = items[current];
+  const box = (x, y, name, sub, status, me) => `<g transform="translate(${x} ${y})"><rect width="270" height="58" rx="12" style="fill:var(${me ? "--accent-soft" : "--card"});stroke:var(${me ? "--accent" : "--line"});stroke-width:${me ? 3 : 1.5}"/>
+    <g transform="translate(12 18)">${status ? icon[status].replace("<svg", '<svg width="22" height="22"') : ""}</g>
+    <text x="44" y="25" style="fill:var(--text);font:600 16px JBM,monospace">${name}</text><text x="44" y="45" style="fill:var(--dim);font-size:14px">${sub}</text></g>`;
+  const wire = (x1, y1, x2, y2) => `<path d="M${x1} ${y1}C${x1 + 70} ${y1} ${x2 - 70} ${y2} ${x2} ${y2}" style="fill:none;stroke:var(--dim);stroke-width:1.5"/>`;
+  const users = it.consumers.map(([p, done], i) => [p.split("/").pop(), done, 190 + i * 80]);
+  return `<div class="map"><div class="bar"><button aria-pressed="false">Base</button><button aria-pressed="true">Head</button>
+      <label><input type="checkbox" checked> Unchanged files</label><button>Focus: ${it.name}</button><button>Fit all</button></div>
+    <svg viewBox="0 0 1100 600">
+      ${users.map(([, , y]) => wire(330, y + 29, 420, 279)).join("")}
+      ${[170, 250, 330].map((y) => wire(690, 279, 780, y + 29)).join("")}
+      ${users.map(([n, done, y]) => box(60, y, n, done ? "Changed" : "Not changed", done ? "changed" : null)).join("")}
+      ${box(420, 250, it.file.split("/").pop(), `${it.name} · ${label[it.status]}`, it.status, true)}
+      ${box(780, 170, "statuses.ts", "Changed", "changed")}${box(780, 250, "status-icon.tsx", "New", "new")}${box(780, 330, "change-model.ts", "Not changed", null)}
+    </svg>
+    <svg class="mini" viewBox="0 0 220 140">${Array.from({ length: 34 }, (_, i) => `<rect x="${14 + (i % 6) * 34}" y="${12 + Math.floor(i / 6) * 20}" width="22" height="9" rx="2" style="fill:var(--line)"/>`).join("")}<rect x="60" y="40" width="96" height="52" rx="4" style="fill:none;stroke:var(--accent);stroke-width:2"/></svg></div>`;
+}
+
+function draw() {
+  $("main").innerHTML = tab === "map" ? map() : `<aside>${list()}</aside><div class="detail">${detail()}</div>`;
+  document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === tab));
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-item],[data-tab],[data-layout],#theme");
+  if (!t) return;
+  if (t.dataset.item) { current = +t.dataset.item; tab = "review"; }
+  if (t.dataset.tab) tab = t.dataset.tab;
+  if (t.dataset.layout) {
+    document.body.classList.toggle("b", t.dataset.layout === "b");
+    document.querySelectorAll("[data-layout]").forEach((b) => b.setAttribute("aria-pressed", b === t));
+  }
+  if (t.id === "theme") document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  draw();
+});
+document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+draw();
+</script>
+</html>

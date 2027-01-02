@@ -1,9 +1,11 @@
 import { expect, type Page } from "@playwright/test";
-import { reviewUrl, test } from "./reviews.ts";
+import { mapUrl, openMap, reviewUrl, test, showCode } from "./reviews.ts";
 
-const codePane = (page: Page) => page.getByRole("region", { name: "Code", exact: true });
-const select = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true }).click();
+const codePane = (page: Page) => page.getByRole("region", { name: "Detail", exact: true });
+const select = async (page: Page, name: string) => {
+  await page.getByRole("button", { name, exact: true }).click();
+  await showCode(page);
+};
 
 test("a selected file shows its diff with both line numbers, a symbol and the status", async ({
   page,
@@ -53,7 +55,8 @@ test("a contract shows its before and after, and only its own lines of the file"
   await page.goto(reviewUrl("diff"));
   await select(page, "CartRow");
   const pane = codePane(page);
-  await expect(pane.getByRole("region", { name: "Contract" })).toContainText("Breaking");
+  await expect(pane.locator(".item-header")).toContainText("Breaking");
+  await expect(pane.locator(".forms .line-added")).not.toHaveCount(0);
   await expect(pane.getByText("Before", { exact: true })).toBeVisible();
   await expect(pane.getByText("After", { exact: true })).toBeVisible();
   await expect(pane.locator(".diff-added .diff-code").first()).toContainText("currency");
@@ -91,6 +94,7 @@ test("Unparseable file: a note and its text diff, the rest of the review intact"
   await expect(pane.locator(".diff-added .diff-code")).toHaveText("export const ok = ;");
   await expect(pane.locator(".syn-keyword")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Contracts" })).toBeVisible();
+  await openMap(page);
   await expect(page.locator("g.map-node").first()).toBeVisible();
   await expect(page.locator('g.map-node[aria-label^="src/broken.ts"] .map-entity')).toHaveCount(0);
 });
@@ -115,11 +119,11 @@ test("a file with only a note says no lines changed", async ({ page }) => {
   await expect(pane).toContainText("No lines changed.");
 });
 
-const statusSymbols: Record<string, string> = {
-  New: "+",
-  Changed: "~",
-  Removed: "−",
-  Renamed: "→",
+const statusIcons: Record<string, string> = {
+  New: "new",
+  Changed: "changed",
+  Removed: "removed",
+  Renamed: "renamed",
 };
 
 // Checks the status of every map node shown in one state and returns the statuses it saw.
@@ -128,42 +132,44 @@ async function checkNodes(page: Page, state: "Head" | "Base") {
   const nodes = await page.locator("g.map-node[aria-label]").evaluateAll((elements) =>
     elements.map((element) => ({
       name: element.getAttribute("aria-label") ?? "",
-      text: element.querySelector(".map-node-header .map-name")?.textContent ?? "",
+      icons: [...element.querySelectorAll(".map-node-header .icon")].map(
+        (icon) => icon.getAttribute("class") ?? "",
+      ),
       label: element.querySelector(".map-node-header .map-label")?.textContent ?? "",
     })),
   );
-  return nodes.map(({ name, text, label }) => {
+  return nodes.map(({ name, icons, label }) => {
     const status = name.split(", ").at(-1) ?? "";
     expect(label).toBe(status);
     if (status !== "Unchanged") {
-      expect(text.replace(/^⚠ /, "").startsWith(statusSymbols[status] ?? "?")).toBe(true);
+      expect(icons.at(-1)).toBe(`icon icon-${statusIcons[status]}`);
     }
     return status;
   });
 }
 
 test("Statuses never rely on colour alone", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
+  await page.goto(mapUrl("map"));
   const seen = new Set([...(await checkNodes(page, "Head")), ...(await checkNodes(page, "Base"))]);
   expect([...seen].toSorted()).toEqual(["Changed", "New", "Removed", "Renamed", "Unchanged"]);
   const rows = await page.locator(".row").evaluateAll((elements) =>
     elements.map((element) => ({
-      symbol: element.querySelector(".symbol")?.textContent ?? "",
+      icon: element.querySelector(".symbol .icon:last-child")?.getAttribute("class") ?? "",
       meta: element.querySelector(".meta")?.textContent ?? "",
     })),
   );
   expect(rows.length).toBeGreaterThan(5);
-  for (const { symbol, meta } of rows) {
-    const status = Object.keys(statusSymbols).find((label) => meta.endsWith(label));
+  for (const { icon, meta } of rows) {
+    const status = Object.keys(statusIcons).find((label) => meta.endsWith(label));
     expect(status).toBeDefined();
-    expect(symbol.endsWith(statusSymbols[status ?? ""] ?? "?")).toBe(true);
+    expect(icon).toBe(`icon icon-${statusIcons[status ?? ""]}`);
   }
-  await page.goto(reviewUrl("diff"));
+  await page.goto(mapUrl("diff"));
   const breaking = page.locator('g.map-node[aria-label^="src/cart.tsx"]');
   await expect(breaking).toHaveAttribute("aria-label", "src/cart.tsx, Breaking, Changed");
-  await expect(breaking).toContainText("⚠");
-  await expect(page.locator(".row", { hasText: "CartRow" })).toContainText("⚠ ~");
-  await expect(page.locator(".row", { hasText: "CartRow" })).toContainText("Breaking");
+  await expect(breaking.locator(".map-node-header .icon-breaking")).toHaveCount(1);
+  await expect(page.locator(".card", { hasText: "CartRow" }).locator(".tag")).toHaveCount(1);
+  await expect(page.locator(".card", { hasText: "CartRow" })).toContainText("Breaking");
   await page.goto(reviewUrl("map"));
   await select(page, "cart.ts");
   const lines = codePane(page).locator(".diff-added, .diff-removed");

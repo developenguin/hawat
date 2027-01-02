@@ -1,5 +1,7 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { reviewUrl, test } from "./reviews.ts";
+
+const openDescription = (page: Page) => page.getByRole("button", { name: /^Description/ }).click();
 
 test("Intent first: title and description, formatted, loading nothing", async ({ page }) => {
   const requests: string[] = [];
@@ -9,6 +11,7 @@ test("Intent first: title and description, formatted, loading nothing", async ({
   let dialogs = 0;
   page.on("dialog", () => (dialogs += 1));
   await page.goto(reviewUrl("described"));
+  await openDescription(page);
   const description = page.getByRole("region", { name: "Description" });
   await expect(description.getByRole("heading", { name: "Why" })).toBeVisible();
   await expect(description.locator("strong")).toHaveText("currency");
@@ -31,13 +34,14 @@ test("Intent first: title and description, formatted, loading nothing", async ({
 
 const top = async (locator: Locator) => (await locator.boundingBox())?.y ?? Number.NaN;
 
-test("The title, the description and the summary come before the lists", async ({ page }) => {
+test("The title, the summary and an opened description come before the lists", async ({ page }) => {
   await page.goto(reviewUrl("described"));
+  await openDescription(page);
   const order = await Promise.all(
     [
       page.getByRole("heading", { level: 1 }),
-      page.getByRole("region", { name: "Description" }),
       page.getByText(/breaking change/),
+      page.getByRole("region", { name: "Description" }),
       page.getByRole("navigation", { name: "Contracts and files" }),
     ].map(top),
   );
@@ -48,25 +52,25 @@ test("The title, the description and the summary come before the lists", async (
   );
 });
 
-test("A long description is cut until the reader asks for all of it", async ({ page }) => {
+test("A description opens on request and scrolls, with the summary in view", async ({ page }) => {
   await page.goto(reviewUrl("described"));
   const description = page.getByRole("region", { name: "Description" });
-  const summary = page.getByText(/breaking change/);
+  await expect(description).toHaveCount(0);
+  await openDescription(page);
   const last = description.getByText("The last line.");
-  await expect(last).not.toBeInViewport();
-  await page.getByRole("button", { name: "Show all" }).click();
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport();
-  await expect(summary).toBeInViewport();
-  await page.getByRole("button", { name: "Show less" }).click();
-  await expect(page.getByRole("button", { name: "Show all" })).toBeVisible();
+  await expect(page.getByText(/breaking change/)).toBeInViewport();
+  await openDescription(page);
+  await expect(description).toHaveCount(0);
 });
 
 test("No intent for a range: the risk summary comes first", async ({ page }) => {
   await page.goto(reviewUrl("range"));
   await expect(page.getByRole("region", { name: "Description" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Show all" })).toHaveCount(0);
-  await expect(page.getByText("⚠ 1 breaking change · 0 with consumers not changed")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Description/ })).toHaveCount(0);
+  await expect(page.getByText("1 breaking change")).toBeVisible();
+  await expect(page.getByText("0 with consumers not changed")).toBeVisible();
 });
 
 test("No breaking changes", async ({ page }) => {

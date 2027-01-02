@@ -24,7 +24,9 @@ export type Manifest = Record<
   | "large"
   | "diff"
   | "views"
-  | "described",
+  | "described"
+  | "folding"
+  | "consumers",
   ReviewFixture
 >;
 
@@ -125,6 +127,8 @@ export default async function setup() {
     large: await keep("large", largeRepository(), "master..feature"),
     diff: await keep("diff", diffRepository(), "master..feature"),
     views: await keep("views", viewsRepository(), "master..feature"),
+    folding: await keep("folding", foldingRepository(), "master..feature"),
+    consumers: await keep("consumers", consumersRepository(), "master..feature"),
   };
   writeFileSync(join(output, "manifest.json"), JSON.stringify(manifest));
   process.env["HAWAT_VIEWER_REVIEWS"] = output;
@@ -274,6 +278,79 @@ function largeRepository() {
   return buildFixtureRepository([
     { files: manyFiles(0) },
     { branch: "feature", files: manyFiles(1) },
+  ]);
+}
+
+const settings = (value: number) =>
+  Object.fromEntries(
+    Array.from({ length: 25 }, (_, index) => [
+      `config/setting${index}.ts`,
+      // The changed side exports one more thing: a contract that breaks nothing.
+      `export const setting${index} = ${value};\n${value === 0 ? "" : `export const added${index} = 1;\n`}`,
+    ]),
+  );
+
+// One breaking change with a consumer left behind, among 25 changed files that break nothing.
+function foldingRepository() {
+  const uses = 'import { price } from "./price.ts";\nexport const total = price(1);\n';
+  return buildFixtureRepository([
+    {
+      files: {
+        ...settings(0),
+        "src/price.ts": "export function price(n: number) {\n  return n;\n}\n",
+        "src/cart.ts": uses,
+      },
+    },
+    {
+      branch: "feature",
+      files: {
+        ...settings(1),
+        "src/price.ts": "export function price(n: number, currency: string) {\n  return n;\n}\n",
+      },
+    },
+  ]);
+}
+
+const api = (signature: string) =>
+  `import { start } from "./start.ts";\nexport function read(${signature}) {\n  return start;\n}\nexport const write = 1;\n`;
+const uses = (from: string, argument: string) =>
+  `import { read } from "${from}";\n\nexport const value = read(${argument});\n`;
+const lonely = (type: string) => `export function alone(n: ${type}) {\n  return n;\n}\n`;
+
+// A changed function with 22 consumers, one of them changed with it, reached partly through an
+// index file; a function nothing imports; a removed CSS class; a stylesheet a page links.
+function consumersRepository() {
+  const users = Object.fromEntries(
+    Array.from({ length: 20 }, (_, index) => [
+      `src/users/user${String(index).padStart(2, "0")}.ts`,
+      uses("../api.ts", "1"),
+    ]),
+  );
+  return buildFixtureRepository([
+    {
+      files: {
+        ...users,
+        "src/api.ts": api("n: number"),
+        "src/start.ts": "export const start = 1;\n",
+        "src/index.ts": 'export * from "./api.ts";\n',
+        "src/far.ts": uses("./index.ts", "1"),
+        "src/updated.ts": uses("./api.ts", "1"),
+        "src/whole.ts": 'import * as api from "./api.ts";\nexport const all = api;\n',
+        "src/writer.ts": 'import { write } from "./api.ts";\nexport const copy = write;\n',
+        "src/lonely.ts": lonely("number"),
+        "styles/main.css": ".old { color: red; }\n.kept { color: blue; }\n",
+        "index.html": '<link rel="stylesheet" href="styles/main.css">\n',
+      },
+    },
+    {
+      branch: "feature",
+      files: {
+        "src/api.ts": api("n: number, strict: boolean"),
+        "src/updated.ts": uses("./api.ts", "1, true"),
+        "src/lonely.ts": lonely("string"),
+        "styles/main.css": ".kept { color: blue; }\n",
+      },
+    },
   ]);
 }
 

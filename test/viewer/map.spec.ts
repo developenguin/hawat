@@ -1,14 +1,14 @@
 import { expect, type Page } from "@playwright/test";
-import { reviewUrl, test } from "./reviews.ts";
+import { mapUrl, reviewUrl, test } from "./reviews.ts";
 
 const node = (page: Page, path: string) => page.locator(`g.map-node[aria-label^="${path}"]`);
 const edge = (page: Page, from: string, to: string) =>
   page.locator(`path.map-edge[data-from="${from}"][data-to="${to}"]`);
 
 test("Changed files and neighbours", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
+  await page.goto(mapUrl("map"));
   await expect(node(page, "src/cart.ts,")).toHaveAttribute("aria-label", "src/cart.ts, Changed");
-  await expect(node(page, "src/cart.ts,")).toContainText("~");
+  await expect(node(page, "src/cart.ts,").locator(".map-node-header .icon-changed")).toHaveCount(1);
   await expect(node(page, "src/checkout.ts")).toHaveAttribute(
     "aria-label",
     "src/checkout.ts, Unchanged",
@@ -17,7 +17,7 @@ test("Changed files and neighbours", async ({ page }) => {
 });
 
 test("Before and after", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
+  await page.goto(mapUrl("map"));
   await expect(node(page, "src/modern.ts")).toHaveCount(1);
   await expect(node(page, "src/legacy.ts")).toHaveCount(0);
   await expect(edge(page, "src/app.ts", "src/modern.ts")).toHaveCount(1);
@@ -32,7 +32,7 @@ test("Before and after", async ({ page }) => {
 });
 
 test("Renamed file", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
+  await page.goto(mapUrl("map"));
   const renamed = node(page, "src/a.ts → src/b.ts");
   await expect(renamed).toHaveCount(1);
   await expect(renamed).toContainText("Renamed");
@@ -41,20 +41,20 @@ test("Renamed file", async ({ page }) => {
 });
 
 test("Other files are never dropped", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
+  await page.goto(mapUrl("map"));
   await expect(node(page, "README.md,")).toHaveAttribute("aria-label", "README.md, Changed");
   await expect(node(page, "config.yaml,")).toHaveAttribute("aria-label", "config.yaml, Changed");
 });
 
 test("Toggle keeps positions", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
+  await page.goto(mapUrl("map"));
   const before = await node(page, "src/cart.ts,").boundingBox();
   await page.getByRole("button", { name: "Base" }).click();
   expect(await node(page, "src/cart.ts,").boundingBox()).toEqual(before);
 });
 
 test("CSS and HTML connections", async ({ page }) => {
-  await page.goto(reviewUrl("stylesheets"));
+  await page.goto(mapUrl("stylesheets"));
   await expect(node(page, "styles/main.css,")).toHaveAttribute(
     "aria-label",
     "styles/main.css, Changed",
@@ -69,10 +69,10 @@ test("CSS and HTML connections", async ({ page }) => {
 });
 
 test("Entities inside a file", async ({ page }) => {
-  await page.goto(reviewUrl("entities"));
+  await page.goto(mapUrl("entities"));
   const file = node(page, "src/cart.tsx,");
-  await expect(file.locator('[aria-label="applyDiscount, New"]')).toContainText("+ applyDiscount");
-  await expect(file.locator('[aria-label="CartRow, Changed"]')).toContainText("~ CartRow");
+  await expect(file.locator('[aria-label="applyDiscount, New"]')).toContainText("applyDiscount");
+  await expect(file.locator('[aria-label="CartRow, Changed"]')).toContainText("CartRow");
   await expect(file.locator('[aria-label^="keep"]')).toHaveCount(0);
   const before = await file.boundingBox();
   await page.getByRole("button", { name: "Base" }).click();
@@ -81,12 +81,16 @@ test("Entities inside a file", async ({ page }) => {
 });
 
 test("Large maps start collapsed", async ({ page }) => {
-  await page.goto(reviewUrl("large"));
+  await page.goto(mapUrl("large"));
   await expect(page.locator("g.map-node")).toHaveCount(4);
   const folder = page.getByRole("button", { name: "pkg0/, 40 changed files" });
   await expect(folder).toHaveAttribute("aria-expanded", "false");
   await expect(folder).toContainText("▸ pkg0/ · 40");
-  await expect(page.getByRole("heading", { name: "Files · 160" })).toBeVisible();
+  await page.getByRole("button", { name: "Review", exact: true }).click();
+  const files = page.getByRole("region", { name: /^Files/ });
+  await files.locator("summary", { hasText: "Files · 160" }).click();
+  await expect(files.locator(".row")).toHaveCount(160);
+  await page.getByRole("button", { name: "Full map" }).click();
   await expect(page.locator('path.map-edge[data-from="pkg0/"][data-to="pkg1/"]')).toHaveCount(1);
   await expect(page.locator("path.map-edge")).toHaveCount(1);
   await expect(folder.locator("title")).toContainText("pkg0/file0.ts");
@@ -103,7 +107,7 @@ test("Large maps start collapsed", async ({ page }) => {
 });
 
 test("a small map draws its folders as boxes", async ({ page }) => {
-  await page.goto(reviewUrl("map"));
+  await page.goto(mapUrl("map"));
   await expect(page.getByRole("button", { name: "src/, 5 changed files" })).toHaveAttribute(
     "aria-expanded",
     "true",
@@ -121,7 +125,7 @@ const boxOf = async (page: Page, path: string) => {
 
 test("dragging moves the map as far as the pointer", async ({ page }) => {
   await page.setViewportSize(shortWindow);
-  await page.goto(reviewUrl("map"));
+  await page.goto(mapUrl("map"));
   const before = await boxOf(page, "src/cart.ts,");
   const pane = await page.locator("svg.map").boundingBox();
   if (pane === null) throw new Error("no map");
@@ -160,7 +164,7 @@ const under = (page: Page, pointer: { x: number; y: number }) =>
 // A large map is fitted far below readable size, so only a high enough limit gets there.
 test("zooming goes past readable size and stays under the pointer", async ({ page }) => {
   await page.setViewportSize(shortWindow);
-  await page.goto(reviewUrl("large"));
+  await page.goto(mapUrl("large"));
   await page.getByRole("button", { name: "pkg0/, 40 changed files" }).click();
   const box = await boxOf(page, "pkg0/file0.ts,");
   // Whole pixels: a wheel event drops fractions.
@@ -175,7 +179,7 @@ test("zooming goes past readable size and stays under the pointer", async ({ pag
 
 test("closing a folder while zoomed in keeps its size and place", async ({ page }) => {
   await page.setViewportSize(shortWindow);
-  await page.goto(reviewUrl("large"));
+  await page.goto(mapUrl("large"));
   await page.getByRole("button", { name: "pkg0/, 40 changed files" }).click();
   const header = page.getByRole("button", { name: "pkg0/, 40 changed files" });
   const corner = await header.boundingBox();
@@ -214,7 +218,7 @@ test("a map that was only dragged is fitted again, in view, when a folder closes
   page,
 }) => {
   await page.setViewportSize(shortWindow);
-  await page.goto(reviewUrl("large"));
+  await page.goto(mapUrl("large"));
   const closed = await onScreenScale(page);
   const folder = page.getByRole("button", { name: folderName });
   await folder.click();
@@ -234,7 +238,7 @@ test("a map that was only dragged is fitted again, in view, when a folder closes
 
 test("the wheel zooms out, also from a size kept after closing a folder", async ({ page }) => {
   await page.setViewportSize(shortWindow);
-  await page.goto(reviewUrl("large"));
+  await page.goto(mapUrl("large"));
   const wheel = (deltaY: number) => page.locator("svg.map").dispatchEvent("wheel", { deltaY });
   const start = await onScreenScale(page);
   await wheel(-100);
@@ -261,10 +265,26 @@ test("zooming in never shrinks a map that a larger window left over the limit", 
   page,
 }) => {
   await page.setViewportSize({ width: 1100, height: 500 });
-  await page.goto(reviewUrl("large"));
+  await page.goto(mapUrl("large"));
   await zoomInFully(page, { x: 400, y: 250 });
   await page.setViewportSize({ width: 1900, height: 1200 });
   const enlarged = await onScreenScale(page);
   await page.locator("svg.map").dispatchEvent("wheel", { deltaY: -100 });
   await expect.poll(() => onScreenScale(page)).toBeCloseTo(enlarged, 3);
+});
+
+test("a large map opens on the selection at a readable size, with Focus, Fit all and an overview", async ({
+  page,
+}) => {
+  await page.setViewportSize(shortWindow);
+  await page.goto(`${reviewUrl("large")}#sel=pkg0%2Ffile0.ts&view=map`);
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(1, 1);
+  await page.getByRole("button", { name: "Fit all" }).click();
+  const overview = page.locator("svg.overview");
+  await expect(overview).toHaveCount(0);
+  await expect.poll(() => onScreenScale(page)).toBeLessThan(0.75);
+  await page.getByRole("button", { name: /^Focus: / }).click();
+  await expect.poll(() => onScreenScale(page)).toBeCloseTo(1, 1);
+  await expect(overview).toBeVisible();
+  await expect(page.locator("g.map-node:has(.map-selected)")).toBeInViewport();
 });
