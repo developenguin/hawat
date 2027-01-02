@@ -11,7 +11,13 @@ export const markers: readonly Marker[] = [
     meaning: "A contract other code may depend on was removed or changed incompatibly.",
   },
   { id: "new", symbol: "+", label: "New", meaning: "Added in this change." },
-  { id: "changed", symbol: "~", label: "Changed", meaning: "Exists on both sides and differs." },
+  {
+    id: "changed",
+    symbol: "~",
+    label: "Changed",
+    meaning:
+      "Exists on both sides and differs. A changed consumer is not necessarily updated to match.",
+  },
   { id: "removed", symbol: "−", label: "Removed", meaning: "Deleted in this change." },
   {
     id: "renamed",
@@ -23,7 +29,8 @@ export const markers: readonly Marker[] = [
     id: "unchanged",
     symbol: "",
     label: "Unchanged",
-    meaning: "Not changed, shown because it imports or is imported by a changed file.",
+    meaning:
+      "Not changed, shown because it uses or is used by a changed file, directly or through a re-export.",
   },
   {
     id: "local",

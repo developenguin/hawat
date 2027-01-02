@@ -4,12 +4,14 @@ Feature: Code drill-down
   Scenario: From contract to code
     Given the contracts list shows "CartRow" as changed
     When the user selects "CartRow"
+    And opens its code
     Then the diff of "CartRow" is shown
     And the user can view "src/cart.tsx" in full at base and at head
 
   # Source: 001-facts-only-review — Scenario: Neighbour content
   Scenario: Neighbour content
     When the user selects unchanged neighbour "src/checkout.ts"
+    And opens its code
     Then its full content at head is shown
 
   # Source: 001-facts-only-review — Scenario: Lockfile not inlined
@@ -34,4 +36,5 @@ Feature: Code drill-down
   Scenario: Removed file opens base
     Given the map shows head
     When the user selects removed file "src/legacy.ts" in the Files list
+    And opens its code
     Then the map switches to base and the code pane shows the diff of "src/legacy.ts" with every line removed

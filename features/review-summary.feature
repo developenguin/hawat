@@ -4,7 +4,7 @@ Feature: Review summary
   Scenario: Intent first
     Given a PR with a title and description
     When reviewed
-    Then both show first, formatted
+    Then the title shows first and the description opens from it, formatted
 
   # Source: 003-impact-first-review — Scenario: Image in description
   Scenario: Image in description

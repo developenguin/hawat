@@ -20,7 +20,7 @@ export const headerHeight = 32;
 export const rowHeight = 20;
 const padding = 12;
 export const folderHeader = 20;
-const charWidth = 8;
+const charWidth = 9;
 
 // 160 to 280 by the name; a longer name is clipped in the node.
 export const widthOf = (name: string) =>

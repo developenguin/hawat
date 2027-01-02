@@ -47,7 +47,8 @@ test("the colour maths matches published values", () => {
 
 describe.each(Object.entries(modes))("%s palette", (_mode, colours) => {
   const get = (name: string) => colours[name] ?? "";
-  const backgrounds = [get("background"), get("pane")];
+  // The last is the picked row.
+  const backgrounds = [get("background"), get("pane"), get("accent-soft")];
   const tints = [get("added-tint"), get("removed-tint"), get("marked-band")];
   const statusPairs = pairs(statuses).map(([first, second]) => `${first},${second}`);
 

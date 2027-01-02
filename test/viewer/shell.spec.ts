@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { reviewUrl, reviews, test } from "./reviews.ts";
+import { openMap, reviewUrl, reviews, test } from "./reviews.ts";
 
 // Runs `step` on each item, one after the other.
 const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
@@ -28,19 +28,28 @@ async function visitEverything(page: Page): Promise<number> {
   };
   // Selecting centres the map, which can push other nodes out of sight; Fit brings them back.
   let opened = 0;
-  const visit = async (targets: Locator) => {
+  const visit = async (targets: Locator, onMap: boolean) => {
     await inOrder(await targets.all(), async (target) => {
-      await page.getByRole("button", { name: "Fit" }).click();
+      // A pick on the map returns to Review.
+      if (onMap) {
+        await openMap(page);
+        await page.getByRole("button", { name: "Fit" }).click();
+      }
       await target.click();
+      const show = page.getByRole("button", { name: /^Show (diff|file)$/ });
+      if ((await show.count()) > 0) await show.click();
       opened += await gaps();
       await openTabs();
     });
   };
-  await visit(page.locator(".row-select"));
+  await visit(page.locator(".row-select"), false);
+  await openMap(page);
   await inOrder(["Base", "Head"], async (name) => {
+    await openMap(page);
     await page.getByRole("group", { name: "State" }).getByRole("button", { name }).click();
-    await visit(page.locator(".map-node-header"));
-    await visit(page.locator(".map-entity"));
+    await visit(page.locator(".map-node-header"), true);
+    await openMap(page);
+    await visit(page.locator(".map-entity"), true);
   });
   return opened;
 }
@@ -48,6 +57,8 @@ async function visitEverything(page: Page): Promise<number> {
 test("Opens offline elsewhere: every view and drill-down makes no request but the review file", async ({
   page,
 }) => {
+  // Opens every item of four reviews: on a busy machine that takes more than the usual 30 seconds.
+  test.slow();
   const requests: string[] = [];
   page.on("request", (request) => {
     if (!request.url().startsWith("data:")) requests.push(request.url());
@@ -99,10 +110,16 @@ test("Short SHAs and branch names", async ({ page }) => {
 const legendTexts: [string, string][] = [
   ["Breaking", "A contract other code may depend on was removed or changed incompatibly."],
   ["New", "Added in this change."],
-  ["Changed", "Exists on both sides and differs."],
+  [
+    "Changed",
+    "Exists on both sides and differs. A changed consumer is not necessarily updated to match.",
+  ],
   ["Removed", "Deleted in this change."],
   ["Renamed", "Moved or renamed with identical content."],
-  ["Unchanged", "Not changed, shown because it imports or is imported by a changed file."],
+  [
+    "Unchanged",
+    "Not changed, shown because it uses or is used by a changed file, directly or through a re-export.",
+  ],
   [
     "Local · uncommitted work",
     "Includes uncommitted work. Others can't reproduce this review from commit SHAs.",
@@ -145,7 +162,7 @@ test("the palette follows the colour scheme and the font is inlined", async ({ p
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(await background()).toBe("rgb(255, 255, 255)");
   await page.emulateMedia({ colorScheme: "dark" });
-  expect(await background()).toBe("rgb(31, 31, 31)");
+  expect(await background()).toBe("rgb(30, 33, 40)");
   const loaded = await page.evaluate(
     async () => (await document.fonts.load('700 16px "JetBrains Mono"')).length,
   );

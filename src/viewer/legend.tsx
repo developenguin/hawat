@@ -1,3 +1,4 @@
+import { StatusIcon } from "./status-icon.tsx";
 import { fingerprintMeaning, markers } from "./statuses.ts";
 
 export function Legend() {
@@ -7,8 +8,12 @@ export function Legend() {
         {markers.map((marker) => (
           <div key={marker.id} className="legend-row">
             <dt>
-              <span className={`swatch status-${marker.id}`} aria-hidden="true">
-                {marker.symbol}
+              <span className="swatch" aria-hidden="true">
+                {marker.id === "local" || marker.id === "unchanged" ? (
+                  marker.symbol
+                ) : (
+                  <StatusIcon id={marker.id} />
+                )}
               </span>
               <span className={marker.id === "removed" ? "struck" : undefined}>{marker.label}</span>
             </dt>

@@ -1,6 +1,7 @@
 import type { FileChange } from "../core/model/change-model.ts";
 import { fileNotes, fileTitle } from "./file-notes.ts";
 import { buildTree, type TreeNode } from "./file-tree.ts";
+import { Fold } from "./fold.tsx";
 import { Row } from "./row.tsx";
 import type { SelectProps as Select } from "./selection.ts";
 
@@ -48,11 +49,26 @@ function Nodes({ nodes, ...select }: { nodes: TreeNode[] } & Select) {
   );
 }
 
-export function FilesList({ files, ...select }: { files: FileChange[] } & Select) {
+export function FilesList({
+  files,
+  folds,
+  ...select
+}: { files: FileChange[]; folds: boolean } & Select) {
+  const holds = files.some(
+    (file) =>
+      file.path === select.selected ||
+      file.entities.some((entity) => entity.id === select.selected),
+  );
   return (
-    <section aria-labelledby="files-heading">
-      <h2 id="files-heading">Files · {files.length}</h2>
-      <Nodes nodes={buildTree(files)} {...select} />
+    <section className="tree" aria-labelledby="files-heading">
+      <Fold
+        folds={folds}
+        holds={holds}
+        selected={select.selected}
+        heading={<h2 id="files-heading">Files · {files.length}</h2>}
+      >
+        <Nodes nodes={buildTree(files)} {...select} />
+      </Fold>
     </section>
   );
 }
