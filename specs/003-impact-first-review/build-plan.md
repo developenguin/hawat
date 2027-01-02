@@ -15,3 +15,9 @@
 - 04: "Changed files and neighbours" in `change-map.feature` gains "And opens the full map"; "Large maps start collapsed" opens Files first.
 - 05: in `features/drill-down.feature`, "From contract to code", "Neighbour content" and "Removed file opens base" gain an "And opens its code" step; the map still switches to base.
 - 06: README limits: files that don't parse, use without an import, imports by workspace package name, "changed" means only that the file changed, not that it was adapted.
+
+## From acceptance
+| Chunk | Delivers | Depends on |
+|---|---|---|
+| 07-readability | Readable text, status icons, a card per file | 06 |
+| 08-design | The approved visual design ([interface-viewer.md](interface-viewer.md), "Visual design") | 07 |
